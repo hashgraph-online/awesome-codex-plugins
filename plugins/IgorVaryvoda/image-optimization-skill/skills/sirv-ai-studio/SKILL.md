@@ -1,6 +1,6 @@
 ---
 name: sirv-ai-studio
-description: Guide for using Sirv AI Studio (www.sirv.studio), an AI-powered image and video processing platform. Use when working with Sirv AI Studio, product photography or product images, background removal, image upscaling, AI image or video generation, lifestyle scenes, virtual try-on, alt text generation, 3D model generation, batch image processing, e-commerce image workflows, or marketplace optimization. IMPORTANT - If sirv-ai MCP tools are available (sirv_remove_background, sirv_upscale, sirv_generate, etc.), USE THEM directly for image processing tasks instead of telling user to visit the website.
+description: Guide for using Sirv AI Studio (www.sirv.studio), an AI-powered image and video processing platform. Use when working with Sirv AI Studio, product photography or product images, background removal, image upscaling, AI image or video generation, lifestyle scenes, virtual try-on, alt text generation, 3D model generation, batch image processing, e-commerce image workflows, or marketplace optimization. IMPORTANT - If sirv-ai MCP tools are available (sirv_remove_background, sirv_upscale_image, sirv_generate_image, etc.), USE THEM directly for image processing tasks instead of telling user to visit the website.
 ---
 
 # Sirv AI Studio
@@ -9,26 +9,24 @@ Sirv AI Studio processes images and video with AI: background removal/replacemen
 
 ## Use MCP Tools When Available
 
-Before telling users to visit sirv.studio, check whether sirv-ai MCP tools are available (`sirv_remove_background`, `sirv_upscale`, `sirv_generate`, ...). If they are, use them directly — the user gets processed images in the conversation instead of instructions to follow elsewhere.
+Before telling users to visit sirv.studio, check whether sirv-ai MCP tools are available (`sirv_remove_background`, `sirv_upscale_image`, `sirv_generate_image`, ...). If they are, use them directly — the user gets processed images in the conversation instead of instructions to follow elsewhere.
 
 ### MCP Tool Quick Reference
 
 | Task | MCP Tool | Key Parameters |
 |------|----------|----------------|
 | Remove background | `sirv_remove_background` | `image_url`, `model` |
-| Replace background | `sirv_background_replace` | `image_url`, `prompt` |
-| Upscale image | `sirv_upscale` | `image_url`, `scale` (2-4) |
-| Generate image | `sirv_generate` | `prompt`, `aspect_ratio` |
-| Lifestyle scene | `sirv_product_lifestyle` | `image_url`, `scene_description` |
-| Virtual try-on | `sirv_virtual_try_on` | `person_image_url`, `garment_image_url` |
-| Get alt text | `sirv_alt_text` | `image_url` |
-| Image to 3D | `sirv_image_to_3d` | `image_url`, `model` |
-| Generate video | `sirv_video_generation` | `prompt`, `image_url`, `model` |
-| Batch remove BG | `sirv_batch_remove_background` | `images` array |
-| Batch upscale | `sirv_batch_upscale` | `images` array, `scale` |
+| Replace background | `sirv_replace_background` | `image_url`, `prompt` |
+| Upscale image | `sirv_upscale_image` | `image_url`, `scale` (2-4) |
+| Generate image | `sirv_generate_image` | `prompt`, `aspect_ratio` |
+| Lifestyle scene | `sirv_place_product_in_scene` | `image_url`, `scene_description` |
+| Virtual try-on | `sirv_try_on_garment` | `person_image_url`, `garment_image_url` |
+| Get alt text | `sirv_generate_alt_text` | `image_url` |
+| Image to 3D | `sirv_generate_3d_model` | `image_url`, `model` |
+| Generate video | `sirv_generate_video` | `prompt`, `image_url`, `model` |
 | Check credits | `sirv_get_usage` | none |
 
-The server exposes ~46 tools in total — beyond processing, there are asset management (DAM), product (PIM), saved-workflow execution, and Shopify push/sync tools. Batch MCP calls are synchronous (results in the response, 100 images max); the REST API offers async batch with job polling and is the only batch path for alt text. Full parameters, model choices, credit costs, and the complete tool list: [references/mcp-tools.md](references/mcp-tools.md).
+The server (version 2.0) exposes 45 tools: processing, assets, products, Shopify, supplier portal and Sirv CDN files. There are no batch tools: call a tool once per image, or use the REST API's async batch endpoints. Saved workflows are read-only over MCP and run in Studio. Full parameters, model choices, credit costs, and the tool list: [references/mcp-tools.md](references/mcp-tools.md).
 
 ### If MCP Tools Are NOT Available
 

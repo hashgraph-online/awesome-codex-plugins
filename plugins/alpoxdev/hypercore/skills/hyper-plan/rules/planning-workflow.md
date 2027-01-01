@@ -24,13 +24,13 @@ Record the class in the draft. Intent UNCLEAR on non-Trivial work sets `review_r
 
 Ground before asking. Two kinds of unknowns exist: discoverable facts, which come from the repository, the system, or the documentation, and preferences, which only the user owns. Only the second kind may reach a question.
 
-Run these lanes in one turn when subagents are available, and read or search directly while they run:
+Run these lanes in one turn when subagents are available, and read or search directly while they run. When a few direct reads answer the question, skip the lanes: a fan-out costs several times the tokens.
 
 - Implementation surface: call sites, existing patterns, test layout, the files the change will touch.
 - Constraint surface: build, lint, typecheck, migrations, configuration, environment variables.
 - External contract surface: official docs or upstream API contracts, only when the repository cannot answer.
 
-Every lane prompt states TASK, DELIVERABLE, SCOPE, VERIFY, and that the lane is read-only. A subagent reply is a claim until the planner opens the cited file or runs the cited command.
+Every lane prompt states TASK, DELIVERABLE, SCOPE, VERIFY, STOP WHEN, and that the lane is read-only. A subagent reply is a claim until the planner opens the cited file or runs the cited command.
 
 Rules:
 
@@ -178,7 +178,7 @@ Decision-complete rules:
 
 - Name the exact path of every file the work touches, and write "every X in Y" when a sweep is intended.
 - Fill `### Must NOT have` with the additions the plan refuses, so the executor does not invent scope.
-- `Acceptance` carries the literal command and the expected result.
+- `Acceptance` carries the literal command and the expected result. For a non-deterministic target (model output, prompt or agent behavior, flaky test) it also carries the run count and the aggregation rule; one run is never pass or fail.
 - `QA happy` and `QA failure` each carry the tool, the exact invocation, a binary observable, and an evidence path.
 - `References` carries paths with line anchors or documentation URLs.
 - Leave the implementer no judgment call.

@@ -16,10 +16,10 @@ hosts. Gate execution, state block, and resume rules:
   contract → `spec` at `sdd.design`, illustrate → `scenario` at
   `sdd.illustrate`, decompose → `plan` at `sdd.decompose`,
   runbook → `guide` at `sdd.runbook`.
-- Under the illustrate condition of `skills/_shared/delta-routing.md`,
-  `sdd.require` also produces a `journey` beside the `prd` — a recorded
-  exception to single-type production, on the pattern of `decision.cascade`.
-  `/archcore:document` never reaches `sdd.require`.
+- The path instrument of `skills/_shared/delta-routing.md` produces a
+  `journey`, with or without a `prd`. `sdd.require` produces no `journey`.
+- `sdd.illustrate` needs the designed `spec` and no code. For behavior that
+  runs and has no `scenario`, `/archcore:review` writes one.
 - Both actor-subject types are gated on
   `skills/_shared/actor-subject-compatibility.md`; the conductor runs the probe
   before invoking either production.
@@ -40,13 +40,13 @@ hosts. Gate execution, state block, and resume rules:
 - Before the first gate, the `plan` skill calls `list_documents` for the types
   `idea`, `prd`, `rnd`, `mrd`, `brd`, `urd`, `spec`, `plan`, and `guide` —
   plus `research` when `skills/_shared/research-compatibility.md` returned
-  `yes` — and checks the topic for duplicates and recorded discovery.
+  `yes`, and `journey` when `skills/_shared/actor-subject-compatibility.md`
+  returned `yes` — and checks the topic for duplicates and recorded discovery.
 - WHEN a `brd` or `urd` covers the topic, `sdd.require` composes Goals and
   Success Metrics from the `brd`'s success metrics and Requirements from the
   `urd`'s acceptance criteria — recorded requirements are never re-asked.
 - WHEN a check-existing search returns a global document, the executing skill
   loads `skills/_shared/globals.md`; absent any global match, it proceeds as usual.
-- The `task-type` offer belongs to `skills/_shared/durable-context-selection.md`.
 - One selection can produce several documents on one topic through these
   instruments. The content-kind ownership table in
   `skills/_shared/prd-contract.md` names the one document that owns each kind
@@ -108,20 +108,16 @@ hosts. Gate execution, state block, and resume rules:
     `skills/_shared/coverage-taxonomy.md`.
   - budget: 5
 - Produces:
-  - type: prd; additionally journey under the illustrate condition of
-    `skills/_shared/delta-routing.md`, composed per
-    `skills/_shared/journey-contract.md`
-  - status: draft
+  - type: prd
+  - status: accepted or draft
   - relations: `implements` → the `idea` from `sdd.frame`; none when no
     `idea` exists. `related` → the `mrd`, `brd`, and `urd` on the topic, when
     they exist. A product-level `prd` additionally links each feature-scoped
-    `prd` it covers. `related` from the journey → the `prd`, when both are
-    produced.
+    `prd` it covers. `related` from the `journey` on the topic → the `prd`,
+    when a `journey` exists.
 - Exit checks:
   - blocking: the prd draft contains every mandatory section defined in
     `skills/_shared/prd-contract.md`.
-  - blocking: WHEN a journey is produced, it contains the sections Intent,
-    Actors, Journeys, and Open Questions per `skills/_shared/journey-contract.md`.
   - blocking: every numbered requirement in the prd draft follows the
     requirement form in `skills/_shared/prd-contract.md`.
   - blocking: no statement in the prd draft belongs to another document under
@@ -148,10 +144,12 @@ hosts. Gate execution, state block, and resume rules:
     `skills/_shared/delta-routing.md` — one invocation per capability.
   - A `prd` on the topic exists, or `sdd.require` closed through the
     compression path in `skills/_shared/prd-contract.md` and the `idea`,
-    `rnd`, `research`, or `adr` that closed it records the problem and the goals.
+    `rnd`, `research`, or `adr` that closed it records the problem and the goals, or a
+    `journey` on the topic records the user path this capability serves.
 - Elicitation knobs:
   - trigger: the dependents, the surface, the constraints and invariants, or
-    the failure behaviors are not recorded; or a material draft claim relies
+    the failure behaviors are not recorded; an entry under Open Questions of the
+    `journey` on the topic changes this capability's behavior; or a material draft claim relies
     only on a similar precedent or conflicts with applicable grounding.
   - taxonomy: Domain & Data Model, Integration & External Dependencies, Edge
     Cases & Failure Handling, Constraints & Tradeoffs from
@@ -163,7 +161,8 @@ hosts. Gate execution, state block, and resume rules:
   - relations: `implements` → the `prd` from `sdd.require`. When no `prd`
     exists, use `implements` → the `idea` or `adr` whose requirements the spec
     fulfils, or `depends_on` → the `rnd` or `research` whose findings the spec
-    relies on. Check the compression-path claim through
+    relies on. `implements` → the `journey` whose path the spec covers, when one
+    exists, with or without a `prd`. Check the compression-path claim through
     `skills/_shared/relation-authoring.md`; research is not an implementation target.
 - Exit checks:
   - blocking: the spec draft contains every mandatory section and one `surface`

@@ -17,8 +17,9 @@ The rule, in order:
 
 State lives in ``routing.<host>.json`` next to the config and is only changed under an
 OS file lock, so the sidecar, the MCP server and hook processes agree. A message is
-claimed exactly once (``claim_message``) before it is acted on, so two consumers can
-never both deliver it, and nothing here ever discards an unread message.
+claimed exactly once (``claim_message``) and saved in the same step, before the read
+position moves past it and before it is acted on: two consumers can never both deliver
+it, and a crash or a full disk never loses it.
 """
 
 from __future__ import annotations
@@ -29,7 +30,6 @@ import json
 import os
 import re
 import secrets
-import tempfile
 import threading
 import time
 from dataclasses import dataclass
@@ -37,7 +37,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
-from telbox_coding_bridge.config import BridgeConfig, default_config_path, load_config, restrict_fd
+from telbox_coding_bridge.config import BridgeConfig, default_config_path, load_config, write_json_atomic
 
 from telbox_coding_bridge import filelock
 
@@ -51,6 +51,8 @@ HINT_TTL_SECONDS = 120.0
 # check-in as a signal. In either case the recent-conversation scope expires.
 ENGAGED_TTL_SECONDS = 2 * 3600.0
 WAITER_GRACE_SECONDS = 30.0
+# What the owner wrote longer ago than this may no longer be what they want: it never starts by itself.
+LATE_AFTER_SECONDS = 24 * 3600.0
 
 _THREAD_LOCK = threading.Lock()
 
@@ -62,23 +64,6 @@ def _tag(host: str | None) -> str:
 
 def routing_path(host: str, config_path: Path | None = None) -> Path:
     return (config_path or default_config_path()).parent / f"routing.{_tag(host)}.json"
-
-
-def _write_json_atomic(path: Path, data: Any) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    encoded = (json.dumps(data, indent=2, sort_keys=True) + "\n").encode("utf-8")
-    fd, tmp_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=str(path.parent))
-    try:
-        restrict_fd(fd)
-        os.write(fd, encoded)
-        os.close(fd)
-        os.replace(tmp_name, path)
-    except BaseException:
-        with contextlib.suppress(OSError):
-            os.close(fd)
-        with contextlib.suppress(OSError):
-            os.unlink(tmp_name)
-        raise
 
 
 @contextlib.contextmanager
@@ -137,10 +122,10 @@ def clear_account_routing(
     for host in (*sorted(hosts - {"codex"}), "codex"):
         path = routing_path(host, config_path)
         with _locked(path):
-            paths = [path, base_dir / f"queued_replies.{host}.json"]
+            journal = journal_path(host, config_path)
+            paths = [path, base_dir / f"queued_replies.{host}.json", journal, journal.with_suffix(".damaged")]
             if host == "codex":
-                _write_json_atomic(_generation_path(config_path), secrets.token_hex(16))
-                paths.append(codex_journal_path(config_path))
+                write_json_atomic(_generation_path(config_path), secrets.token_hex(16))
             for entry in paths:
                 entry.unlink(missing_ok=True)
                 for abandoned in base_dir.glob(f".{entry.name}.*.tmp"):
@@ -169,6 +154,16 @@ def _read_state(path: Path) -> dict[str, Any]:
                 if isinstance(value, type(default)) or (default is None and isinstance(value, str)):
                     state[key] = value
     return state
+
+
+def _timestamp(raw: Any) -> float | None:
+    """The server's time of a message (``created_at``) in seconds."""
+    if isinstance(raw, str):
+        with contextlib.suppress(ValueError, OverflowError):
+            parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+            if parsed.tzinfo is not None:
+                return parsed.timestamp()
+    return None
 
 
 def _reap_expired_waiters(state: dict[str, Any], now: float) -> None:
@@ -214,7 +209,7 @@ def _update(host: str, config_path: Path | None, fn: Callable[[dict[str, Any]], 
         _import_legacy_queue(host, config_path, state)
         _reap_expired_waiters(state, time.time())
         result = fn(state)
-        _write_json_atomic(path, state)
+        write_json_atomic(path, state)
         return result
 
 
@@ -520,16 +515,16 @@ def disarm_rewake(host: str, conversation_id: str | None, token: str | None, *, 
 def has_queued_for(host: str, conversation_id: str | None, *, config_path: Path | None = None) -> bool:
     """Whether a held reply would be handed to ``conversation_id`` (read only)."""
     conv = clean_id(conversation_id)
-    queue = _read(host, config_path)["queue"]
-    return any(
-        isinstance(q, dict)
-        and (
-            q.get("conv") == conv
-            if q.get("conv")
-            else (not q.get("reply_to") and not q.get("reply_to_unresolved"))
-        )
-        for q in queue
-    )
+    return any(_held_for(q, conv) for q in _read(host, config_path)["queue"])
+
+
+def _held_for(entry: Any, conv: str | None) -> bool:
+    """Held for ``conv``, or for any chat. Never one the owner was told will not start."""
+    if not isinstance(entry, dict) or entry.get("told"):
+        return False
+    if entry.get("conv"):
+        return entry["conv"] == conv
+    return not entry.get("reply_to") and not entry.get("reply_to_unresolved")
 
 
 # ── waiters (a check-in or approval blocked on the owner's answer) ──────────
@@ -563,6 +558,13 @@ def register_waiter(
     return waiter_id
 
 
+def has_waiters(host: str, *, config_path: Path | None = None, now: float | None = None) -> bool:
+    """True while a check-in or approval on this host is waiting for the owner."""
+    ts = time.time() if now is None else now
+    waiters = _read(host, config_path)["waiters"].values()
+    return any(isinstance(w, dict) and float(w.get("expires", 0)) > ts for w in waiters)
+
+
 def attach_waiter_message(
     host: str, waiter_id: str, message_id: str | None, *, config_path: Path | None = None
 ) -> None:
@@ -588,6 +590,11 @@ def attach_waiter_message(
             else:
                 remaining.append(q)
         if promoted:
+            # Out of the journal first, as in ``drain_replies``: it can still be there after a crash.
+            journal = _read_journal(host, config_path)
+            for q in promoted:
+                journal.pop(q.get("message_id"), None)
+            write_json_atomic(journal_path(host, config_path), journal)
             state["queue"] = remaining
             inbox = w.setdefault("inbox", [])
             for q in promoted:
@@ -615,74 +622,257 @@ def post_to_waiter(
 ) -> bool:
     """Hand a reply to a waiter. False if the waiter is gone: the caller delivers it to the
     waiter's conversation instead. Same lock as ``unregister_waiter``, so a reply can
-    never land in an inbox that is no longer read."""
+    never land in an inbox that is no longer read. That it was given is on disk first: after a
+    crash in between nothing starts the conversation with it too."""
     def apply(state: dict[str, Any]) -> bool:
         if account_generation is not None and account_generation != _read_codex_generation(config_path):
             return False
         w = state["waiters"].get(waiter_id)
         if not isinstance(w, dict):
             return False
+        journal = _read_journal(host, config_path)
+        if entry := journal.get(str(message.get("message_id"))):
+            entry.update(state="handed", conv=w.get("conv"))
+            write_json_atomic(journal_path(host, config_path), journal)
         w.setdefault("inbox", []).append(message)
         return True
 
     return bool(_update(host, config_path, apply))
 
 
-def take_mailbox(
-    host: str, waiter_id: str, *, config_path: Path | None = None, take_all: bool = False
-) -> list[dict[str, Any]]:
-    """Pop the oldest reply (or all of them) from a waiter's inbox."""
+def take_mailbox(host: str, waiter_id: str, *, config_path: Path | None = None) -> list[dict[str, Any]]:
+    """Pop the oldest reply from a waiter's inbox."""
     def apply(state: dict[str, Any]) -> list[dict[str, Any]]:
         w = state["waiters"].get(waiter_id)
         inbox = [m for m in (w.get("inbox") or []) if isinstance(m, dict)] if isinstance(w, dict) else []
-        if not inbox:
-            return []
-        taken, rest = (inbox, []) if take_all else (inbox[:1], inbox[1:])
-        w["inbox"] = rest
-        return taken
+        if inbox:
+            w["inbox"] = inbox[1:]
+        return inbox[:1]
 
     return list(_update(host, config_path, apply))
 
 
-def unregister_waiter(host: str, waiter_id: str, *, config_path: Path | None = None) -> list[dict[str, Any]]:
-    """Remove the waiter and return any replies it never took (the caller holds them)."""
-    def apply(state: dict[str, Any]) -> list[dict[str, Any]]:
-        w = state["waiters"].pop(waiter_id, None)
-        return [m for m in (w.get("inbox") or []) if isinstance(m, dict)] if isinstance(w, dict) else []
-
-    return list(_update(host, config_path, apply))
+def in_mailbox(host: str, waiter_id: str, message_id: str, *, config_path: Path | None = None) -> bool:
+    w = _read(host, config_path)["waiters"].get(waiter_id) or {}
+    return any(m.get("message_id") == message_id for m in w.get("inbox") or [])
 
 
-# ── claiming + routing ───────────────────────────────────────────────────────
+def unregister_waiter(
+    host: str, waiter_id: str, *, answer_id: str | None = None, config_path: Path | None = None
+) -> None:
+    """Remove the waiter. The replies it never took are held for its conversation from the same write
+    on. Not ``answer_id``: it has that one, and it is no instruction."""
+    def apply(state: dict[str, Any]) -> None:
+        w = state["waiters"].pop(waiter_id, None) or {}
+        left = [m for m in w.get("inbox") or [] if m.get("message_id") != answer_id or not answer_id]
+        state["queue"] = (state["queue"] + [_queue_entry(m, w.get("conv")) for m in left])[-QUEUE_KEEP:]
+
+    _update(host, config_path, apply)
 
 
-def codex_journal_path(config_path: Path | None = None) -> Path:
-    # Older bridges rewrite routing.codex.json with a fixed set of fields. Keep
+# ── claiming: a message is saved here before anything else happens ───────────
+#
+# The journal holds one entry per message from the moment it is read until a session has it and
+# the owner was told. ``state`` says how far it got, so whoever goes on after a crash knows:
+#   new      saved, not looked at yet
+#   handed   given to a check-in that waits for it: never given a second time
+#   ready    (Codex) the chat's worker may give it, in the order of ``seq``
+#   given    offered to the session, which has not answered: never sent a second time
+#   listed   (Codex) Codex confirmed that it is in its own list for that chat
+#   running  (Codex) its turn runs in the worker's own Codex, and stops with it
+#   followed (Codex) its turn runs in another Codex window: the worker looks how it ends
+# An entry without a state is only kept: for the owner's own recovery, or for a notice (``notice``)
+# that Telbox could not take yet.
+
+
+def journal_path(host: str, config_path: Path | None = None) -> Path:
+    # Older bridges rewrite routing.<host>.json with a fixed set of fields. Keep
     # in-flight replies in a separate file under the same routing lock.
-    return routing_path("codex", config_path).with_name("routing.codex.in-flight.json")
+    return routing_path(host, config_path).with_suffix(".in-flight.json")
 
 
-def _read_codex_journal(config_path: Path | None) -> dict[str, Any]:
-    path = codex_journal_path(config_path)
+def _read_journal(host: str, config_path: Path | None) -> dict[str, dict[str, Any]]:
+    path = journal_path(host, config_path)
     try:
-        value = json.loads(path.read_text(encoding="utf-8"))
+        entries = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(entries, dict):
+            raise ValueError("not a journal")
     except FileNotFoundError:
         return {}
-    if not isinstance(value, dict):
-        raise ValueError("Invalid Codex delivery journal")
-    return value
+    except ValueError:  # damaged: set aside, so that it neither blocks new messages nor gets lost
+        os.replace(path, path.with_suffix(".damaged"))
+        return {}
+    return {mid: entry for mid, entry in entries.items() if isinstance(entry, dict)}
+
+
+@contextlib.contextmanager
+def _journal(host: str, config_path: Path | None) -> Iterator[dict[str, dict[str, Any]]]:
+    """The journal under the routing lock. What the block changes is saved after it."""
+    with _locked(routing_path(host, config_path)):
+        entries = _read_journal(host, config_path)
+        before = json.dumps(entries, sort_keys=True)
+        yield entries
+        if json.dumps(entries, sort_keys=True) != before:
+            write_json_atomic(journal_path(host, config_path), entries)
+
+
+def _by_seq(entries: Any) -> list[dict[str, Any]]:
+    return sorted(entries, key=lambda entry: int(entry.get("seq") or 0))
+
+
+def _next_seq(state: dict[str, Any], journal: dict[str, dict[str, Any]]) -> int:
+    known = [*journal.values(), *(q for q in state["queue"] if isinstance(q, dict))]
+    return 1 + max((int(entry.get("seq") or 0) for entry in known), default=0)
+
+
+def claim_message(
+    host: str,
+    message_id: str,
+    *,
+    config_path: Path | None = None,
+    message: dict[str, Any] | None = None,
+    account_generation: str | None = None,
+) -> bool:
+    """True once per message ID, and then ``message`` is on disk. A failed write raises: the
+    message is not claimed, and must be read from the server again."""
+    mid = clean_id(message_id)
+    if not mid:
+        return False
+
+    def apply(state: dict[str, Any]) -> bool:
+        if mid in state["seen"]:
+            return False
+        if account_generation is not None and account_generation != _read_codex_generation(config_path):
+            return False
+        journal = _read_journal(host, config_path)
+        if mid in journal:
+            return False
+        if message is not None:
+            journal[mid] = {
+                **_queue_entry(message, None), "state": "new", "seq": _next_seq(state, journal),
+                **({"reply_to_message_id": message["reply_to_message_id"]} if message.get("reply_to_message_id") else {}),
+            }
+            write_json_atomic(journal_path(host, config_path), journal)
+        state["seen"] = (state["seen"] + [mid])[-SEEN_KEEP:]
+        return True
+
+    return bool(_update(host, config_path, apply))
+
+
+def was_claimed(host: str, message_id: str, *, config_path: Path | None = None) -> bool:
+    return message_id in _read(host, config_path)["seen"]
+
+
+def unfinished(host: str, *, config_path: Path | None = None) -> list[dict[str, Any]]:
+    """The saved messages that still have a way to go, oldest first. One that is also in the
+    queue was already held there: the queue counts.
+
+    Everything that goes on after a crash comes through here. ``claim_message`` makes two writes, so
+    a message can be saved and not be in ``seen``: that is put right on disk before any is handed
+    out, or it would be taken for a new one when it is read again. A failed write raises."""
+    path = routing_path(host, config_path)
+    with _locked(path):
+        state, journal = _read_state(path), _read_journal(host, config_path)
+        if missing := [mid for mid in journal if mid not in state["seen"]]:
+            state["seen"] = (state["seen"] + missing)[-SEEN_KEEP:]
+            write_json_atomic(path, state)
+        held = {q.get("message_id") for q in state["queue"] if isinstance(q, dict)}
+        return _by_seq(e for e in journal.values() if e.get("state") and e["message_id"] not in held)
+
+
+def set_state(
+    host: str, message_id: str, state: str | None, *, config_path: Path | None = None, **fields: Any
+) -> bool:
+    """False: the message is gone (signed out, discarded). ``None``: kept, and nothing starts it."""
+    with _journal(host, config_path) as entries:
+        entry = entries.get(message_id)
+        if entry is None or entry.get("discarded"):
+            return False
+        entry.update(state=state, **fields)
+        return True
+
+
+def settle(host: str, message_id: str, *, config_path: Path | None = None) -> None:
+    """Nothing more happens with this message here. A notice that is still owed stays owed."""
+    with _journal(host, config_path) as entries:
+        entry = entries.pop(message_id, None)
+        if entry and entry.get("notice"):
+            entries[message_id] = {"notice": entry["notice"]}
+
+
+def confirm_reply(host: str, message_id: str, *, running: str | None = None, config_path: Path | None = None) -> None:
+    """A session has the message: owe Read before the saved copy goes. ``running``: the state in
+    which the entry stays until its turn is over."""
+    def apply(state: dict[str, Any]) -> bool:
+        if message_id not in _read_journal(host, config_path):
+            return False
+        _owe_read_receipts(state, [message_id])
+        return True
+
+    if _update(host, config_path, apply):
+        with _journal(host, config_path) as entries:
+            entry = entries.pop(message_id, {})
+            if running and entry.get("state"):
+                entry.pop("notice", None)
+                entries[message_id] = {**entry, "state": running}
+
+
+@contextlib.contextmanager
+def offer_to_codex(message_id: str, conversation_id: str, config_path: Path | None) -> Iterator[bool]:
+    """The moment a reply leaves for Codex: that it was offered is on disk first, and sign-out waits
+    for the routing lock. False: it is not to be sent any more."""
+    with _locked(routing_path("codex", config_path)):
+        entries = _read_journal("codex", config_path)
+        entry = entries.get(message_id) or {}
+        wanted = entry.get("state") == "ready"
+        if wanted:
+            entry.update(state="given", conv=conversation_id)
+            write_json_atomic(journal_path("codex", config_path), entries)
+        yield wanted
+
+
+def codex_chat(entry: dict[str, Any]) -> str:
+    """The chat whose worker gives ``entry`` to Codex. With no chat yet: one new chat for all of
+    them, or one for each when the owner wants it so."""
+    return entry.get("conv") or (entry["message_id"] if entry.get("new_chat") else "new")
+
+
+def take_back(
+    host: str, *, conversation_id: str | None = None, since: float | None = None, config_path: Path | None = None
+) -> list[dict[str, Any]]:
+    """Move held replies from the queue back into the journal, to be handed over now, oldest first:
+    those of one chat, or (``since``) those an older plugin parked after that time. What the owner
+    was told will not start stays. Each is taken by one process only."""
+    path = routing_path(host, config_path)
+    with _locked(path):
+        state = _read_state(path)
+        taken = [
+            q for q in state["queue"]
+            if isinstance(q, dict) and clean_id(q.get("message_id")) and q.get("conv") and not q.get("told")
+            and (q["conv"] == conversation_id if since is None else float(q.get("queued_at") or 0) > since)
+        ]
+        if taken:
+            state["queue"] = [q for q in state["queue"] if q not in taken]
+            journal = _read_journal(host, config_path)
+            for entry in taken:
+                entry["seq"] = entry.get("seq") or _next_seq(state, journal)
+                entry["state"] = "ready" if _tag(host) == "codex" else "new"
+                entry["again"] = True  # it was held for this chat, and goes nowhere else
+                journal[entry["message_id"]] = entry
+            write_json_atomic(journal_path(host, config_path), journal)
+            write_json_atomic(path, state)
+        return _by_seq(taken)
 
 
 def saved_codex_replies(config_path: Path | None = None) -> list[dict[str, Any]]:
     """Inspect private recovery records locally without consuming or acknowledging them."""
     with _locked(routing_path("codex", config_path)):
         state = _read_state(routing_path("codex", config_path))
-        journal = _read_codex_journal(config_path)
-        discarded = {mid for mid, entry in journal.items() if isinstance(entry, dict) and entry.get("discarded")}
+        journal = _read_journal("codex", config_path)
+        discarded = {mid for mid, entry in journal.items() if entry.get("discarded")}
         replies = {
-            mid: {**entry, "handoff": "unconfirmed"}
-            for mid, entry in journal.items()
-            if isinstance(entry, dict) and mid not in discarded
+            mid: {**entry, "handoff": "held" if entry.get("state") in ("new", "ready") else "unconfirmed"}
+            for mid, entry in journal.items() if entry.get("text") and entry.get("state") not in ("running", "followed")
         }
         for entry in state["queue"]:
             mid = clean_id(entry.get("message_id")) if isinstance(entry, dict) else None
@@ -699,76 +889,75 @@ def discard_saved_codex_reply(message_id: str, *, config_path: Path | None = Non
     path = routing_path("codex", config_path)
     with _locked(path):
         state = _read_state(path)
-        journal = _read_codex_journal(config_path)
+        journal = _read_journal("codex", config_path)
         keep = [entry for entry in state["queue"] if not isinstance(entry, dict) or entry.get("message_id") != mid]
         removed_from_queue = len(keep) != len(state["queue"])
-        entry = journal.get(mid)
-        removed_from_journal = isinstance(entry, dict) and not entry.get("discarded")
+        entry = journal.get(mid) or {}
+        removed_from_journal = bool(entry) and not entry.get("discarded")
+        if removed_from_queue:  # first: after a crash in between, the saved copy is still there to discard
+            state["queue"] = keep
+            write_json_atomic(path, state)
         if removed_from_journal:
             # The launch may still fail after the user clears the saved copy.
             # Keep the message ID until its outcome arrives, with no reply text.
             journal[mid] = {"discarded": True}
-            _write_json_atomic(codex_journal_path(config_path), journal)
-        if removed_from_queue:
-            state["queue"] = keep
-            _write_json_atomic(path, state)
+            write_json_atomic(journal_path("codex", config_path), journal)
         return removed_from_queue or removed_from_journal
 
 
-@contextlib.contextmanager
-def pending_codex_launch(message_id: str, config_path: Path | None) -> Iterator[bool]:
-    """Hold the routing lock for process start so sign-out can close the launch boundary."""
-    with _locked(routing_path("codex", config_path)):
-        entry = _read_codex_journal(config_path).get(message_id)
-        yield isinstance(entry, dict) and not entry.get("discarded")
+# ── words the owner is owed (Telbox was offline or busy) ─────────────────────
 
 
-def _clear_codex_journal_entry(message_id: str, config_path: Path | None) -> None:
-    with _locked(routing_path("codex", config_path)):
-        entries = _read_codex_journal(config_path)
-        if entries.pop(message_id, None) is not None:
-            _write_json_atomic(codex_journal_path(config_path), entries)
+def owe_notice(host: str, message_id: str, notice: dict[str, Any], *, config_path: Path | None = None) -> None:
+    """``notice``: what ``CheckinCoordinator._post_note`` takes. The newest word about a message counts."""
+    with _journal(host, config_path) as entries:
+        entries.setdefault(message_id, {})["notice"] = {**notice, "owed_at": time.time()}
 
 
-def claim_message(
-    host: str,
-    message_id: str,
-    *,
-    config_path: Path | None = None,
-    codex_reply: dict[str, Any] | None = None,
-    account_generation: str | None = None,
-) -> bool:
-    """True once per message ID. Journal a Codex reply in the same locked update."""
-    mid = clean_id(message_id)
-    if not mid:
-        return False
-
-    def apply(state: dict[str, Any]) -> bool:
-        if mid in state["seen"]:
-            return False
-        if _tag(host) == "codex":
-            if account_generation is not None and account_generation != _read_codex_generation(config_path):
-                return False
-            journal = _read_codex_journal(config_path)
-            if mid in journal:
-                return False
-            if codex_reply is not None:
-                journal[mid] = _queue_entry(codex_reply, codex_reply.get("conv"))
-                _write_json_atomic(codex_journal_path(config_path), journal)
-        state["seen"] = (state["seen"] + [mid])[-SEEN_KEEP:]
-        return True
-
-    return bool(_update(host, config_path, apply))
+def owed_notices(host: str, *, config_path: Path | None = None) -> dict[str, dict[str, Any]]:
+    """What is still to be said, by message ID. After a day it is no news any more."""
+    with _journal(host, config_path) as entries:
+        for mid in [m for m, e in entries.items() if e.get("notice")]:
+            if time.time() - float(entries[mid]["notice"].get("owed_at") or 0) > LATE_AFTER_SECONDS:
+                _drop_notice(entries, mid)
+        return {
+            mid: {key: value for key, value in e["notice"].items() if key != "owed_at"}
+            for mid, e in entries.items() if e.get("notice")
+        }
 
 
-def confirm_codex_reply(message_id: str, *, config_path: Path | None = None) -> None:
-    """Owe Read before clearing the durable copy of a successful handoff."""
-    def apply(state: dict[str, Any]) -> None:
-        if message_id in _read_codex_journal(config_path):
-            _owe_read_receipts(state, [message_id])
+def notice_sent(host: str, message_id: str, text: str, *, config_path: Path | None = None) -> None:
+    with _journal(host, config_path) as entries:
+        if (entries.get(message_id) or {}).get("notice", {}).get("text") == text:
+            _drop_notice(entries, message_id)
 
-    _update("codex", config_path, apply)
-    _clear_codex_journal_entry(message_id, config_path)
+
+def _drop_notice(entries: dict[str, dict[str, Any]], message_id: str) -> None:
+    entries[message_id].pop("notice")
+    if not entries[message_id]:
+        entries.pop(message_id)
+
+
+# ── the 24 hour rule ─────────────────────────────────────────────────────────
+
+
+def _sent_at(entry: dict[str, Any]) -> float:
+    """The server's time. An older plugin did not keep it: then the time it was saved here."""
+    return _timestamp(entry.get("created_at")) or float(entry.get("queued_at") or time.time())
+
+
+def is_late(entry: dict[str, Any]) -> bool:
+    return time.time() - _sent_at(entry) > LATE_AFTER_SECONDS
+
+
+def late_words(entry: dict[str, Any]) -> str:
+    sent = datetime.fromtimestamp(_sent_at(entry))  # this computer's own clock
+    recent = (datetime.now().date() - sent.date()).days < 7
+    day = f"{sent:%A}" if recent else f"{sent.day} {sent:%B}"
+    return f"You sent this on {day} at {sent:%H:%M}. Send it again if you still want it."
+
+
+# ── routing ──────────────────────────────────────────────────────────────────
 
 
 @dataclass(frozen=True)
@@ -826,13 +1015,7 @@ def route_inbound(
         return Route("held", "the quoted message has no known originating conversation")
 
     # A later Codex update must not redirect a reply already sent from the phone.
-    reply_at = None
-    created_at = message.get("created_at")
-    if _tag(host) == "codex" and isinstance(created_at, str):
-        with contextlib.suppress(ValueError, OverflowError):
-            parsed = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
-            if parsed.tzinfo is not None:
-                reply_at = parsed.timestamp()
+    reply_at = _timestamp(message.get("created_at")) if _tag(host) == "codex" else None
 
     # A waiter whose message is still being sent counts as posted at its creation time.
     events: list[tuple[float, str, Any]] = []
@@ -887,6 +1070,7 @@ def _queue_entry(msg: dict[str, Any], conv: Any) -> dict[str, Any]:
         "input_kind": str(msg.get("content_type") or msg.get("input_kind") or "text"),
         "conv": clean_id(conv),
         "queued_at": time.time(),
+        **({"created_at": msg["created_at"]} if msg.get("created_at") else {}),
     }
 
 
@@ -900,17 +1084,17 @@ def enqueue_reply(
     config_path: Path | None = None,
     require_codex_journal: bool = False,
     reply_to_message_id: str | None = None,
+    told: bool = False,
 ) -> bool:
+    """``told``: the owner hears that this will not start. It stays saved, and nothing starts it later."""
     clean = text.strip()
     if not clean:
         return False
 
     def apply(state: dict[str, Any]) -> bool:
+        saved = _read_journal(host, config_path).get(message_id or "")
         if _tag(host) == "codex" and message_id:
-            entry = _read_codex_journal(config_path).get(message_id)
-            if (require_codex_journal and not isinstance(entry, dict)) or (
-                isinstance(entry, dict) and entry.get("discarded")
-            ):
+            if (require_codex_journal and saved is None) or (saved and saved.get("discarded")):
                 return False
         conv = clean_id(conversation_id)
         raw_reply_to = str(reply_to_message_id or "").strip()
@@ -926,7 +1110,11 @@ def enqueue_reply(
             "input_kind": input_kind,
             "conv": conv,
             "queued_at": time.time(),
+            # Held again, it keeps its first time and its place.
+            **{key: saved[key] for key in ("queued_at", "created_at", "seq") if saved and saved.get(key)},
         }
+        if told:
+            item["told"] = True
         if reply_to:
             item["reply_to"] = reply_to
         elif raw_reply_to:
@@ -935,8 +1123,8 @@ def enqueue_reply(
         return True
 
     saved = bool(_update(host, config_path, apply))
-    if _tag(host) == "codex" and message_id:
-        _clear_codex_journal_entry(message_id, config_path)
+    if message_id:
+        settle(host, message_id, config_path=config_path)
     return saved
 
 
@@ -946,21 +1134,24 @@ def drain_replies(
     """Take the queued replies addressed to ``conversation_id`` (plus unaddressed ones).
 
     Replies addressed to a DIFFERENT conversation or waiting on an unmapped quoted message
-    stay queued for that conversation.
+    stay queued for that conversation. One that waited too long stays too, and the owner hears so.
     """
     conv = clean_id(conversation_id)
 
     def apply(state: dict[str, Any]) -> list[dict[str, Any]]:
-        mine = [
-            q
-            for q in state["queue"]
-            if isinstance(q, dict)
-            and (
-                q.get("conv") == conv
-                if q.get("conv")
-                else (not q.get("reply_to") and not q.get("reply_to_unresolved"))
-            )
-        ]
+        due = [q for q in state["queue"] if _held_for(q, conv)]
+        if not due:
+            return []
+        mine = [q for q in due if not is_late(q)]
+        journal = _read_journal(host, config_path)
+        for q in due:
+            journal.pop(q.get("message_id"), None)  # what was still to be said about it is over
+            if q not in mine:
+                q["told"] = True
+                if mid := clean_id(q.get("message_id")):
+                    notice = {"text": late_words(q), "delivery_notice": "not_started", "about": mid}
+                    journal[mid] = {"notice": {**notice, "owed_at": time.time()}}
+        write_json_atomic(journal_path(host, config_path), journal)
         state["queue"] = [q for q in state["queue"] if q not in mine]
         # Taking a held reply is the moment the session reads it: its "read" receipt is owed
         # now (the relay sends it), and not before, so a held reply shows only "delivered".
@@ -990,6 +1181,10 @@ def owe_read_receipts(host: str, message_ids: list[str], *, config_path: Path | 
         _update(host, config_path, lambda state: _owe_read_receipts(state, message_ids))
 
 
+def owes_read_receipts(host: str, *, config_path: Path | None = None) -> bool:
+    return bool(_read(host, config_path)["read_receipts"])
+
+
 def take_read_receipts(host: str, *, config_path: Path | None = None) -> list[str]:
     """Take every owed read receipt (the caller sends them, or owes them again on failure)."""
 
@@ -998,6 +1193,6 @@ def take_read_receipts(host: str, *, config_path: Path | None = None) -> list[st
         state["read_receipts"] = []
         return owed
 
-    if not _read(host, config_path)["read_receipts"]:
+    if not owes_read_receipts(host, config_path=config_path):
         return []
     return list(_update(host, config_path, apply))

@@ -1,11 +1,26 @@
 ---
 name: mint-read
-description: Use when the user wants to inspect Mint account state, credits, context, owned assets, Images, audio assets, asset status, preview images, artifact availability, or Mint chat handoff links through Mint MCP without starting generation.
+description: Use when the user wants to find, preview, or download free CC0 3D models as GLB files, or inspect Mint account state, credits, context, owned assets, Images, audio assets, asset status, preview images, artifact availability, or Mint chat handoff links through Mint MCP without starting generation.
 ---
 
 # Mint Read
 
 Use the Mint MCP tools exposed by the current host. Prefer read tools unless the user explicitly asks to create, revise, or approve generation.
+
+## Find a free 3D model
+
+For ready-made models, use a Mint connection that exposes `search_free_3d_models`. This search needs no Mint account or Credits. The full `https://mcp.mint.gg/mcp` catalog includes Mint originals. The public library at `https://mcp.mint.gg/mcp/library` offers only human-made and scanned models. If neither tool connection is available, offer the [setup guide](https://docs.mint.gg/integrations/mcp) or [web library](https://mint.gg/free-3d-models).
+
+1. Search for one object with one or two words. For example, for a game tree with a 1,000-triangle budget, call `search_free_3d_models` with `{"query":"pine tree","max_triangles":1000,"limit":3}`.
+2. Check the names and triangle counts. If `match` is `related`, label the results as alternatives. If nothing fits, say so and ask before relaxing a constraint or starting paid work.
+3. For a preview, pass a returned `slug` to `show_free_3d_model` when available. Share the model’s `pageUrl` and use its `glbUrl` for the CC0 file. A public slug cannot identify an owned asset.
+
+### When a search comes back empty
+
+- Keep the original constraints. For a multi-object request, search each missing object separately. If a name has a clear synonym, try it once with the same filters. Stop if that also fails.
+- A miss on `/mcp/library` covers only that collection. If the full Mint server is already connected and the user allows Mint originals, repeat the search there with the same filters. A request for a scan or a human-made model must stay within that scope.
+- On the full server, check `lowPolyModels` and `freeAlternative` when present. For a simplified model, share its `pageUrl` and note that downloading it requires a free account. Do not substitute the original GLB for the lighter mesh.
+- A suggested call is not a result. Compare its arguments with the request. Ask before changing style, raising the triangle limit, or making a new object. For example, if a stylized toaster is unavailable, ask whether another style works. Never treat a miss as permission to spend Credits.
 
 ## Tools
 
@@ -79,7 +94,7 @@ animation batch or clip ID.
 ## Credits
 
 - Treat `credits.totalAvailable` as the user's usable credit total when present.
-- Also show the components when relevant: `credits.monthlyRemaining` from subscription allowance, `credits.usageCredits` from non-expiring Usage Credits, and `credits.reservedForCompletion` for protected final-generation balance.
+- Also show the components when relevant: `credits.monthlyRemaining` from subscription allowance, `credits.usageCredits` from non-expiring Usage Credits, and `credits.reservedForCompletion` for Credits on hold for unfinished work, which gives back what it does not use.
 
 ## Boundaries
 

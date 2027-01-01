@@ -1,0 +1,20 @@
+{
+  "name": "fuelmyagent-prospecting",
+  "interface": {
+    "displayName": "FuelMyAgent"
+  },
+  "plugins": [
+    {
+      "name": "b2b-prospecting",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Business & Operations"
+    }
+  ]
+}

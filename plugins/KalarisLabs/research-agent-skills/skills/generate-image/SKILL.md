@@ -1,6 +1,6 @@
 ---
 name: generate-image
-description: Generate or edit images with AI models through the OpenRouter Image API (Gemini, Seedream, Recraft, GPT-Image, Riverflow). Use for photos, illustrations, artwork, concept art, visual assets, logos, and image editing or compositing from reference images. For flowcharts, circuits, pathways, and other technical diagrams, use the scientific-schematics skill instead.
+description: 'Generate or edit images with AI models through the OpenRouter Image API (Gemini, Seedream, Recraft, GPT-Image, Riverflow). Use for photos, illustrations, artwork, concept art, visual assets, logos, and image editing or compositing from reference images. For flowcharts, circuits, pathways, and other technical diagrams, use the scientific-schematics skill instead. Also covers the former infographics skill (scripted infographics with Nano Banana Pro, optional research and quality review) and stable-diffusion-image-generation (local Diffusers: SD 1.5, SDXL, SD 3, Flux, inpainting, ControlNet, LoRA).'
 license: MIT
 compatibility: Requires Python 3.9+ and network access to openrouter.ai. The bundled script uses only the standard library. Image generation requires the OPENROUTER_API_KEY credential and bills per request; listing models, inspecting a model, and --dry-run do not. Targets the OpenRouter Image API (POST /api/v1/images) as verified on 2026-07-31.
 allowed-tools: Read Write Edit Bash
@@ -298,6 +298,17 @@ output tokens, $0.034. At the same size `gemini-3.1-flash-image` is double that 
   clinical and anatomical subjects trip moderation more often than the request warrants.
 - Rate limits and 5xx responses are retried automatically; a 4xx is final, because the request
   itself is what needs changing.
+
+## Folded skills: infographics and stable-diffusion-image-generation
+
+| Need | Tool | Read or run |
+|---|---|---|
+| Photos, art, edits through the OpenRouter Image API (this skill) | `scripts/generate_image.py` | this file, `references/models.md` |
+| Data/process/timeline infographics from a prompt, with palettes and iterative review | infographics scripts | `references/infographics.md`, `references/infographics/infographic_types.md`, `color_palettes.md`, `design_principles.md`, `iterative_refinement.md`; `python scripts/infographics/generate_infographic.py --help` |
+| Local GPU generation: text-to-image, img2img, inpainting, ControlNet, LoRA, memory tuning (HuggingFace Diffusers) | Diffusers | `references/stable-diffusion-image-generation.md`, `references/stable-diffusion-image-generation/controlnet.md`, `generation-parameters.md`, `advanced-usage.md`, `troubleshooting.md` |
+| Flowcharts, circuits, pathways | not this skill | use `scientific-schematics` |
+
+AI-generated figures must not be used as data figures in a paper; label them as illustrations and disclose generation.
 
 ## Related skills
 

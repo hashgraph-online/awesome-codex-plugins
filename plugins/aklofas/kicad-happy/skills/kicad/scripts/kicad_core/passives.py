@@ -210,18 +210,19 @@ def classify_inductor_shielding(footprint_lib='', value_str='', mpn=''):
     Returns:
         One of: 'shielded', 'semi-shielded', 'unshielded', 'unknown'
     """
-    # Combine all available text for pattern matching.
+    # Combine all available text for pattern matching, joined by '|' so words in
+    # different fields never read as one ("L_NON" + "SHIELDED").
     # Normalize hyphens to underscores — KiCad footprint libraries use
     # underscores (WE_MAPI) while manufacturer names use hyphens (WE-MAPI).
-    text = ((footprint_lib or '') + ' ' + (value_str or '') + ' ' + (mpn or '')).upper().replace('-', '_')
-
-    if not text.strip():
+    fields = (footprint_lib or '', value_str or '', mpn or '')
+    if not ''.join(fields).strip():
         return 'unknown'
+    text = '|'.join(fields).upper().replace('-', '_')
 
     # Explicit keywords in footprint name
-    if re.search(r'NON_?SHIELDED', text) or 'UNSHIELDED' in text:
+    if re.search(r'NON[\s_]*SHIELDED', text) or 'UNSHIELDED' in text:
         return 'unshielded'
-    if re.search(r'SEMI_?SHIELDED', text):
+    if re.search(r'SEMI[\s_]*SHIELDED', text):
         return 'semi-shielded'
     if 'SHIELDED' in text:
         return 'shielded'
@@ -284,3 +285,18 @@ def estimate_dc_bias_derating(dielectric, package, voltage_ratio):
             t = (voltage_ratio - v0) / (v1 - v0) if v1 > v0 else 0
             return f0 + t * (f1 - f0)
     return curve[-1][1]
+
+
+def crystal_load_legs(load_caps):
+    """Load caps grouped per crystal pin (net), legs in first-seen order:
+    ``[{"net", "refs", "farads"}]``; parallel caps on one leg sum."""
+    legs = {}
+    seen = set()
+    for lc in load_caps:
+        if lc["ref"] in seen:
+            continue
+        seen.add(lc["ref"])
+        leg = legs.setdefault(lc["net"], {"net": lc["net"], "refs": [], "farads": 0.0})
+        leg["refs"].append(lc["ref"])
+        leg["farads"] += lc["farads"]
+    return list(legs.values())

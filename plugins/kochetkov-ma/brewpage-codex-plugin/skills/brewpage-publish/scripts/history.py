@@ -65,13 +65,13 @@ def replace(directory, name, data, mode, exclusive=False):
             pass
 
 
-def read(directory, name, private=False):
+def read(directory, name, private=False, label='history'):
     fd = regular(directory, name)
     if fd is None:
         return None
     with os.fdopen(fd, 'rb') as source:
         if private and stat.S_IMODE(os.fstat(source.fileno()).st_mode) != 0o600:
-            raise ValueError('history must be mode 0600')
+            raise ValueError(label + ' must be mode 0600')
         return source.read(LIMIT + 1)
 
 
@@ -152,7 +152,25 @@ def rows(data):
                 api = None
         token = parts[2].strip('`')
         if token:
-            yield link, api, token
+            yield link, api, token, parts[0], kind
+
+
+def saved(data):
+    latest = {}
+    for link, _, _, date, kind in rows(data):
+        latest.pop(link, None)
+        latest[link] = f'SAVED: {date} {kind or "-"} {link}'
+    return '\n'.join(latest.values()) or 'SAVED: none'
+
+
+def saved_receipt(path):
+    _, receipt = key_file(path)
+    if not receipt:
+        raise ValueError('this key file names no publication; its reader link is needed')
+    reader = receipt_reader(receipt)
+    identity = receipt.get('identity')
+    created = identity.get('createdAt') if isinstance(identity, dict) else None
+    return f"SAVED: {str(created or '-')[:16].replace('T', ' ')} {owner_api(receipt['ownerApi'])[1]} {reader}"
 
 
 def external_data(path):
@@ -160,7 +178,7 @@ def external_data(path):
         raise ValueError('owner token source must be an absolute path')
     directory = os.open(os.path.dirname(path), os.O_RDONLY | os.O_DIRECTORY)
     try:
-        data = read(directory, os.path.basename(path), private=True)
+        data = read(directory, os.path.basename(path), private=True, label='the file ' + os.path.basename(path))
     finally:
         os.close(directory)
     if data is None:
@@ -170,9 +188,17 @@ def external_data(path):
     return data
 
 
-def external_token(path):
+def receipt_reader(receipt):
+    reader = receipt.get('readerUrl')
+    if not isinstance(reader, str) or not re.fullmatch(r'https://[^\s\x00-\x20\x7f#|`]+', reader) or receipt['ownerToken'] in reader or reader == receipt.get('manageUrl'):
+        raise ValueError('invalid recovery reader URL')
+    return reader
+
+
+def key_file(path):
     data = external_data(path)
     token = data.decode('ascii').rstrip('\n') if len(data) <= 33 else ''
+    receipt = {}
     if data.lstrip().startswith(b'{'):
         receipt = json.loads(data)
         if not isinstance(receipt, dict) or receipt.get('origin') != OWNER_ORIGIN or not owner_api(receipt.get('ownerApi', '')):
@@ -180,7 +206,7 @@ def external_token(path):
         token = receipt.get('ownerToken', '')
     if not isinstance(token, str) or not OWNER_TOKEN.fullmatch(token):
         raise ValueError('owner token file must contain one valid BrewPage owner token')
-    return token
+    return token, receipt
 
 
 def select(data, intent, target, source, out):
@@ -188,12 +214,12 @@ def select(data, intent, target, source, out):
         return
     if not source and not target and any(PENDING_ROW.fullmatch(line) for line in data.splitlines(keepends=True)):
         raise ValueError('a previous create needs owner recovery; resolve that receipt before creating again')
-    candidates = [(link, api, token) for link, api, token in rows(data) if not target or target in (link, api)]
+    candidates = [(link, api, token) for link, api, token, *_ in rows(data) if not target or target in (link, api)]
     if not source and any(api is None for _, api, _ in candidates):
         raise ValueError('saved owner provenance is unresolved; select verified first-party proof before writing')
     tokens = {token for _, _, token in candidates}
     if source:
-        token = external_token(source)
+        token, receipt = key_file(source)
     elif len(tokens) > 1:
         raise ValueError('multiple saved owners; select one using its exact saved publication URL')
     elif tokens:
@@ -206,8 +232,13 @@ def select(data, intent, target, source, out):
         raise ValueError('saved owner token is unusable; recover its private proof before sending a write')
     if intent == 'update':
         urls = {api for _, api, _ in candidates if api}
-        if owner_api(target) and source:
-            urls.add(target)
+        if source:
+            if owner_api(target):
+                urls.add(target)
+            elif receipt.get('readerUrl') == target:
+                urls.add(receipt['ownerApi'])
+        if source and not urls:
+            raise ValueError('this key file does not name that page; use its owner API URL as the target')
         if len(urls) != 1:
             raise ValueError('target does not resolve to exactly one official owner API URL')
         print(next(iter(urls)))
@@ -257,11 +288,9 @@ def owner_row(target, reader, token, identity):
 
 
 def receipt_row(target, reader, source):
-    token = external_token(source)
+    token, receipt = key_file(source)
     identity = {}
-    raw = external_data(source)
-    if raw.lstrip().startswith(b'{'):
-        receipt = json.loads(raw)
+    if receipt:
         if receipt.get('ownerApi') != target or receipt.get('readerUrl') != reader:
             raise ValueError('recovery receipt does not match the selected publication')
         api = owner_api(target)
@@ -361,7 +390,7 @@ def reconciliation(data, root, operation, source, allow_legacy):
 
 def main():
     mode, root, relative, *args = sys.argv[1:]
-    if mode not in ('init', 'append', 'lock', 'select', 'pending', 'pending-list', 'reconcile', 'clear', 'store', 'receipt', 'receipt-ready', 'receipt-read') or relative not in ('.claude/brewpage-history.md', 'brewpage-history.md', 'brewpage-recovery.json'):
+    if mode not in ('init', 'append', 'lock', 'select', 'pending', 'pending-list', 'saved', 'reconcile', 'clear', 'store', 'receipt', 'receipt-ready', 'receipt-read') or relative not in ('.claude/brewpage-history.md', 'brewpage-history.md', 'brewpage-recovery.json'):
         raise ValueError('invalid history operation or destination')
     requested_root = os.path.abspath(root)
     if mode.startswith('receipt') and not stat.S_ISDIR(os.lstat(requested_root).st_mode):
@@ -384,7 +413,9 @@ def main():
                 fcntl.flock(8, fcntl.LOCK_EX | fcntl.LOCK_NB)
             existing = read(directory, relative, private=True)
             if mode == 'receipt-ready':
-                if existing or (external and existing is not None):
+                if external and existing is not None:
+                    raise ValueError('this folder already holds a key; pass its brewpage-recovery.json as --owner-token-file')
+                if existing:
                     raise ValueError('an owner recovery receipt is pending; retrieve it privately and import it before another saved write')
                 if existing is None and not external:
                     replace(directory, relative, b'', 0o600)
@@ -395,9 +426,7 @@ def main():
             value = json.loads(data)
             if len(data) > 1024 * 1024 or not isinstance(value, dict) or value.get('origin') != OWNER_ORIGIN or not owner_api(value.get('ownerApi')) or not isinstance(value.get('ownerToken'), str) or not OWNER_TOKEN.fullmatch(value['ownerToken']):
                 raise ValueError('invalid owner recovery receipt')
-            reader = value.get('readerUrl')
-            if not isinstance(reader, str) or not re.fullmatch(r'https://[^\s\x00-\x20\x7f#|`]+', reader) or value['ownerToken'] in reader or reader == value.get('manageUrl'):
-                raise ValueError('invalid recovery reader URL')
+            reader = receipt_reader(value)
             if mode == 'receipt-read':
                 print(json.dumps({'ownerApi': value['ownerApi'], 'readerUrl': reader}, separators=(',', ':')))
                 return
@@ -410,6 +439,9 @@ def main():
         lock(directory)
         if mode == 'lock':
             return
+        if mode == 'saved' and args:
+            print(saved_receipt(args[0]))
+            return
         if mode == 'select':
             intent, target, source, _ = args
             if intent == 'anonymous' or source and (intent == 'create' or owner_api(target)):
@@ -418,7 +450,7 @@ def main():
         parts = relative.split('/')
         parent = directory
         for part in parts[:-1]:
-            if mode not in ('select', 'pending-list'):
+            if mode not in ('select', 'pending-list', 'saved'):
                 try:
                     os.mkdir(part, 0o700, dir_fd=parent)
                 except FileExistsError:
@@ -428,6 +460,9 @@ def main():
             except FileNotFoundError:
                 if mode == 'pending-list':
                     print('{"pending":[]}')
+                    return
+                if mode == 'saved':
+                    print(saved(b''))
                     return
                 if mode != 'select':
                     raise
@@ -442,11 +477,15 @@ def main():
             parent = next_fd
         try:
             if mode == 'select':
-                select(read(parent, parts[-1], private=True) or b'', *args)
+                select(read(parent, parts[-1], private=not source) or b'', *args)
                 return
-            data = read(parent, parts[-1], private=(mode != 'init'))
+            # saved prints no key, and the next write sets 0600: an old 0644 file must not stop it.
+            data = read(parent, parts[-1], private=(mode not in ('init', 'saved')))
             if data is not None and len(data) > LIMIT:
                 raise ValueError('history exceeds local 8 MiB limit')
+            if mode == 'saved':
+                print(saved(data or b''))
+                return
             if mode == 'pending-list':
                 pending = pending_entries(data or b'', root)
                 fallback = read(parent, 'brewpage-recovery.json', private=True)
@@ -473,7 +512,7 @@ def main():
                 for protected in (relative, recovery_relative, 'brewpage-reconciliation.json'):
                     entry = protected.encode()
                     ignored = git_repo and git(root, ['check-ignore', '--no-index', '--quiet', '--', protected]).returncode == 0
-                    if entry not in ignore.splitlines() or (git_repo and not ignored):
+                    if not ignored if git_repo else entry not in ignore.splitlines():
                         ignore += (b'\n' if ignore and not ignore.endswith(b'\n') else b'') + entry + b'\n'
                         replace(directory, '.gitignore', ignore, 0o644)
                     if git_repo and git(root, ['check-ignore', '--no-index', '--quiet', '--', protected]).returncode != 0:

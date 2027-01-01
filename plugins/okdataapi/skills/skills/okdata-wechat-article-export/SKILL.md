@@ -10,7 +10,7 @@ license: MIT
 
 Lists the new articles of each WeChat Official Account you name over the past days, with reads and likes where WeChat gives them; exports the articles you pick as Markdown with their comments; then sums it up per account as a weekly report.
 
-Runs on 1 platform: WeChat Official Accounts. Example: 35 calls on WeChat Official Accounts, at most $1.03.
+Runs on 1 platform: WeChat Official Accounts. Example: 35 calls on WeChat Official Accounts, at most $1.16.
 
 ## Inputs
 
@@ -36,8 +36,8 @@ Runs on 1 platform: WeChat Official Accounts. Example: 35 calls on WeChat Offici
 | Platform | Step | Endpoint | Price | Needs |
 |---|---|---|---|---|
 | WeChat Official Accounts | accountSearch | `wechat_mp.search.accounts` | $0.064 per account · at most $0.64 per call | `query` |
-| WeChat Official Accounts | accountPosts | `wechat_mp.list.account_articles` | $0.022 per call · about 10 articles per page | `id` |
-| WeChat Official Accounts | postMetrics | `wechat_mp.metrics.article` | $0.035 per call | `url` |
+| WeChat Official Accounts | accountPosts | `wechat_mp.list.account_articles` | $0.028 per call · about 25 articles per page | `id` |
+| WeChat Official Accounts | postMetrics | `wechat_mp.metrics.article` | $0.045 per call | `url` |
 | WeChat Official Accounts | post | `wechat_mp.get.article` | $0.022 per call | `url` |
 | WeChat Official Accounts | comments | `wechat_mp.list.article_comments` | $0.035 per call · about 20 comments per page | `url` |
 
@@ -52,7 +52,7 @@ Runs on 1 platform: WeChat Official Accounts. Example: 35 calls on WeChat Offici
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`wechat_mp.list.account_articles`, $0.022 per call · about 10 articles per page):
+Use `describe` when unsure of a parameter. A `call` looks like this (`wechat_mp.list.account_articles`, $0.028 per call · about 25 articles per page):
 
 ```json
 {
@@ -86,4 +86,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 More: https://okdata.online/skills/wechat-articles/?src=skill-okdata-wechat-article-export · 中文：https://okdata.online/zh/skills/wechat-articles/?src=skill-okdata-wechat-article-export
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

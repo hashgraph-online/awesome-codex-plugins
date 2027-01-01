@@ -1,0 +1,1 @@
+{"name":"nanafy","plugins":[{"name":"memhole","source":"./codex/plugin","description":"Local memory for Codex, with a compact immutable plugin and a verified runtime."}]}

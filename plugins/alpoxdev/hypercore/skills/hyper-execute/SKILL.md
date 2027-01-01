@@ -54,7 +54,7 @@ The plan lists open work. The ledger records history. State points to the next s
 </skill_architecture>
 
 <loop_policy>
-Stop a row on the same consecutive failure, third failed attempt or four hours. Allow one harness repair. Cap follow-ups at ten. Never retry blocked work.
+Stop a row on the same consecutive failure, third failed attempt, four hours or an unmeetable acceptance line. Allow one harness repair. Cap follow-ups at ten. Never retry blocked work.
 </loop_policy>
 
 <language_and_translation_default>

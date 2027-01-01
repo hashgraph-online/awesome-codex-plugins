@@ -1,0 +1,88 @@
+{
+  "name": "zerobloc-mcp",
+  "mcpName": "io.github.GeoffreyKnobloch/zerobloc-mcp",
+  "version": "1.2.2",
+  "description": "ZeroBloc MCP by NEANT TV — The all-in-one zero-dependency AI game studio MCP & CLI: 6 playable 3D & offline 2D starters with mobile touch, level reachability prover, offline PBR/sprite PNG & WAV SFX/music synthesizers, pure-JS GLB inspector, itch.io ZIP exporter, free CC0 Poly Haven assets & inline vision headless Chrome playtesting.",
+  "type": "module",
+  "license": "MIT",
+  "author": {
+    "name": "NEANT TV",
+    "url": "https://neant.tv"
+  },
+  "homepage": "https://geoffreyknobloch.github.io/zerobloc-mcp/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GeoffreyKnobloch/zerobloc-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/GeoffreyKnobloch/zerobloc-mcp/issues"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "gamedev",
+    "ai-gamedev",
+    "vibe-coding",
+    "threejs",
+    "2d-game",
+    "sprites",
+    "level-design",
+    "playtest",
+    "pbr",
+    "sfx",
+    "music",
+    "itchio",
+    "polyhaven",
+    "blender",
+    "indiedev",
+    "neant-tv"
+  ],
+  "bin": {
+    "zerobloc": "./bin/zerobloc-mcp.mjs",
+    "zerobloc-mcp": "./bin/zerobloc-mcp.mjs"
+  },
+  "main": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./config": "./src/config.mjs",
+    "./security": "./src/security.mjs",
+    "./universes": "./src/universes.mjs",
+    "./spec-validator": "./src/spec-validator.mjs",
+    "./rules-compiler": "./src/rules-compiler.mjs",
+    "./templates": "./src/templates.mjs",
+    "./template-2d": "./src/template-2d.mjs",
+    "./pbr-scans": "./src/pbr-scans.mjs",
+    "./asset-forge": "./src/asset-forge.mjs",
+    "./blender-polish": "./src/blender-polish.mjs",
+    "./glb-inspector": "./src/glb-inspector.mjs",
+    "./sfx-synth": "./src/sfx-synth.mjs",
+    "./music-synth": "./src/music-synth.mjs",
+    "./png-codec": "./src/png-codec.mjs",
+    "./texture-synth": "./src/texture-synth.mjs",
+    "./sprite-synth": "./src/sprite-synth.mjs",
+    "./level-designer": "./src/level-designer.mjs",
+    "./game-exporter": "./src/game-exporter.mjs",
+    "./project-doctor": "./src/project-doctor.mjs",
+    "./playtest-engine": "./src/playtest-engine.mjs",
+    "./mcp-tools": "./src/mcp-tools.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node ./bin/zerobloc-mcp.mjs serve",
+    "test": "node --test --test-concurrency=2 ./test/*.test.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "scripts/",
+    "skills/",
+    "assets/",
+    "manifest.json",
+    "README.md",
+    "SECURITY.md",
+    "LICENSE"
+  ]
+}

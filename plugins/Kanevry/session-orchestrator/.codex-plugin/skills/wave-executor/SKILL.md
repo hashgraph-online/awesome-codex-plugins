@@ -1,6 +1,6 @@
 ---
 name: wave-executor
-description: Use this skill when executing the agreed session plan in waves with role-based execution and parallel subagents. Handles inter-wave quality checks, plan adaptation, and progress tracking. Core orchestration engine for feature and deep sessions. Triggered by /go command.
+description: 'Use to carry out the agreed session plan wave by wave with parallel subagents: dispatch, checks between waves, plan changes, progress in STATE.md. Trigger: /go, after a plan was presented.'
 metadata:
   user-invocable: 'false'
   tags: orchestration, execution, agents, waves

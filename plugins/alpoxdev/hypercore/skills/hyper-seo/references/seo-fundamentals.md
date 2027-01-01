@@ -1,7 +1,7 @@
 # SEO Fundamentals Reference
 
 **Purpose**: Core SEO knowledge for audit analysis. Load when evaluating findings against standards.
-**Last verified**: 2026-09-21 against Google Search Essentials and spam policies, the Google Search updates log, Google structured-data policies and the Search Gallery, Google AI-features guidance, and web.dev Core Web Vitals guidance.
+**Last verified**: 2026-12-29 against the Search updates log, type-specific policies and field guidance.
 **Evidence note**: Official requirements are platform policy, not guaranteed ranking outcomes. Re-check the applicable page before making a current/platform-sensitive recommendation.
 
 ## Contents
@@ -129,16 +129,16 @@ Google's support for a rich-result feature changes independently of the Schema.o
 | Type | Status | Notice | Effective | Notes |
 |---|---|---|---|---|
 | `FAQPage` | retired | 2026-05-08 | 2026-05-07 | The Google FAQ rich result is no longer shown and its documentation was removed 2026-06-15. The vocabulary and the human-readable FAQ content stay useful |
-| `HowTo` | retired | unconfirmed | unconfirmed | Google's HowTo rich result has ended. Do not require HowTo markup for procedural content; serving non-Google consumers is a separate question |
+| `HowTo` | retired | 2023-09-14 | 2023-09-13 | Google confirmed the end of desktop display after the mobile change. Visible instructions remain useful |
 | `Product` | supported | — | — | Product snippet for a single product page; price, availability, and reviews must match visible content |
-| `merchant listing` | supported | — | — | Requires Merchant Center eligibility; valid markup alone does not qualify a page |
-| `ProductGroup` | supported | — | — | Use when variants share one page, with `variesBy`, `hasVariant`, and `productGroupID` |
+| `merchant listing` | supported | — | — | Check purchasability, required offer fields and applicable policies. Inspect feed and account eligibility separately where used |
+| `ProductGroup` | supported | — | — | Group variants using `variesBy`, `hasVariant` and `productGroupID`. Multi-page variants need self-contained markup on each page |
 | `LocalBusiness` | supported | — | — | Keep address and hours consistent with visible content and profiles |
 | `SpecialAnnouncement` | retired | 2025-04-23 | 2025-07-31 | The deprecation notice preceded the effective date; documentation was removed 2025-09-09 |
-| `ClaimReview` | unverified | — | — | Current status was not confirmed in this pass. Do not assert either support or retirement |
-| `Book actions` | unverified | — | — | Announced and then withdrawn; current status was not confirmed. Do not assert either support or retirement |
+| `ClaimReview` | retired | unconfirmed | unconfirmed | Google confirmed Search phase-out in the September 2025 update. The exact final display date is unknown. Fact Check Explorer is separate |
+| `Book actions` | supported | — | — | The retirement banner was withdrawn. Check the current book feed and provider requirements before recommending implementation |
 
-Commerce branching: a site that does not sell products gets no commerce markup finding. A site that sells products uses `Product`, `merchant listing`, or `ProductGroup` according to page structure and Merchant Center eligibility, not all three by default.
+Commerce branching: skip sales checks outside commerce. Match product snippets, merchant listings and grouping to editorial, purchase and variant surfaces. See [audit-playbook.md](audit-playbook.md) for offer reconciliation and location checks.
 
 `Notice` is the date a change was announced and `Effective` the date it took effect. The two can differ, and a notice can be published after the effective date. `unconfirmed` means the date was not verified against a primary source.
 
@@ -199,16 +199,21 @@ Clear, consistent entity information improves machine readability and auditabili
 
 | Source | Notice | Effective | Confirmed at | Accessed | Observed | Supports | Caveat |
 |---|---|---|---|---|---|---|---|
-| https://developers.google.com/search/docs/essentials | — | — | — | 2026-09-21 | 2026-09-21 | Search eligibility and crawlable-content baseline | Eligibility and best practices do not guarantee indexing or ranking |
-| https://developers.google.com/search/docs/essentials/spam-policies | — | — | — | 2026-09-21 | 2026-09-21 | Spam and abuse definitions used by the policy section | The page carries no revision date; policy text can change without a dated notice |
-| https://developers.google.com/search/blog/2026/08/update-site-reputation-policy | 2026-08-28 | 2026-08-30 | https://developers.google.com/search/blog/2026/08/update-site-reputation-policy | 2026-09-21 | 2026-09-21 | EEA branch of the site reputation policy | Enforcement differs inside and outside the EEA; the notice is not a per-site result |
-| https://developers.google.com/search/updates | — | — | — | 2026-09-21 | 2026-09-21 | Notice and effective dates for feature deprecations (FAQ, SpecialAnnouncement) | Log entries describe announcements; a notice can be published after the effective date |
-| https://developers.google.com/search/docs/appearance/structured-data/sd-policies | — | — | — | 2026-07-28 | 2026-07-28 | Visible-content parity, specificity, supported formats, no rich-result guarantee | Type-specific eligibility changes; check current feature docs |
-| https://developers.google.com/search/docs/appearance/structured-data/search-gallery | — | — | — | 2026-09-21 | 2026-09-21 | Current rich-result feature list behind the support-status table | Gallery membership is not a guarantee for a specific site |
-| https://developers.google.com/search/docs/appearance/structured-data/product-variants | — | — | — | 2026-09-21 | 2026-09-21 | ProductGroup properties and merchant listing eligibility | Merchant Center eligibility is separate from markup validity |
-| https://developers.google.com/search/docs/fundamentals/creating-helpful-content | — | — | — | 2026-09-21 | 2026-09-21 | People-first content baseline; no preferred word count | Quality guidance is not a measurable pass/fail rule |
-| https://developers.google.com/search/docs/appearance/ai-features | — | — | — | 2026-07-28 | 2026-07-28 | No special AI schema/text-file requirement; indexed and snippet-eligible supporting pages | Google AI surfaces and reporting can change |
-| https://web.dev/articles/vitals | — | — | — | 2026-09-21 | 2026-09-21 | LCP/INP/CLS thresholds, 75th-percentile field measurement | Lab results do not substitute for field data |
+| https://developers.google.com/search/docs/essentials | — | — | — | 2026-12-29 | 2026-12-29 | Search eligibility and crawlable-content baseline | Eligibility and best practices do not guarantee indexing or ranking |
+| https://developers.google.com/search/docs/essentials/spam-policies | — | — | — | 2026-12-29 | 2026-12-29 | Spam and abuse definitions used by the policy section | The page carries no revision date; policy text can change without a dated notice |
+| https://developers.google.com/search/blog/2026/08/update-site-reputation-policy | 2026-08-28 | 2026-08-30 | https://developers.google.com/search/blog/2026/08/update-site-reputation-policy | 2026-12-29 | 2026-12-29 | EEA branch of the site reputation policy | Enforcement differs inside and outside the EEA; the notice is not a per-site result |
+| https://developers.google.com/search/updates | — | — | — | 2026-12-29 | 2026-12-29 | Notice and effective dates for feature deprecations (FAQ, SpecialAnnouncement) | Log entries describe announcements; a notice can be published after the effective date |
+| https://developers.google.com/search/docs/appearance/structured-data/sd-policies | — | — | — | 2026-12-29 | 2026-12-29 | Visible-content parity, specificity, supported formats, no rich-result guarantee | Type-specific eligibility changes; check current feature docs |
+| https://developers.google.com/search/docs/appearance/structured-data/search-gallery | — | — | — | 2026-12-29 | 2026-12-29 | Current rich-result feature list behind the support-status table | Gallery membership is not a guarantee for a specific site |
+| https://developers.google.com/search/docs/appearance/structured-data/product-variants | — | — | — | 2026-12-29 | 2026-12-29 | ProductGroup properties and merchant listing eligibility | Compare the single- and multi-page examples |
+| https://developers.google.com/search/docs/fundamentals/creating-helpful-content | — | — | — | 2026-12-29 | 2026-12-29 | People-first content baseline; no preferred word count | Quality guidance is not a measurable pass/fail rule |
+| https://developers.google.com/search/docs/fundamentals/ai-optimization-guide | — | — | — | 2026-12-29 | 2026-12-29 | No special AI schema/text-file requirement; indexed and snippet-eligible supporting pages | Google AI surfaces and reporting can change |
+| https://web.dev/articles/vitals | — | — | — | 2026-12-29 | 2026-12-29 | LCP/INP/CLS thresholds, 75th-percentile field measurement | Lab results do not substitute for field data |
+| https://developers.google.com/search/blog/2023/08/howto-faq-changes | 2023-09-14 | 2023-09-13 | https://developers.google.com/search/blog/2023/08/howto-faq-changes | 2026-12-29 | 2026-12-29 | HowTo desktop retirement | Read the update before the earlier announcement |
+| https://developers.google.com/search/blog/2025/06/simplifying-search-results | — | — | — | 2026-12-29 | 2026-12-29 | Claim Review phased out | September update supersedes the initial list |
+| https://developers.google.com/search/docs/appearance/structured-data/factcheck | — | — | — | 2026-12-29 | 2026-12-29 | Fact Check Explorer remains separate | Follow the phase-out banner over old examples |
+| https://developers.google.com/search/docs/appearance/structured-data/book | — | — | — | 2026-12-29 | 2026-12-29 | Current book actions | Check feed access |
+| https://developers.google.com/search/docs/appearance/structured-data/merchant-listing | — | — | — | 2026-12-29 | 2026-12-29 | Purchasable offers | No guarantee |
 
 ## Measurement Tools
 
@@ -216,7 +221,7 @@ Clear, consistent entity information improves machine readability and auditabili
 |------|---------|----------------|
 | Google Search Console | Indexing, performance, coverage, Search traffic | `field`/`official` |
 | Google Analytics / server logs | Traffic, user behavior, conversions, AI referrers | `field` |
-| PageSpeed Insights / CrUX | Core Web Vitals field and lab diagnostics | `field` + `lab` |
+| PageSpeed Insights / CrUX | Separate CrUX real-user data from Lighthouse diagnostics in PageSpeed Insights | `field` for CrUX and `lab` for Lighthouse |
 | Lighthouse | Lab audit for performance/accessibility/SEO | `lab` |
 | Rich Results Test / Schema validator | Structured data validation | `tool` |
 | Local crawler/static scan | Links, metadata, robots, schema, headings | `lab` |
@@ -227,17 +232,4 @@ See `references/aeo-geo-guide.md` for AEO/GEO measurement KPIs, crawler policy, 
 
 ## Sources
 
-> No new external source was used. Content checked 2026-09-22; the sources below were last read on the dates recorded in the ledger above.
-
-| Claim | Source |
-|---|---|
-| Search eligibility and crawlable-content baseline | <https://developers.google.com/search/docs/essentials>, accessed 2026-09-21 |
-| Spam and abuse definitions used by the policy section | <https://developers.google.com/search/docs/essentials/spam-policies>, accessed 2026-09-21 |
-| EEA branch of the site reputation policy | <https://developers.google.com/search/blog/2026/08/update-site-reputation-policy>, accessed 2026-09-21 |
-| Notice and effective dates for feature deprecations (FAQ, SpecialAnnouncement) | <https://developers.google.com/search/updates>, accessed 2026-09-21 |
-| Visible-content parity, specificity, supported formats, no rich-result guarantee | <https://developers.google.com/search/docs/appearance/structured-data/sd-policies>, accessed 2026-07-28 |
-| Current rich-result feature list behind the support-status table | <https://developers.google.com/search/docs/appearance/structured-data/search-gallery>, accessed 2026-09-21 |
-| ProductGroup properties and merchant listing eligibility | <https://developers.google.com/search/docs/appearance/structured-data/product-variants>, accessed 2026-09-21 |
-| People-first content baseline; no preferred word count | <https://developers.google.com/search/docs/fundamentals/creating-helpful-content>, accessed 2026-09-21 |
-| No special AI schema or text-file requirement; indexed and snippet-eligible supporting pages | <https://developers.google.com/search/docs/appearance/ai-features>, accessed 2026-07-28 |
-| LCP/INP/CLS thresholds and 75th-percentile field measurement | <https://web.dev/articles/vitals>, accessed 2026-09-21 |
+> Checked 2026-12-29. Use the dated source ledger above and [evidence map](evidence-map.md). Recheck provider changes before scoring a site.

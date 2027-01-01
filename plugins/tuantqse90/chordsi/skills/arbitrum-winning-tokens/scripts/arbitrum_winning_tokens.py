@@ -250,6 +250,8 @@ def main(argv):
         "left out and counted in soldWithoutCost. Wallets with more than 150 trades in the token are bots, left out and counted in botsLeftOut "
         "(trades in wash pools count toward that line, while wash pools stay out of every figure). The chain's anchors (WETH, USDC, USDT0, "
         "USDC.e) are not listed; WBTC, cbBTC, wstETH and ARB are, so their rows move with BTC and ETH.",
+        "Paper profit here is bought minus sold; coins a wallet moved elsewhere are still in it. Ask for the coin itself to get the "
+        "checked figure.",
         "Lead with realized dollars (cash taken out). Paper gains on thin tokens can be far larger than what selling would return.",
         "Several tokens can share one symbol: name each by its full address.",
         "Past profit on a token says nothing about the next trade. This is a record of what happened, not advice to buy, sell or copy anyone.",

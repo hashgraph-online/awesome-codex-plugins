@@ -1,0 +1,4 @@
+interface:
+  display_name: ReOS
+  short_description: Reconstrua e audite apps de iPhone por etapa
+  default_prompt: "Use $reos para reconstruir a interface nativa e testar a build pareada no Revyl com auditoria independente de UI e UX."

@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="256" height="256">
-  <title>GridRocket Logo</title>
-  <path fill="#283947" d="M256 63.5 L295.4 134 L295.4 212.5 L256 147 L216.6 212.5 L216.6 134 Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="gridrocket-logo-title">
+  <title id="gridrocket-logo-title">GridRocket Logo</title>
+  <path fill="#283947" d="M256 63.5 L295.4 134 L295.4 212.5 L256 147 Z"/>
   <path fill="#415163" d="M256 63.5 L216.6 134 L216.6 212.5 L256 147 Z"/>
   <path fill="#00f4b3" d="M256 159.5 L232 201 L233.5 201 L256 185.8 L278.5 201 L280 201 Z"/>
   <path fill="#415163" d="M252.2 194 L216.6 219 L216.6 307.2 L234.2 321.5 L232.6 338.5 L252.2 338.5 Z"/>

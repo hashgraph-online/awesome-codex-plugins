@@ -28,6 +28,7 @@ import dataclasses
 import inspect
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -59,6 +60,11 @@ _SINGULAR = {
     "rf_chains": "rf_chain",
     "snubber_circuits": "snubber_circuit",
 }
+
+
+_NGSPICE_ONLY = ("generated testbenches run on ngspice only; LTspice and Xyce measurement "
+                 "output is not read")
+_BACKEND_DISPLAY = {"ltspice": "LTspice", "xyce": "Xyce"}
 
 
 def _singular_type(det_type):
@@ -116,6 +122,15 @@ def simulate_subcircuits(analysis_json, workdir=None, timeout=5, types=None,
               'format. Re-run analyze_schematic.py to produce the current '
               'findings[] format.', file=_sys.stderr)
         return build_report([])
+
+    from spice_simulator import SimulatorBackend
+    if isinstance(simulator_backend, SimulatorBackend) and simulator_backend.name != "ngspice":
+        diags: list = []
+        record(diags, "simulate_subcircuits.simulate_subcircuits",
+               RuntimeError(_NGSPICE_ONLY), "simulation skipped")
+        report = build_report([])
+        report["diagnostics"] = diags + report["diagnostics"]
+        return report
 
     # Build detector-keyed lookup from flat findings[]
     # Map detector names to legacy keys used by TEMPLATE_REGISTRY
@@ -186,8 +201,8 @@ def simulate_subcircuits(analysis_json, workdir=None, timeout=5, types=None,
     # caches its models under this run's folder, and so does a project whose spice/ or
     # spice/models/ is a symlink, which would send cache writes to the link's target.
     from kicad_core.project import extraction_project_dir
+    project_dir = extraction_project_dir(analysis_json)
     if model_options is None or model_options.cache_dir is None:
-        project_dir = extraction_project_dir(analysis_json)
         linked = None
         if project_dir is not None:
             linked = next((p for p in (project_dir / "spice", project_dir / "spice" / "models")
@@ -200,6 +215,10 @@ def simulate_subcircuits(analysis_json, workdir=None, timeout=5, types=None,
             from spice_model_cache import ModelOptions
             model_options = dataclasses.replace(model_options or ModelOptions(),
                                                 cache_dir=run_dir)
+
+    # simulator error text is copied into diagnostics without this machine's folders
+    local_roots = _local_roots(run_dir, model_options.cache_dir if model_options else None,
+                               project_dir)
 
     results = []
     total_time = 0
@@ -264,7 +283,7 @@ def simulate_subcircuits(analysis_json, workdir=None, timeout=5, types=None,
         if not success:
             # the simulator's first error lines (bare deck name; an include error names the include as written)
             err_lines = [line.strip() for line in (stderr or "").splitlines() if line.strip()]
-            reason = " ".join(err_lines[:3]) or "simulator exited with an error"
+            reason = _hide_roots(" ".join(err_lines[:3]), local_roots) or "simulator exited with an error"
             record(diagnostics, "simulate_subcircuits.run",
                    RuntimeError(f"{os.path.basename(cir_file)}: {reason}"), "simulation skipped")
             return None, elapsed
@@ -332,10 +351,15 @@ def simulate_subcircuits(analysis_json, workdir=None, timeout=5, types=None,
             # Monte Carlo tolerance analysis
             if monte_carlo_n > 0 and result.get("status") != "skip":
                 from spice_tolerance import (
-                    find_toleranceable_components, sample_detection,
+                    find_toleranceable_components, parallel_members, sample_detection,
                     aggregate_mc_results,
                 )
                 components = find_toleranceable_components(det)
+                members = parallel_members(det, components, analysis_json)
+                for idx, member_values in members.items():
+                    # the row states the widest member tolerance actually sampled
+                    kp, ct, nom, _tol = components[idx]
+                    components[idx] = (kp, ct, nom, max(t for _, t in member_values))
                 if components:
                     mc_results_list = []
                     sampled_values_list = []
@@ -348,7 +372,7 @@ def simulate_subcircuits(analysis_json, workdir=None, timeout=5, types=None,
                     for _trial in range(monte_carlo_n):
                         sampled_det = sample_detection(
                             det, components, mc_rng, mc_distribution,
-                            det_type=det_type)
+                            det_type=det_type, members=members)
                         mc_result, _mc_elapsed = _run_single_sim(
                             sampled_det, det_type, generator, evaluator,
                             mc_cir, mc_out, mc_log, diagnostics=trial_sink)
@@ -411,7 +435,9 @@ def simulate_subcircuits(analysis_json, workdir=None, timeout=5, types=None,
     report["diagnostics"] = sim_diagnostics + report["diagnostics"]
     report["workdir"] = run_dir
     report["total_elapsed_s"] = round(total_time, 3)
-    report["simulator"] = find_ngspice() or None
+    report["simulator"] = (simulator_backend.find()
+                           if isinstance(simulator_backend, SimulatorBackend)
+                           else find_ngspice()) or None
     report["ngspice"] = report["simulator"]  # backward compat alias
 
     return report
@@ -490,6 +516,30 @@ def _get_components(det):
             if isinstance(c, dict) and "ref" in c:
                 refs.append(c["ref"])
     return refs
+
+
+def _hide_roots(text: str, roots: list[tuple[str, str]]) -> str:
+    """``text`` with each root path (longest first) replaced by its placeholder, where the
+    root starts the text or follows whitespace, a quote, ``(``, ``=`` or ``:``, and is
+    followed by a path separator or the end of the text."""
+    for root, placeholder in sorted(roots, key=lambda r: len(r[0]), reverse=True):
+        text = re.sub(r"(?<![^\s'\"(=:])" + re.escape(root) + r"(?=[/\\]|$)",
+                      lambda _m, p=placeholder: p, text)
+    return text
+
+
+def _local_roots(run_dir: str, cache_dir, project_dir) -> list[tuple[str, str]]:
+    """Folders of this machine a simulator message may name, with their placeholders."""
+    roots = []
+    for path, placeholder in ((run_dir, "<workdir>"), (cache_dir, "<model-cache>"),
+                              (project_dir, "<project>")):
+        if path is None:
+            continue
+        for variant in (os.path.abspath(str(path)), os.path.realpath(str(path))):
+            # a filesystem root would turn every separator into a placeholder
+            if os.path.dirname(variant) != variant:
+                roots.append((variant, placeholder))
+    return roots
 
 
 def _summary_line(report: dict) -> str:
@@ -610,15 +660,27 @@ def main(argv: list[str] | None = None) -> int:
     if not input_path:
         parser.error("one of --schematic / positional input / --analysis-dir is required")
 
+    if workdir and os.path.islink(workdir):
+        print(f"Error: workdir {workdir} is a symlink; refusing to write SPICE files "
+              f"through it.", file=sys.stderr)
+        return 1
+
     # Detect simulator
-    from spice_simulator import detect_simulator
+    from spice_simulator import SimulatorBackend, detect_simulator
     simulator_backend = detect_simulator(args.simulator)
     if not simulator_backend:
-        print("Error: no SPICE simulator found. Install one of:", file=sys.stderr)
-        print("  ngspice: apt install ngspice / brew install ngspice", file=sys.stderr)
-        print("  LTspice: download from analog.com/ltspice", file=sys.stderr)
-        print("  Xyce:    download from xyce.sandia.gov", file=sys.stderr)
+        print("Error: no SPICE simulator found. Install ngspice:", file=sys.stderr)
+        print("  apt install ngspice / brew install ngspice", file=sys.stderr)
         print("  Or set NGSPICE_PATH env var to the ngspice binary path.", file=sys.stderr)
+        print("  If ngspice is installed, select it with --simulator ngspice or "
+              "SPICE_SIMULATOR=ngspice.", file=sys.stderr)
+        return 1
+    if isinstance(simulator_backend, SimulatorBackend) and simulator_backend.name != "ngspice":
+        display = _BACKEND_DISPLAY.get(simulator_backend.name, simulator_backend.name)
+        print(f"Error: {display} selected, but {_NGSPICE_ONLY}. Select ngspice with "
+              f"--simulator ngspice or SPICE_SIMULATOR=ngspice, or install ngspice "
+              f"(apt install ngspice / brew install ngspice) or set NGSPICE_PATH. "
+              f"run_external_deck.py runs a complete deck on LTspice or Xyce.", file=sys.stderr)
         return 1
 
     # Read analysis JSON
@@ -668,11 +730,6 @@ def main(argv: list[str] | None = None) -> int:
         from spice_model_cache import ModelOptions
         model_options = ModelOptions(cache_dir=args.model_cache_dir, offline=args.offline,
                                      trust_project_models=trust_project_models)
-
-    if workdir and os.path.islink(workdir):
-        print(f"Error: workdir {workdir} is a symlink; refusing to write SPICE files "
-              f"through it.", file=sys.stderr)
-        return 1
 
     # Run simulations
     report = simulate_subcircuits(

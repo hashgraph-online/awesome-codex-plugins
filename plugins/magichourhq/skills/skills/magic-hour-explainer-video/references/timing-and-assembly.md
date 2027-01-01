@@ -7,7 +7,7 @@ Read this for multi-scene explainers, localization or tight duration targets.
 3. Map each beat to its visual and source. Keep this in the existing script or timeline, not a separate synchronized state system.
 4. For a clip shorter than the beat, choose a supported longer generation, an intentional still hold, a relevant cutaway or locally composed motion. Do not stretch a face/lip-sync clip or slow speech unpredictably to fill a slot.
 5. For narration that exceeds a hard limit, first shorten the wording without losing the claim. Regenerate only that audio segment within budget. Do not cut the last word or accelerate the entire narration until it barely fits.
-6. Assemble using the available editor/compositor. Match frame rate, dimensions, audio sample rate and pixel format; verify the exported file rather than relying on timeline settings.
+6. Assemble with `assemble_film` when the plan came from `plan_film`. Otherwise use the available editor/compositor. Match frame rate, dimensions, audio sample rate and pixel format; verify the exported file rather than relying on timeline settings.
 
 Use restrained transitions with consistent durations. Account for overlap when calculating final length. Avoid changing an accepted identity because a transition made the composition inconvenient.
 

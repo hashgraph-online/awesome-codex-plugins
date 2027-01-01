@@ -106,17 +106,17 @@ The body is one JSON object. These key names are a public contract, not a detail
   "id": "0f6f9c22-6f1f-4e2a-9c33-0b1e6d8a9f4e",
   "occurred_at": "2026-08-22T09:15:04+00:00",
   "site": {
-    "id": "412",
+    "id": "6a1d3b7e-2c94-4f0a-8e5d-9b3c71f2a486",
     "domain": "sklep.example"
   },
   "remote_id": null,
   "article": {
-    "id": "918273",
+    "id": "2d7f5e90-8b1c-4a63-9f4e-c0a8d3e17b25",
     "title": "Jak wybrać dobry ekspres do kawy",
     "slug": "jak-wybrac-dobry-ekspres-do-kawy",
     "html": "<h2>Na co patrzeć</h2><p>Ciśnienie ...</p>",
     "excerpt": "Krótkie streszczenie, nadaje się na opis meta.",
-    "featured_image_url": "https://images.example/cover.jpg",
+    "featured_image_url": "https://images.example/cover",
     "categories": ["porady"],
     "tags": ["ekspres", "kawa", "sprzęt"],
     "canonical_url": "https://sklep.example/jak-wybrac-dobry-ekspres-do-kawy/",
@@ -134,17 +134,17 @@ The body is one JSON object. These key names are a public contract, not a detail
 | `event` | string | One of the four events described below. |
 | `id` | string, UUID | The idempotency key for this particular delivery. A retried attempt repeats the same value, so a receiver that remembers it can recognise a duplicate and skip it. |
 | `occurred_at` | string, ISO 8601 | The moment we built the message. |
-| `site.id` | string | Our identifier for your site. Stable. |
+| `site.id` | string | Our identifier for your site. Stable. UUID sent as text. Treat it as text of up to 64 characters, store it in a text column of at least 36 characters, never in a numeric one. |
 | `site.domain` | string | The bare hostname: no scheme, no trailing slash, no `www.`, lowercased. |
 | `remote_id` | string or null | Always `null` on a publish. On an update or a delete it is the identifier we previously received from you. |
 | `article` | object or null | `null` on a connection test and on a delete, and otherwise the object described in the next table. |
-| `target` | object, only on a delete | Sent only with `article.delete`: `id` is our identifier of the article (the same value as `article.id` in the publish) and `slug` is its URL segment. Use it when you did not store `remote_id`. |
+| `target` | object, only on a delete | Sent only with `article.delete`: `id` is our identifier of the article (the same value as `article.id` in the publish) and `slug` is its URL segment. Use it when you did not store `remote_id`. `target.id` is a UUID sent as text. Treat it as text of up to 64 characters, store it in a text column of at least 36 characters, never in a numeric one. |
 
 ### Article fields
 
 | Field | Type | Notes |
 |---|---|---|
-| `id` | string | Our identifier for the article, stable for its whole life. This is the one value worth storing against your post. |
+| `id` | string | Our identifier for the article, stable for its whole life. This is the one value worth storing against your post. UUID sent as text. Treat it as text of up to 64 characters, store it in a text column of at least 36 characters, never in a numeric one. An article once sent under a number keeps that number. |
 | `title` | string | Plain text, no markup. |
 | `slug` | string | The URL segment, lowercase and hyphenated. We do not guarantee it is unique on your side, so resolve a clash yourself if you need to. |
 | `html` | string | The article body as HTML. Headings are at `h2` and `h3`, and the title is not repeated inside. Sanitize it before rendering, as you would any HTML from outside. |
@@ -180,7 +180,7 @@ This is the whole of it: the same four headers, signed with the same secret over
   "id": "3c8a1f04-9d2b-4c17-8f5a-71e0c6b4a29d",
   "occurred_at": "2026-08-22T09:14:58+00:00",
   "site": {
-    "id": "412",
+    "id": "6a1d3b7e-2c94-4f0a-8e5d-9b3c71f2a486",
     "domain": "sklep.example"
   },
   "remote_id": null,
@@ -213,13 +213,13 @@ Today we send `article.delete` for one thing only: the test article from the **S
   "id": "7b2e4d10-3c5a-4f8e-a1d2-5e9f0c3b6a71",
   "occurred_at": "2026-08-22T09:21:40+00:00",
   "site": {
-    "id": "412",
+    "id": "6a1d3b7e-2c94-4f0a-8e5d-9b3c71f2a486",
     "domain": "sklep.example"
   },
   "remote_id": "5531",
   "article": null,
   "target": {
-    "id": "918274",
+    "id": "9c4a1b68-5d2e-4f37-b8a0-3e6d7c1f4a92",
     "slug": "artykul-testowy-justrank-it"
   }
 }
@@ -803,6 +803,7 @@ Walk through this before the first publish. Each point matches one thing that te
 - [ ] You compare signatures with a constant-time function.
 - [ ] You answer `connection.test` with a 2xx, create nothing, and list the events you handle under `supports`, at least `article.publish` and `article.update`.
 - [ ] You key posts on `article.id`, or hand us your own identifier on every publish.
+- [ ] You store `site.id`, `article.id` and `target.id` as text (a column of at least 36 characters, never a numeric one), because they are UUIDs; an article once sent under a number keeps that number.
 - [ ] You skip a delivery whose `id` key you have already processed.
 - [ ] You ignore unknown keys, so that a future added field breaks nothing.
 - [ ] You sanitize the `html` field before rendering it.

@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "monot": {
+      "command": "sh",
+      "args": [
+        "-c",
+        "PATH=\"$HOME/.local/bin:$PATH\"; exec monot mcp --codex"
+      ],
+      "env_vars": [
+        "MONOT_HOME",
+        "CODEX_HOME"
+      ]
+    }
+  }
+}

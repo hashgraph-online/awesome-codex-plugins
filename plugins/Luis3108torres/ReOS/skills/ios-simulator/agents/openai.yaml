@@ -1,0 +1,6 @@
+interface:
+  display_name: "Simulador do Revyl"
+  short_description: "Teste a versão exata gerada por Revyl paired"
+  default_prompt: "Para reconstrução de iPhone, siga $reos. Com $ios-simulator, confira o vínculo da versão e execute o plano no Revyl."
+policy:
+  allow_implicit_invocation: false

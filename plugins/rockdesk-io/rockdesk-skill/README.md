@@ -54,6 +54,9 @@ Full comparison: [rockdesk.io/ai-remote-control-compared.html](https://rockdesk.
 
 ## Guides & Benchmarks
 
+- [How to Let an AI Agent Control Your Remote Computers](https://medium.com/@alterq/how-to-let-an-ai-agent-control-your-remote-computers-rockdesk-for-claude-code-and-codex-abb5ce36c668) — set up RockDesk for Claude Code or Codex in three steps, then let one agent run commands, move files and click through apps on all your machines.
+- [Remote Desktop for AI Agents](https://rockdesk.io/remote-desktop-for-ai-agents.html) — what an agent can do on a remote computer: shell with real exit codes, file sync and mounted folders, screen, mouse and keyboard, ports, serial and USB.
+- [How Can My AI Agent Assign Tasks to Remote Computers and Devices?](https://rockdesk.io/assign-tasks-to-remote-computers.html) — one agent hands tasks to office and dev PCs, GPU and lab servers, and hardware and dev boards, and brings the results back.
 - [Mac mini Remote Control & Bidirectional AI Hub](https://rockdesk.io/mac-mini-remote.html) — connect into your always-on Mac mini AND let Claude Code / Codex on it operate your Windows PC, Linux servers, laptops, and Android phones via `rds mcp`.
 - [1-RTT P2P FUSE Directory Mount vs SSHFS](https://rockdesk.io/vs-sshfs.html) — measured 4.8× faster small-file writes, 2.9× faster reads, and 35× faster `stat()` at 60 ms RTT.
 - [Remote Serial (`/dev/ttyUSB`), USB/IP, Headless ARM64 & ESP32-S3](https://rockdesk.io/remote-serial-usb.html) — remote hardware labs, Wake-on-LAN, GPIO, and physical touchscreen `ask` approval.

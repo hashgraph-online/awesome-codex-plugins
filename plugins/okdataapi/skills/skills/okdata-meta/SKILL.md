@@ -14,9 +14,9 @@ license: MIT
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
-| Meta Ad Library search (Meta 广告库搜索): Search the Meta Ad Library (Facebook, Instagram, Messenger) by keyword: advertiser, copy, headline, images and videos, landing page, where it runs and since when. Can be limited to one country, to image or video ads, and to ads running now or stopped. | `meta.search.ads` | `query` | $0.005 per call · about 30 ads per page |
+| Meta Ad Library search (Meta 广告库搜索): Search the Meta Ad Library (Facebook, Instagram, Messenger) by keyword: advertiser, copy, headline, images and videos, landing page, where it runs and since when. Can be limited to one country, one language, image or video ads, ads running now or stopped, and ads shown between two days (since, until), and can match the exact phrase. | `meta.search.ads` | `query` | $0.005 per call · about 30 ads per page |
 | Meta Ad Library ad detail (Meta 广告详情): One ad of the Meta Ad Library by its library ID or link: advertiser, copy, images and videos, landing page, platforms, first and last day shown, and whether it is still running. | `meta.get.ad` | `id` or `url` | $0.005 per call |
-| Meta advertiser ads (Meta 广告主的广告): The ads one advertiser (a Facebook page) runs in the Meta Ad Library, by the page ID or the brand's name: copy, creative, landing page, platforms and dates. The way to see what a competitor is running now. | `meta.list.advertiser_ads` | nothing | $0.005 per call · about 30 ads per page |
+| Meta advertiser ads (Meta 广告主的广告): The ads one advertiser (a Facebook page) runs in the Meta Ad Library, by the page ID or the brand's name: copy, creative, landing page, platforms and dates. The way to see what a competitor is running now, or, with since and until, what it ran between two days. | `meta.list.advertiser_ads` | nothing | $0.005 per call · about 30 ads per page |
 | Meta advertiser search (Meta 广告主搜索): Find advertisers (Facebook pages) in the Meta Ad Library by name: page ID for meta.advertisers.ads.list, category, likes, verification and the linked Instagram account with its followers. Up to 15 in one answer. | `meta.search.advertisers` | `query` | $0.005 per call · about 15 advertisers per page |
 | Meta ad video transcript (Meta 广告视频字幕): What is said in a video ad of the Meta Ad Library, as plain text (no timestamps). An ad without speech comes back not_found and costs nothing. | `meta.get.ad_transcript` | `id` or `url` | $0.005 per call |
 
@@ -70,4 +70,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Meta Ad Library endpoint with its full contract: https://okdata.online/apis/meta/?src=skill-okdata-meta
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

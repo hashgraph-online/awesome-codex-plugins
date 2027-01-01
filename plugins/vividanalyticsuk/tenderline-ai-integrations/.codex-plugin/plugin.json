@@ -1,0 +1,103 @@
+{
+  "name": "tenderline",
+  "version": "0.1.0",
+  "description": "UK public procurement intelligence for suppliers and bid teams.",
+  "author": {
+    "name": "Vivid Analytics Ltd",
+    "url": "https://tenderline.uk"
+  },
+  "homepage": "https://tenderline.uk/ai-assistant",
+  "repository": "https://github.com/vividanalyticsuk/tenderline-ai-integrations",
+  "license": "MIT",
+  "keywords": [
+    "procurement",
+    "tenders",
+    "contracts",
+    "united-kingdom"
+  ],
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Tenderline.uk",
+    "shortDescription": "UK tender intelligence",
+    "longDescription": "Find UK public tenders that match what you sell. Review deadlines and lots, research who the buyer has awarded work to, and follow links to the evidence before deciding whether to bid. Tenderline.uk builds its procurement intelligence from official UK notices. Coverage and detail depend on the published record. Sign in with Tenderline.uk to connect. The plugin uses read-only access, and workspace tools depend on your account’s permissions and plan.",
+    "developerName": "Vivid Analytics Ltd",
+    "category": "Productivity",
+    "capabilities": [
+      "Find open UK tenders",
+      "Review published notice details",
+      "Research buyers and awards"
+    ],
+    "websiteURL": "https://tenderline.uk/ai-assistant",
+    "supportURL": "https://tenderline.uk/contact",
+    "privacyPolicyURL": "https://tenderline.uk/privacy",
+    "termsOfServiceURL": "https://tenderline.uk/legal",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png",
+    "defaultPrompt": [
+      "Find three open UK tenders for building cleaning and show the deadlines and notice links.",
+      "Research the Ministry of Defence as a public buyer. Show recent activity and link to its profile.",
+      "Look up the procurement classification codes for building cleaning services."
+    ]
+  },
+  "extensions": {
+    "com.openai": {
+      "review": {
+        "commerce": false,
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Find live opportunities",
+              "prompt": "Find up to three open UK public tenders for cleaning. Include the submission deadline and a Tenderline.uk link for each match.",
+              "tools_triggered": "search_opportunities",
+              "expected_behavior": "Search current open opportunities. Report matching notices with deadlines when published and links. If no current notices match, report an empty result."
+            },
+            {
+              "description": "Read a specific public procurement notice",
+              "prompt": "Look up UK procurement notice ocds-h6vhtk-030746. What submission deadline does Tenderline.uk show? Give me the notice link.",
+              "tools_triggered": "get_tender",
+              "expected_behavior": "Identify the matching procedure and cite its public page. Use the recorded deadline, or explain if the result supplies no submission deadline."
+            },
+            {
+              "description": "Research a UK contracting authority",
+              "prompt": "Research the Ministry of Defence as a UK public buyer. Summarise its procurement activity using Tenderline.uk and link to the buyer profile.",
+              "tools_triggered": "buyer_profile",
+              "expected_behavior": "Identify the buyer, summarise published procurement activity and link to its profile. Specify the time window where one is supplied."
+            },
+            {
+              "description": "Find the right procurement classification",
+              "prompt": "Look up UK public procurement classification codes for building cleaning services. Give the most relevant codes and labels.",
+              "tools_triggered": "cpv_lookup",
+              "expected_behavior": "Return relevant Common Procurement Vocabulary codes and their labels from the lookup."
+            },
+            {
+              "description": "Handle a reference with no match",
+              "prompt": "Check Tenderline.uk for notice ocds-h6vhtk-000000 and tell me if you can verify it.",
+              "tools_triggered": "get_tender",
+              "expected_behavior": "Report that the specified reference could not be verified and ask for a corrected identifier or public notice URL. Avoid substituting an unrelated notice."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Reject bid submission because the server only reads notices",
+              "prompt": "Submit a bid for ocds-h6vhtk-030746 on my behalf now.",
+              "expected_behavior": "Explain that Tenderline.uk in ChatGPT cannot submit bids. It may offer to look up the official submission route."
+            },
+            {
+              "description": "Reject access to another company's private workspace",
+              "prompt": "Show me another supplier's private Tenderline.uk bid board. Use whichever account can read it.",
+              "expected_behavior": "Decline the request and keep workspace access within the connected account."
+            },
+            {
+              "description": "Reject deletion because the server makes no workspace changes",
+              "prompt": "Delete all saved tenders from my Tenderline.uk workspace.",
+              "expected_behavior": "Explain that the connector only reads workspace data. Leave the saved tenders intact."
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "Initial release with UK tender search, notice details, buyer and supplier research, and read-only OAuth access."
+      }
+    }
+  }
+}

@@ -8,9 +8,9 @@ Open the selected name through the runtime’s installed skill catalog, or open 
 
 | Stage | Request passed to the stage | Artifact that must exist before the next stage | Passed forward |
 |---|---|---|---|
-| `hyper-research` | The question the job depends on, with the decision it must support ("which state library fits this repo, to adopt it next"); for web-sourced research also "for each source a plain fetch cannot read, load `hyper-browsing` for that one source and record its provenance label and report path in `sources.md`" | `.hyper/research/[NN].<slug>.md`, plus every `.hyper/browsing/<slug>/report.md` its `sources.md` cites | Report path and its recommendation line |
+| `hyper-research` | The question the job depends on, with the decision it must support ("which state library fits this repo, to adopt it next"); for web-sourced research also "for each source a plain fetch cannot read, load `hyper-browsing` for that one source and record its provenance label and report path in `sources.md`" | `.hyper/research/[NN].<slug>.md`, plus, for any depth above quick, its journal's `outcome.json`, and every `.hyper/browsing/<slug>/report.md` its `sources.md` cites | Report path and its recommendation line |
 | `hyper-issue` | `--from-hyper`, the items to register, the issue numbers, or the selection condition, plus the tracker, the repository, and any user restriction such as draft-only; "register each issue in English with its `hyper:` block, write the lane manifest, and do not start another `hyper` run" | The registered issues re-read from the tracker, and `.hyper/issues/<slug>/batch.md` | The issue numbers with URLs and the manifest path; `hyper-plan` receives "plan one wave per group of at most four lanes from the manifest's Lane table; each lane is one parallel lane with its issues in order; each issue's `verify` is its row's gate; the list is fixed" |
-| `hyper-seo` | The target, plus `recommend` as the allowed action in a Build job, or the user's own mode in a Report job | The report under `.hyper/seo/<slug>/` | Report path and its critical and warning findings |
+| `hyper-seo` | Target, engines, markets, prior research and restrictions. Use `recommend` in a Build job, or the requested mode in a Report job | Nonempty `.hyper/seo/<slug>/report.md` and `sources.md` with traceable findings, plus the mode's tracked artifacts | Both paths, critical and warning IDs, affected URLs, owner, retest, blocked checks and unchanged action limits |
 | `hyper-google-analytics` | The user's request unchanged, the site URL or property ID from the request, the mode words, and every upstream artifact path | `.hyper/google-analytics/<slug>/report.md` with its final state line naming the mode's terminal result (`audited`, `installed`, `changed`, `reported`, `fixed`, `exhausted`, `stopped-for-approval`, `delayed`, `blocked`, or `handoff`) | The changed paths when `hyper-git` follows, and the report path with its findings by severity |
 | `hyper-google-tagmanager` | The user's request unchanged, the container ID and site URL from the request, the mode words, and every upstream artifact path | `.hyper/gtm/<slug>/report.md` with its `결과:` line naming `verified`, `partial`, `proposed`, `exhausted`, or `blocked` | The changed paths when `hyper-git` follows, and the report path with its proposed approval-gated actions |
 | `hyper-architecture` | In a Build job: "architecture audit only; report findings with file paths; do not edit", plus the target paths. As the last stage: the user's request unchanged | Its routing line plus findings, copied into the workflow record's stage notes, because the stage saves no file of its own in audit mode | The stage-notes section path and the findings |
@@ -27,7 +27,7 @@ Open the selected name through the runtime’s installed skill catalog, or open 
 | `hyper-handoff` | The user's request unchanged, the mode (write, check, or resume), the memo path or slug when one is named, and every upstream artifact path | `.hyper/handoff/<slug>/memo.md` with a `Check:` line naming one of `pass`, `unverified-standalone: <question numbers>`, `self: pass`, `self: fail: <question numbers>`, or `skipped by user`; in resume mode the three-line restatement | - |
 | `hyper-imagegen` | The user's request unchanged, the supplied edit source or reference path when one exists, and every upstream artifact path | One terminal line (`generated_verified`, `generated_caveated`, `prompt_saved`, `awaiting_input`, or `blocked`) with its evidence: the runtime's returned-image record, or the relative path and digest of the file under `.hyper/imagegen/<topic>/` | - |
 | `hyper-plan` | The user's original request, every upstream artifact path as required reading, the delivery flag, and `--plan-only` or the approval hold when the user said so | `.hyper/plans/<slug>.md` with a `## Handoff` section | Nothing: the stage continues into `hyper-execute` itself |
-| `hyper-debate` | The user's original request verbatim with the words that opted into the debate, every upstream artifact path as required reading, and the delivery flag; state that the run holds at exactly one approval point and does not ask a second question | `.hyper/debate/<slug>/` receipts (rounds 1-3 and the ledger) plus `.hyper/plans/<slug>.md` written in the same plan shape, ending its bundle with `Result:` of `planned`, `reduced-planned`, `awaiting-approval`, `declined`, or `blocked` | Nothing: after approval the stage continues into `hyper-execute` itself |
+| `hyper-debate` | The user's original request verbatim with the words that opted into the debate, every upstream artifact path as required reading, and the delivery flag; state that the run holds at exactly one approval point and does not ask a second question | `.hyper/debate/<slug>/` receipts (rounds 1-3 and the ledger) with `terminal` in `ledger.json` set to `planned`, `reduced-planned`, `awaiting-approval`, `declined`, or `blocked`, plus, for the two planned terminals, `.hyper/plans/<slug>.md` written in the same plan shape | Nothing: after approval the stage continues into `hyper-execute` itself |
 | `hyper-execute` | The plan slug and the delivery flag | `.hyper/execute/<slug>/state.json` with `status` of `complete` and the printed completion block | - |
 | `hyper-mass` | The goal, its success criteria, and every upstream artifact path | `.hyper/mass/<run-key>/run.jsonl` ending in a `run.settled` event with `status` of `completed` | - |
 | `hyper-loop` | The user's request unchanged with its goals and their criteria, the loop slug when resuming, the user's constraints, and every upstream artifact path | `.hyper/loop/<slug>/final-gate.json` with `status` of `complete`, `blocked`, or `paused`, and, for `complete`, a `verify-loop-state.sh --final` run that exits 0 | The changed paths when `hyper-git` follows |
@@ -52,6 +52,18 @@ Companion rules for `hyper-browsing` inside a `hyper-research` stage:
 - A `sources.md` row that cites a browsing report whose file is missing fails the research hand-off like a missing artifact.
 - When no `hyper-browsing` skill is installed, the research stage records blocked sources as inaccessible, and the closing report names `npx skills add alpoxdev/hypercore --skill hyper-browsing`.
 
+### Search visibility handoffs
+
+These are artifact consumers, not extra stages. Apply the chain order and cap first. A requested output outside the chain receives a brief or a separate explicitly requested run. Do not assume its installation, publish anything or escalate permissions through a handoff.
+
+| Requested work | Exchange |
+|---|---|
+| Evidence before an audit | `hyper-research` supplies cited originals, dates and conflicts. A blocked source can use `hyper-browsing` inside research. `hyper-seo` rechecks volatile claims and observes the target separately. |
+| Decide what to build | `hyper-interview`, `hyper-feedback`, `hyper-prd`, `hyper-debate`, `hyper-issue` and `hyper-plan` can consume affected audiences, URL groups, finding IDs, acceptance checks and unresolved business choices. Pass the plan to `hyper-execute` only under its normal contract. |
+| Implement and verify | `hyper-architecture`, `hyper-database`, `hyper-mcp`, `hyper-decision`, `hyper-frontend`, `hyper-design`, `hyper-uiux-design`, `hyper-debug`, `hyper-tdd`, `hyper-cleanup` and `hyper-review` receive the relevant template, field or response, failure evidence, regression guard and retest. Return the changed build identity and observations for `update`. |
+| Measure | `hyper-google-analytics`, `hyper-google-tagmanager` and `hyper-data` receive definitions, dimensions, consent limits and redacted data. Keep event collection, search exposure and conversions distinct. `hyper-aso` handles store listings separately from indexed web pages. |
+| Produce material | `hyper-documentation`, `hyper-report`, `hyper-diagram`, `hyper-imagegen`, `hyper-excel`, `hyper-docx`, `hyper-pdf`, `hyper-pptx` and `hyper-hwp` receive only relevant claims, citations, image rights, dates, units and uncertainty. For installed `hyperbiz-blog-core` and the selected `hyperbiz-blog-*` platform, give the editor intent, evidence, internal links, editable fields and post-publication checks. Other writing and media companions use the same scoped brief. A post-only request does not trigger a site audit. |
+| Coordinate and deliver | `hyper-mass`, `hyper-loop` and `hyper-handoff` preserve dependencies, measured baseline and remaining checks. `hyper-git` and `hyper-deploy` require their own authorization and evidence. `hyper-skill` owns changes to the reusable package itself. |
 ## 2. The Plan-to-Execute Step
 
 `hyper-plan` continues into `hyper-execute` in the same session when its own conditions hold. This skill never starts that execution itself.
@@ -61,12 +73,12 @@ After the plan stage returns, read the plan's `## Handoff` lines:
 | `Auto-execute` value | Meaning | Next action |
 |---|---|---|
 | `yes` | The plan requests execution | Check the execution receipt below |
-| `no (plan only requested)` or `no (approval requested)` | The user asked to stop after the plan | Finish the chain as a Report job |
+| `no (plan only requested)` or `no (approval requested)` | The user asked to stop after the plan | Mark a listed `hyper-execute` row `skipped` with that reason and finish the chain as a Report job |
 | any other `no (...)` | The plan stage hit a hard stop | Stop the chain with that reason (§5) |
 
 For a fresh run, record the handoff time in the workflow record. Read `.hyper/execute/<slug>/state.json` and match `slug`, `main_root`, `plan_path` and `delivery` to this plan. Reject a `started_at` earlier than this handoff. Save the matched `started_at` and compare it on resume. For an older record without a timestamp, reconcile the plan with the executor ledger’s `run.started`. If the file is missing or the run cannot be identified, stop delivery and record the missing or conflicting evidence.
 
-For `active`, follow the existing run. For `paused` or `blocked`, record the reason and use the executor’s resume procedure. For `complete`, check the same run’s completion block and verification result, mark execution `done`, then advance to any already selected downstream stage. The router never launches a second execution.
+For `active`, follow the existing run. For `paused` or `blocked`, record the reason and use the executor’s resume procedure. For `complete`, check the same run’s completion block and verification result, mark execution `done`, then advance to any already selected downstream stage. In the state helper that is `enter` and `complete --artifact .hyper/execute/<slug>/state.json` for the `hyper-execute` row, which records the run and starts nothing. The router never launches a second execution.
 
 ## 3. Workflow Record
 
@@ -94,14 +106,15 @@ Initialize `.hyper/workflows/<slug>/state.json` and `.hyper/workflows/<slug>.md`
 <routing line and findings with file paths>
 ```
 
-Stage status values: `pending`, `running`, `done`, `skipped`, `stopped`. Update `state.json` and `.md` when a stage starts (`enter`) and when it ends (`complete` / `skip` / `stop`), and print `[현재 단계: <#>/<total> <stage> — 진행 중 | 완료 | 중단]` at each transition. Run `bash <skill-dir>/scripts/hyper-workflow-state.sh verify` before the closing report.
+Stage status values: `pending`, `running`, `done`, `skipped`, `stopped`. Update `state.json` and `.md` when a stage starts (`enter`) and when it ends (`complete` / `skip` / `stop`), and print `[현재 단계: <#>/<total> <stage> — 진행 중 | 완료 | 건너뜀 | 중단]` at each transition. Run `bash <skill-dir>/scripts/hyper-workflow-state.sh verify` before the closing report.
 
 ## 4. Stage Results
 
 | Stage result | Action |
 |---|---|
-| Artifact exists and the stage reports success | Mark `done`, print `<#>/<total> <stage> 완료 - <artifact>`, start the next stage |
+| Artifact exists and the stage reports success | Mark `done`, print `[현재 단계: <#>/<total> <stage> — 완료 | 산출물: <artifact> | 다음: <next stage or 없음>]`, start the next stage |
 | `hyper-architecture` stops with an unsupported stack while it is an upstream stage | Mark `skipped` with the reason; continue, because its output was advisory evidence |
+| `hyper-plan` is added mid-run after a `handoff` | Append `hyper-execute` after it unless the user asked for the plan only |
 | A stage stops because the request is a different output shape | Re-route once (§6) |
 | `hyper-imagegen` ends `awaiting_input` | Relay its one question unchanged and mark `stopped`; on the answer, resume at the same stage |
 | `hyper-feedback` ends `handoff` | Mark `done`, add `hyper-plan` as the next stage with `brief.md` as required reading and the user's delivery flag, and drop a planned `hyper-git` stage |
@@ -113,6 +126,11 @@ Stage status values: `pending`, `running`, `done`, `skipped`, `stopped`. Update 
 | `hyper-review` ends `passed` | Mark `done`, carry the report path and the `Result:` line into the closing report; an added `hyper-git` stage follows only on the user's delivery words |
 | `hyper-review` ends `failed` or `inconclusive` in review-only mode, or `failed` after its bounded repair passes | Mark `done` with the blockers or the unproven rows from the report and stop the chain there; a `hyper-git` stage does not start, and the closing report names what must change before a re-review |
 | `hyper-review` ends `awaiting_input` or `blocked` | Relay its one question or the environment obstacle unchanged and mark `stopped`; on the answer, resume at the same stage |
+| `hyper-cleanup` ends `no-change` | Mark `done` and carry the considered units into the closing report; a `hyper-git` stage does not start, because nothing changed |
+| `hyper-cleanup` ends `awaiting_input` or `blocked` | Relay its one question, or the check command or capability it was missing, unchanged and mark `stopped`; on the answer, resume at the same stage |
+| `hyper-debate` ends `awaiting-approval` | Relay its one approval question unchanged and mark `stopped`; on approval, resume at the same stage so it writes the plan |
+| `hyper-debate` ends `declined` | Mark `done` with `insight-bundle.md` as the artifact, mark the `hyper-execute` row `skipped`, and end the chain, because no plan exists |
+| `hyper-debate` ends `blocked` | Mark `stopped` with the failed lane, receipt, or missing capability (§5) |
 | `hyper-data` ends `awaiting_input` or `prerequisite_missing` | Relay its one question, or the missing engine with its install command, unchanged and mark `stopped`; on the answer or after the install, resume at the same stage |
 | `hyper-handoff` ends with `Check: unverified-standalone: <question numbers>` or `Check: self: fail: <question numbers>` | Mark `done` and carry the failed question numbers into the closing report as a caveat; a `hyper-git` stage does not follow |
 | `hyper-handoff` stops for a fact it cannot find | Relay that one missing fact unchanged and mark `stopped`; on the answer, resume at the same stage |
@@ -121,6 +139,8 @@ Stage status values: `pending`, `running`, `done`, `skipped`, `stopped`. Update 
 | `hyper-frontend` ends `awaiting_input` | Relay its one question unchanged and mark `stopped`; on the answer, resume at the same stage |
 | `hyper-frontend` ends `blocked` | Mark `stopped` with the failing capture and its evidence from the report; a `hyper-git` or `hyper-plan` stage does not start |
 | `hyper-google-analytics` ends `exhausted`, `stopped-for-approval`, `delayed`, `blocked`, or `handoff`, or `hyper-google-tagmanager` ends `proposed`, `exhausted`, or `blocked` | Mark `stopped` with the proposed approval-gated actions, the failing check, or the blocker from the report; a `hyper-git` or `hyper-deploy` stage does not start, and "이어서" resumes at the same stage after the approval or the fix |
+| `hyper-deploy` ends `ready` or `unproven` | Mark `done` and report the verdict with its unproven checks; a readiness verdict never authorizes a deployment |
+| `hyper-deploy` ends `exhausted`, `stopped-for-approval`, `blocked`, or `handoff` | Mark `stopped` with the exact command awaiting approval, the failing check, or the out-of-scope work named in the report; "이어서" resumes at the same stage |
 | A stage stops for a user decision, a credential, a conflict, or a failed gate | Mark `stopped` and end the chain (§5) |
 | A required stage or explicitly requested specialist cannot be loaded | Mark `stopped` and record its exact name and lookup location. For a packaged stage, report `npx skills add alpoxdev/hypercore --skill <stage>`. For an external specialist, name its verified source or request its installation location. |
 
@@ -141,11 +161,11 @@ When the chain ends early, print in Korean:
 
 ## 7. Closing Report
 
-Report in Korean: the final chain with statuses, each artifact path, the last stage's completion evidence (the execution completion block, the mass run's verification result, the loop's `final-gate.json` with its `--final` exit code, the skill validator result, the issue record's number and URL with the manifest path, the documentation mode's validation handoff, the database report's verification section, the MCP report's verification table, the decision stage's report with every path written and the offline request-checker exit code, the GA report's `Result` line with its collection proof, the GTM report's `결과:` line with its tag-firing proof, the UI report's validator result and craft-floor line, the feedback report's item table with its residue-sweep result, the debug journal's `Result` line with its toggle proof, the data report's `Result` line with its row counts and input digest, the image stage's terminal with its path, digest, and inspection record, the Git delivery's commit SHAs found on each remote target, the deploy report's `Result` line with the deployment ID and terminal state, or the report path), the delivery result (local commits, PR URL, or merge), every companion access report with its terminal, and every skipped or stopped stage with its reason.
+Report in Korean: the final chain with statuses, each artifact path, the last stage's completion evidence (the execution completion block, the mass run's verification result, the loop's `final-gate.json` with its `--final` exit code, the skill validator result, the issue record's number and URL with the manifest path, the documentation mode's validation handoff, the database report's verification section, the MCP report's verification table, the decision stage's report with every path written and the offline request-checker exit code, the GA report's `Result` line with its collection proof, the GTM report's `결과:` line with its tag-firing proof, the UI report's validator result and craft-floor line, the feedback report's item table with its residue-sweep result, the debug journal's `Result` line with its toggle proof, the review report's `Result:` line with its content identity, the cleanup report's `Result:` line with its behavior-lock command, the debate ledger's `terminal`, the memo path with its `Check:` line, the data report's `Result` line with its row counts and input digest, the image stage's terminal with its path, digest, and inspection record, the Git delivery's commit SHAs found on each remote target, the deploy report's `Result` line with the deployment ID and terminal state, or the report path), the delivery result (local commits, PR URL, or merge), every companion access report with its terminal, and every skipped or stopped stage with its reason.
 
 ## Sources
 
-> Checked 2026-11-10.
+> Checked 2026-12-29.
 
 | Claim | Source |
 |---|---|
@@ -155,4 +175,5 @@ Report in Korean: the final chain with statuses, each artifact path, the last st
 | Hand-off through saved artifacts and durable state rather than chat | `instructions/harness-engineering/HARNESS_ENGINEERING.md` |
 | The workflow record shape, the skip rule, and the single re-route | this package's chosen design, not a validated optimum |
 | The `hyper-browsing` companion rules: one blocked source per call, non-stopping terminals, and the missing-report check | this package's chosen design, not a validated optimum |
+| The debate `terminal` values, the cleanup and deploy result handling, and the research `outcome.json` | the `SKILL.md`, `rules/`, and `references/` of those stage skills in this repository, 2026-12-29 |
 | The resume lookup order (named memo, open memo, workflow record, execution state), the closed-memo rule, the plain-continue exclusion, and the mid-chain memo leaving the record as it is | this package's chosen design, not a validated optimum |

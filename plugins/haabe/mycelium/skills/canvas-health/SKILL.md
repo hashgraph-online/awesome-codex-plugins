@@ -13,7 +13,7 @@ Audit the canvas knowledge base for quality, consistency, and completeness. The 
 
 ## When to Use
 
-- Before any diamond records a decision (called automatically by `/mycelium:diamond-assess`)
+- Before any diamond records a decision (`/mycelium:diamond-assess` step 6 runs three of these checks inline: missing required files, stale confidence, inconsistent evidence types)
 - After a period of inactivity (>7 days since last canvas update)
 - When agent output quality seems to degrade
 - After onboarding a new team member (ensures canvas is self-explanatory)
@@ -311,7 +311,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check_citations.py" --project-dir .
      streaks at or past the mute threshold and the clear rate of anything that has fired more than
      five times; cite these numbers under Measurement in `/bvssh-check`, which rated that dimension
      amber three assessments running on advisories nobody counted. A muted advisory is a request for a
-     ruling: `advisory_ledger.py rule --id <id> --ruling keep|fix|drop --note "..."`. A `fix`
+     ruling: `advisory_ledger.py rule --id <id> --ruling keep|fix|drop|snooze --note "..."`. Put it to the person with what each ruling does, not as bare words: **keep** shows it again from now and starts its count over; **fix** keeps it in front of them until what it reports is no longer true; **drop** means it is never shown again (the report still lists it as dropped); **snooze** (with `--until YYYY-MM-DD`, or `--until asked`) keeps it silent until that date, or until they rule again (the report still lists it as snoozed). Say which you would choose and why. A `fix`
      ruling keeps the advisory in front of the person until its condition clears, its line then
      reading "you ruled fix on DATE; fix owed" instead of asking for a ruling. The ledger is
      `.claude/state/advisory-ledger.jsonl`, append-only. N/A with no ledger is a project that has not
@@ -573,7 +573,9 @@ unless `--strict`; exit 2 (UNKNOWN, never a pass) on a missing directory or unpa
 
 The session-start hook raises six advisories whose NEXT ITEM command is `/mycelium:canvas-health`
 (`scripts/next_item.py`, `COMMANDS`): `stale-prose`, `unchecked-handle`, `source-class-fidelity`,
-`published-source-dead`, `idle-opportunities` and `evidence-landing-regressed`. The last two run in
+`published-source-dead`, `idle-opportunities` and `evidence-landing-regressed`. A muted advisory
+with no entry in `COMMANDS` is sent here too, by the default in `_muted_item`; this skill names no
+check for those, and the test below reads `COMMANDS` only. The last two of the six run in
 steps 8c(f) and 8c(e) above; the other four run here. Run all six on every pass, and report each one's result under its advisory
 id, so a person who came here from the NEXT ITEM finds the line they came for.
 
@@ -695,7 +697,7 @@ root had not resolved.
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/check_instrument_contract.py" --root .
 ```
 
-`/mycelium:assumption-test` Step 5b writes a four-field contract header onto every instrument in
+`/mycelium:assumption-test` Step 5b writes a contract header onto every instrument in
 `.claude/evals/assumption-tests/`. This reports the five ways that goes wrong: **uncontracted** (a
 file that reads like an instrument and carries no header), **no expiry** (a prediction that can
 never be overdue, so it can never be scored), **due/overdue**, **not in git** (nothing timestamps

@@ -2,7 +2,7 @@
   "name": "agent-harness-skills",
   "displayName": "Agent Harness Skills",
   "description": "Reusable skills for building agent-ready repository harnesses.",
-  "version": "0.2.1",
+  "version": "0.6.0",
   "author": {
     "name": "Agent Harness Skills contributors"
   },

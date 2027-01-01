@@ -115,7 +115,7 @@ Under the final Code, the C2PA `c2pa.ai-disclosure` + IPTC digital-source-type p
 
 ## Operational checklist for marketing teams (Aug 2 readiness)
 
-Run this checklist for any brand with EU target markets (Article 50 applies since 2 August 2026; systems on the market before then have until 2 December 2026 for the 50(2) marking):
+Run this checklist for any brand with EU target markets (Article 50 applies since 2 August 2026; systems on the market before then had until 2 December 2026 for the 50(2) marking, which now applies to all):
 
 - [ ] `brand.profile.json → target_markets` reviewed; EU jurisdictions identified
 - [ ] `c2pa_auto_sign: true` enabled for any brand with EU markets

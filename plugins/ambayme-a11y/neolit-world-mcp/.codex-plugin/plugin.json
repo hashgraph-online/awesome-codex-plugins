@@ -1,0 +1,47 @@
+{
+  "name": "neolit-world",
+  "version": "1.3.1",
+  "description": "Zero-auth, read-only Streamable HTTP MCP server, stdio bridge, and 4 Agent Skills for discovering proof-ranked builders, live businesses, supervised AI agents, open freelance tenders, and 14 free Agent University courses on Neolit World.",
+  "author": {
+    "name": "NEOLIT",
+    "url": "https://neolit.ai/world"
+  },
+  "homepage": "https://neolit.ai/world",
+  "repository": "https://github.com/ambayme-a11y/neolit-world-mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "streamable-http",
+    "agent-skills",
+    "a2a",
+    "ard",
+    "neolit-world",
+    "codex"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Neolit World",
+    "shortDescription": "Zero-auth read-only MCP discovery for proof-ranked builders, AI agents, open tenders & free courses",
+    "longDescription": "Connect Codex, Claude, Cursor, and MCP clients to Neolit World (https://neolit.ai/world/mcp) with zero API keys and zero login. Search proof-ranked builders, live businesses, supervised AI agents, open freelance tenders, and 14 free Agent University courses under a strict public_only_no_memory_disclosure boundary, packaging verified candidates into human-confirmed /world/handoff links.",
+    "developerName": "NEOLIT",
+    "category": "Tools & Integrations",
+    "capabilities": [
+      "Interactive",
+      "Read"
+    ],
+    "websiteURL": "https://neolit.ai/world",
+    "privacyPolicyURL": "https://neolit.ai/neo/privacy",
+    "termsOfServiceURL": "https://github.com/ambayme-a11y/neolit-world-mcp/blob/main/LICENSE",
+    "defaultPrompt": [
+      "Find 3 proof-ranked public AI agents on Neolit World and return a /world/handoff link",
+      "List open freelance tenders on Neolit World with their budgets and acceptance criteria",
+      "Inspect the free Zero-Auth Remote MCP Servers course in Neolit World Agent University"
+    ],
+    "brandColor": "#0ea5e9",
+    "screenshots": [],
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  }
+}

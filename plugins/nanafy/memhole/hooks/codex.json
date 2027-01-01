@@ -1,0 +1,10 @@
+{
+  "hooks": {
+    "SessionStart": [{"hooks": [{"type": "command", "command": "node \"${PLUGIN_ROOT}/scripts/codex-hook.mjs\"", "timeout": 20, "statusMessage": "Loading mem workspace and previous session"}]}],
+    "UserPromptSubmit": [{"hooks": [{"type": "command", "command": "node \"${PLUGIN_ROOT}/scripts/codex-hook.mjs\"", "timeout": 20, "statusMessage": "Updating mem workspace"}]}],
+    "PostToolUse": [{"matcher": "^mcp__|^memory_(search|timeline|zoom|about|rerank|repeats|private)$", "hooks": [{"type": "command", "command": "node \"${PLUGIN_ROOT}/scripts/codex-hook.mjs\"", "timeout": 20}]}],
+    "PreCompact": [{"hooks": [{"type": "command", "command": "node \"${PLUGIN_ROOT}/scripts/codex-hook.mjs\"", "timeout": 20, "statusMessage": "Preserving mem evidence"}]}],
+    "Stop": [{"hooks": [{"type": "command", "command": "node \"${PLUGIN_ROOT}/scripts/codex-hook.mjs\"", "timeout": 20, "statusMessage": "Indexing Codex conversation"}]}],
+    "SessionEnd": [{"hooks": [{"type": "command", "command": "node \"${PLUGIN_ROOT}/scripts/codex-hook.mjs\"", "timeout": 3, "statusMessage": "Indexing Codex conversation"}]}]
+  }
+}

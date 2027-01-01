@@ -15,6 +15,7 @@ A graph is not the default form of delegation. Decide before planning.
 | Tasks independent with no ordering | plain parallel subagents, no graph |
 | One task, or one coherent judgment needing the whole problem in view | run it directly |
 | Every worker needs the same broad context, or subtasks depend on each other heavily | one agent, no fan-out |
+| The workflow cannot be drawn before the input is inspected; the next step depends on what the run discovers | one agent, no graph |
 | Output is a written plan file executed checkbox by checkbox | out of scope |
 | Output is a research report | out of scope |
 | The job spans several phases or checkpoints | one run per phase, chained |
@@ -45,7 +46,7 @@ Write the justification object inside `graph.json` before `run.created`. All six
 
 | Field | Content |
 |---|---|
-| `ceiling_removed` | Which ceiling the graph removes, or why the graph still pays for itself |
+| `ceiling_removed` | Which of the four ceilings in §1 the graph removes, and the observation that shows it; with none, there is no graph |
 | `topology` | The 1-6 components and how the nodes trace to them |
 | `state` | What the graph carries between nodes (handoff files, repository state) and what it deliberately does not |
 | `bounds` | Caps in force, including any user-given cap that overrides the default |
@@ -77,6 +78,7 @@ Do not split when:
 - the pieces would share a write scope that cannot be untangled; serialize or merge instead
 - the work is one coherent judgment that needs the whole problem in view; splitting yields confident partial answers
 - the pieces are so small that briefing costs more than the work; fold them into a neighbor
+- one worker reading a few files reaches the same result, or the step is deterministic bookkeeping (a count, a file merge, a format conversion) that a command does without a model
 
 A two-node graph with a real dependency is legitimate. A graph with fewer than three nodes and no real dependency is not a graph; use plain parallel or a direct run.
 
@@ -141,12 +143,14 @@ TASK: one imperative sentence naming the deliverable.
 DELIVERABLE: the concrete artifact returned: files changed, report shape, evidence produced.
 SCOPE: what the node may read and write, with exact paths, stated as a hard boundary. Name what is out of scope when a neighboring node owns it.
 VERIFY: the check the node runs on its own work: the literal command and its expected result.
-STOP WHEN: the single observable condition that ends the node's run.
+STOP WHEN: the single observable condition that ends the node's run; a blocker written to the handoff also ends it.
 ```
 
 Rules that make prompts obeyed:
 
-- Self-contained: paste exact paths, facts, and constraints into the prompt.
+- Self-contained: paste exact paths, facts, constraints, and decisions already made, with their reasons, into the prompt.
+- `SCOPE` forbids destructive commands, external side effects, unrelated refactors, and reverting or overwriting another node's changes.
+- The reply is a short summary plus artifact paths, never the transcript.
 - Minimum sufficient context: every pasted fact must change what the node does.
 - Binary observables: "exit code 0 and `dist/index.js` exists", never "check it works".
 - Positive framing: say what to do; reserve NEVER and ONLY for true invariants.
@@ -161,6 +165,7 @@ Every graph that changes code ends with at least one verification node that depe
 - Its prompt names the exact invocation and the binary observable that decides pass or fail.
 - It reports captured output, not a summary of what it believes happened.
 - It checks that every handoff its dependencies promised exists and is non-empty.
+- A check that could not run is recorded `SKIP`. `SKIP` is not a pass, so the run does not settle `completed` on it.
 - A downstream node that builds on an upstream result re-checks the specific facts it depends on before trusting them.
 - The producer and the judge are different nodes; the judge receives the artifact and the criteria, not the producer's summary.
 - When no separate worker exists (`sequential` mode), the verification node records `verifier: self (no subagent capability)` in its handoff, returns only deterministic verdicts (a command with captured output, file existence, a diff), and never presents self-assessment as independent review. The settlement says `maker-checker not available`.

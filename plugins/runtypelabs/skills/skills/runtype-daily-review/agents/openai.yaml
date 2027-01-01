@@ -1,0 +1,7 @@
+interface:
+  display_name: 'Runtype Daily Review'
+  short_description: 'Format review cards around what customers experienced'
+  brand_color: '#6D5EF7'
+  default_prompt: 'Use $runtype-daily-review to design a card for my product. Show me redacted previews before publishing.'
+policy:
+  allow_implicit_invocation: true

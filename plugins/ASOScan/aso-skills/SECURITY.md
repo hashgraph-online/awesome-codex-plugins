@@ -19,4 +19,4 @@ ASOScan is run by one developer. You get a reply within 5 working days. We tell 
 
 ## Scope
 
-This repository holds Markdown instructions and one shell script (`scripts/asoscan-check.sh`). It has no server code. Issues in the ASOScan service itself are also welcome at the same address.
+This repository holds Markdown instructions, one shell script (`scripts/asoscan-check.sh`) and one Python script that checks and builds the packages (`scripts/plugin-package.py`). The Claude plugin folder (`claude-plugin/`) holds only Markdown, JSON and images, and it reads no API key. The repository has no server code. Issues in the ASOScan service itself are also welcome at the same address.

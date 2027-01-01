@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "jepa-video-keyframe": {
+      "command": "npx",
+      "args": ["-y", "github:rhinorescuejason-cpu/jepa-video-keyframe-mcp", "--mcp"]
+    }
+  }
+}

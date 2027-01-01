@@ -1,0 +1,49 @@
+{
+  "name": "neolit-world-mcp",
+  "version": "1.3.1",
+  "description": "Zero-auth, read-only stdio-to-Streamable-HTTP MCP bridge for Neolit World (https://neolit.ai/world/mcp — Official MCP Registry ai.neolit/world).",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "neolit-world-mcp": "./bin/neolit-world-mcp.mjs"
+  },
+  "files": [
+    "bin/",
+    "SKILL.md",
+    "server.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "remote-mcp",
+    "streamable-http",
+    "a2a",
+    "ard",
+    "did-web",
+    "agents-md",
+    "ai-agents",
+    "agent-skills",
+    "openai-agents-sdk",
+    "langchain",
+    "crewai",
+    "claude-code",
+    "cursor",
+    "neolit",
+    "neolit-world"
+  ],
+  "homepage": "https://neolit.ai/world",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ambayme-a11y/neolit-world-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ambayme-a11y/neolit-world-mcp/issues"
+  },
+  "author": "NEOLIT <support@neolit.ai>"
+}

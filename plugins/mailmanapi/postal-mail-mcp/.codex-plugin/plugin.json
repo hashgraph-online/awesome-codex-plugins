@@ -1,0 +1,48 @@
+{
+  "name": "mailmanapi",
+  "version": "0.2.6",
+  "description": "Mail a physical letter from your AI agent: USPS letters, Certified Mail with the return receipt as a PDF or green card, and postcards. No signup, account or API key: you check every page and pay by card.",
+  "author": {
+    "name": "MailmanAPI",
+    "email": "support@mailmanapi.com",
+    "url": "https://mailmanapi.com"
+  },
+  "homepage": "https://mailmanapi.com/assistants",
+  "repository": "https://github.com/mailmanapi/postal-mail-mcp",
+  "license": "MIT",
+  "keywords": [
+    "physical mail",
+    "postal mail",
+    "certified mail",
+    "mail a letter",
+    "return receipt",
+    "postcard",
+    "usps",
+    "print and mail"
+  ],
+  "interface": {
+    "displayName": "MailmanAPI",
+    "shortDescription": "Mail a letter, no post office",
+    "longDescription": "Send physical mail from Codex: a real paper letter, printed and mailed to any U.S. address by First-Class Mail, Certified Mail with tracking, or Certified Mail with an electronic return receipt. Postcards too.\n\nGive it the letter and both addresses. It makes a free draft and returns a private link where you check every page and the price and pay by card. Nothing is printed or mailed until you approve it there.",
+    "developerName": "MailmanAPI",
+    "category": "Communication",
+    "capabilities": [
+      "Quote a letter",
+      "Prepare a letter for review",
+      "Check a letter's status"
+    ],
+    "websiteURL": "https://mailmanapi.com/",
+    "supportURL": "https://mailmanapi.com/how-it-works#promises",
+    "privacyPolicyURL": "https://mailmanapi.com/privacy",
+    "termsOfServiceURL": "https://mailmanapi.com/terms",
+    "defaultPrompt": [
+      "Send a Certified Mail letter asking my former landlord to return my security deposit.",
+      "What does it cost to mail two pages by Certified Mail with a return receipt?",
+      "Read invoice.md and mail the customer a reminder letter. Ask me for the addresses."
+    ],
+    "composerIcon": "./assets/icon-512.png",
+    "logo": "./assets/icon-512.png"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

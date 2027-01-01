@@ -1,8 +1,8 @@
-# Internal id -> what to say
+# The app's own words
 
-The user never sees these ids in their app. Speak the product's words, in
-their language. Describe what you did, not which tool you called: "j'ai
-relancé la recherche de prospects", never "j'ai lancé le pipeline
+The user never sees an id in their app. Speak the product's words, in their
+language, and describe what you did for them, never which tool you called:
+"j'ai relancé la recherche de prospects", never "j'ai lancé le pipeline
 lead_scraper".
 
 ## Steps of the machine
@@ -13,42 +13,62 @@ lead_scraper".
 | `connection_sender` | les demandes de connexion | connection requests |
 | `cold_dm_sender` | le premier message | the first message |
 | `follow_up` | les relances | follow-ups |
-| `setter` | l'IA qui répond aux prospects | the AI answering prospects |
+| `setter` | l'IA qui répond aux prospects | the AI that answers prospects |
 | `tracking` | le suivi des connexions | connection tracking |
 | `profile_views` | les visiteurs de profil | profile visitors |
 | `engagement_scraper` | les réactions à tes posts | post reactions |
 | `invite_manager` | les invitations reçues | incoming invites |
 | `first_degree_scanner` | tes relations de 1er degré | your 1st-degree network |
-| `email_sender` | le premier email | the first email |
-| `email_prospector` | la recherche de prospects email | email prospect search |
-| `email_follow_up` | les relances email | email follow-ups |
-| `email_setter` | l'IA qui répond aux emails | the AI answering emails |
 | `competitor_audience` | l'audience de tes concurrents | your competitors' audience |
 | `market` | ton marché | your market |
+| `email_prospector` | la recherche de prospects par mail | email prospect search |
+| `email_sender` | le premier mail | the first email |
+| `email_follow_up` | les relances par mail | email follow-ups |
+| `email_setter` | l'IA qui répond par mail | the AI that answers emails |
 
-## Lead statuses
+An email address is "une adresse", in English "an address", never "a mailbox"
+or "a domain".
 
-`new` = nouveau · `connection_request` = invitation envoyée ·
-`connection_accepted` = invitation acceptée · `first_contact` = premier
-message envoyé · `discussion` = en discussion · `follow_up` = en relance ·
-`snoozed` = à relancer plus tard · `goal_reached` = objectif atteint ·
-`talk_to_human` = à traiter par toi · `dropped` = abandonné.
+## Where a prospect stands
 
-`connection_not_accepted` means the invitation simply went **unanswered for
-about 30 days**. It is a timeout. Never present it as the prospect refusing.
+| id | Français | English |
+| --- | --- | --- |
+| `new` | trouvé, pas encore contacté | found, not contacted yet |
+| `connection_request` | invitation envoyée | invite sent |
+| `connection_accepted` | connecté | connected |
+| `connection_not_accepted` | invitation sans réponse | invitation unanswered |
+| `first_contact` | premier message envoyé | first message sent |
+| `discussion` | en discussion | in discussion |
+| `follow_up` | en relance | following up |
+| `snoozed` | relance programmée | scheduled follow-up |
+| `goal_reached` | RDV pris, ou lien envoyé | meeting booked, or link sent |
+| `talk_to_human` | à toi de répondre | yours to answer |
+| `dropped` | abandonné | dropped |
 
-## Words to keep out of the conversation
+`connection_not_accepted` means the invitation went **unanswered for about 30
+days**. Never present it as the prospect refusing.
+
+`goal_reached` follows the campaign's goal: a call booked, or the link sent.
+
+## Places in the app
+
+| Français | English | What is there |
+| --- | --- | --- |
+| Pilotage | Control | the day: hot signals, past calls, what blocks |
+| Campagnes | Campaigns | LinkedIn, Email, one box per step |
+| Profil de campagne | Campaign profile | Identité, Offre et cible, Voix, Objectif |
+| Affinage | Fine-tuning | AI, audience, phone numbers, sending, media, exclusions |
+| Messagerie | Inbox | every conversation |
+| Tester l'IA | Test AI | write to the AI as a prospect would |
+| Prospects | Leads | everyone found, with their history |
+| Statistiques | Analytics | the figures |
+| Posts | Posts | the LinkedIn posts |
+| Paramètres | Settings | LinkedIn, calendar, CRM, custom agents, billing |
+
+Name a setting by its label in the app (`field-map.md`), never by its key.
+
+## Words to keep out
 
 pipeline, scheduler, cron, API, endpoint, tool, config, sync, database,
-prompt, model, scoring. Say "la machine", "l'étape Relances", "ta campagne".
-
-## Settings
-
-Name a setting by its app label (see `field-map.md`): « Ton global », « Tutoiement ou vouvoiement », « Approche commerciale », « Rythme des relances », « Objections courantes » - never by its raw key.
-
-## What the levers are
-
-When you find a weakness in the conversations or the results, express it as a
-settings improvement: name the setting, propose the exact text, offer to apply
-it. Never as a defect of MimikFlow or of "the AI", and never in terms of
-internal mechanics. The user's levers are their settings.
+prompt, model, scoring, payload, status code. Say "la machine", "l'étape
+Relances", "ta campagne".

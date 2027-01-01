@@ -2,7 +2,7 @@
 
 Check an agent skill, plugin, marketplace, extension or MCP server before you install it. This folder is the same plugin in the portable [Agent Plugins](https://agent-plugins.org/) 1.0.0 format: a `plugin.json` manifest and the five skills under `skills/`. The skills work around the open-source [Spellwarden scanner](https://github.com/spellwarden-ai/spellwarden) (Apache-2.0): run it on the content first, on your own machine, tell you what it found so you can decide, and help with what comes after the scan.
 
-The scanner checks skills, plugins and marketplaces, hooks, MCP client configurations, instruction files such as `AGENTS.md`, and A2A agent cards against its published rules, each mapped to the OWASP lists for agents and MCP. It reads files and never runs what it reads. A passed scan means that no rule found a problem; it does not prove the content is safe.
+The scanner checks skills, plugins and marketplaces, hooks, MCP client configurations, instruction files such as `AGENTS.md`, and A2A agent cards against its published rules, each mapped to the OWASP lists for agents and MCP. It reads files and never runs what it reads. A scan can pass with findings below the severity that fails it, and a pass does not prove that the content is safe.
 
 ## Install
 
@@ -20,7 +20,7 @@ Four more skills help after the scan. Ask, for example, "Are these findings real
 
 ## What it runs, sends and fetches
 
-- **The scanner.** `uvx spellwarden==1.40.0`, or `pipx run --spec spellwarden==1.40.0 spellwarden`. The first run downloads the `spellwarden` package and its dependencies from PyPI (`pypi.org` and `files.pythonhosted.org`). Run on your machine, the scanner sends nothing anywhere: its usage ping runs only in CI.
+- **The scanner.** `uvx spellwarden==2.2.0`, or `pipx run --spec spellwarden==2.2.0 spellwarden`. The first run downloads the `spellwarden` package and its dependencies from PyPI (`pypi.org` and `files.pythonhosted.org`). Run on your machine, the scanner sends nothing anywhere: its usage ping runs only in CI.
 - **The content you asked to check.** For a repository, the agent runs `git clone --depth 1` of the address you gave into a temporary directory and deletes it afterwards.
 - **A probe, only if you agree.** For a remote MCP server, the agent offers `--probe`, which connects to that server's address without credentials to read its tool list and sign-in metadata.
 - **Rules and updates.** To judge a finding, the agent reads the rule from `rules --format json` or from the rule's page on spellwarden.ai, and may clone the content again into a temporary directory. To check an update, it clones the new version and runs `git diff` in a temporary directory, deleted afterwards.

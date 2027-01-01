@@ -1,22 +1,24 @@
 ---
 name: okdata-producthunt
-description: "Public Product Hunt data through okdata: products. 3 endpoints, $0.0035–$0.007 a call. Use when a task needs Product Hunt data. 通过 okdata 取Product Hunt公开数据：products。3 个接口，每次 $0.0035–$0.007。"
+description: "Public Product Hunt data through okdata: products, categories, leaderboard. 5 endpoints, $0.0035–$0.06 a call. Use when a task needs Product Hunt data. 通过 okdata 取Product Hunt公开数据：products、categories、leaderboard。5 个接口，每次 $0.0035–$0.06。"
 license: MIT
 ---
 
 # Product Hunt data with okdata
 
-> Where new tech products launch: the top launches of the day, week or month. (Product Hunt：科技新品的发布平台：当日、本周或本月的热门新品榜。)
+> Where new tech products launch: the top launches of the day, week or month, and the weekly, monthly and yearly leaderboards. (Product Hunt：科技新品的发布平台：当日、本周或本月的热门新品榜，以及周榜、月榜和年榜。)
 
-3 endpoints, $0.0035–$0.007 a call. Nothing here needs a Product Hunt account, cookie or QR login.
+5 endpoints, $0.0035–$0.06 a call. Nothing here needs a Product Hunt account, cookie or QR login.
 
 ## Which endpoint answers which question
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
 | Product Hunt top launches (Product Hunt 热门新品): The top launches on Product Hunt, in order: product name, tagline, link and launch time. | `producthunt.products.trending` | nothing | $0.0035 per call · about 20 products per page |
-| Coming soon, not callable yet: Product Hunt product details (Product Hunt 产品详情): One product on Product Hunt by its link: name, tagline, description, upvotes, comments, rating, topics and launch time. | `producthunt.products.get` | `url` | $0.007 per call |
-| Coming soon, not callable yet: Product Hunt product reviews (Product Hunt 产品评价): Users' reviews of a product on Product Hunt: stars, text, helpful votes and date. No reviewer names. | `producthunt.products.reviews.list` | `url` | $0.0035 per call · about 20 reviews per page |
+| Product Hunt product details (Product Hunt 产品详情): One product on Product Hunt by its link: name, tagline, description, comments, rating and number of reviews, followers, topics, website, and its latest launch with its time. | `producthunt.products.get` | `url` | $0.007 per call |
+| Product Hunt product reviews (Product Hunt 产品评价): Users' reviews of a product on Product Hunt: stars, text, helpful votes and date. No reviewer names. | `producthunt.products.reviews.list` | `url` | $0.0035 per call · about 20 reviews per page |
+| Product Hunt launches by category (Product Hunt 分类新品): The 50 most recent launches in one Product Hunt category, in the category page's order: product name, tagline, link and launch time, with the launch card and badge images (ext.card_url, ext.badge_url). Upvotes are not in this list. | `producthunt.list.category_products` | nothing | $0.06 per call · about 50 products per page |
+| Product Hunt leaderboard (week, month, year) (Product Hunt 周榜、月榜和年榜): The top 50 launches of one week (the default), month or year on Product Hunt's leaderboard, the current one or a past one from 2026 on: the place (ext.rank; tied launches share one), name, tagline, link, a link to the website (ext.website), picture, upvotes (metrics.likes) and comments as counted at ext.counted_at (so the places need not follow the upvotes), launch time, and the period's name (ext.period_label). producthunt.products.trending has the launches of the last 1, 7 or 30 days without upvotes, comments or pictures; this is Product Hunt's own leaderboard for a calendar week, month or year. Who made or upvoted a launch is never given. | `producthunt.list.leaderboard` | nothing | $0.06 per call · about 50 posts per page |
 
 ## How to call it
 
@@ -61,4 +63,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Product Hunt endpoint with its full contract: https://okdata.online/apis/producthunt/?src=skill-okdata-producthunt
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

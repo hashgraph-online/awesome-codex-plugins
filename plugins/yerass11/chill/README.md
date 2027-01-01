@@ -34,20 +34,27 @@ In Codex: `codex plugin marketplace add yerass11/chill`, then install chill from
   command, `chill hook-done` gives back the turn of a build command that has
   ended, so a quick build doesn't hold its place until the turn expires. It
   never changes the command's result.
-- **Skill** `chill`: tells the agent about `chill status`, `chill tidy` and
-  `chill run`.
+- **Skill** `chill`: tells the agent about `chill`, `chill status`,
+  `chill tidy`, `chill stats` and `chill run`.
+
+`chill` on its own shows what holds memory after builds, and `chill tidy` shuts
+down simulators, emulators and Gradle daemons that nothing uses. Nothing is shut
+down on its own, unless you set `CHILL_TIDY=1`: then idle Gradle daemons stop
+when memory is short before a build.
 
 ## Data
 
 chill reads the list of running processes on your computer to see which builds
-run, and keeps its queue and a short history of waits (build commands and wait
-times) in `~/.chill`. Nothing leaves your computer: the only network access is
+run, and keeps its queue, a short history of waits (build commands and wait times), how
+much memory builds took, which simulators and emulators agents used in the last
+day, and totals for `chill stats` in `~/.chill`. Nothing leaves your computer: the only network access is
 the binary download above. There is no telemetry.
 
 ## Settings
 
 - `CHILL_MAX=N`: allow N builds at once (default: about one per 12 GB of memory, fewer when the computer is hot)
 - `CHILL_MAX_WAIT=30m`: the longest a command waits before it runs anyway
+- `CHILL_TIDY=1`: stop idle Gradle daemons when memory is short before a build
 - `CHILL_DISABLE=1`: turn chill off
 
 macOS and Linux. MIT license. Source and full documentation:
