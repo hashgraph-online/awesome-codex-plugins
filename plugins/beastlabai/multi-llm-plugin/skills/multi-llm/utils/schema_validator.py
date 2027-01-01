@@ -151,7 +151,7 @@ def _matches_type(value: Any, expected: Union[str, List[str]]) -> bool:
         if name == "integer":
             if isinstance(value, bool):
                 continue
-            if isinstance(value, int):
+            if isinstance(value, int) or isinstance(value, float) and value.is_integer():
                 return True
             continue
         if name == "number":
@@ -167,6 +167,17 @@ def _matches_type(value: Any, expected: Union[str, List[str]]) -> bool:
         if isinstance(value, py_type):
             return True
     return False
+
+
+def _json_equal(left: Any, right: Any) -> bool:
+    """Draft7 equality distinguishes booleans from numbers recursively."""
+    if isinstance(left, bool) or isinstance(right, bool):
+        return type(left) is type(right) and left == right
+    if isinstance(left, list) and isinstance(right, list):
+        return len(left) == len(right) and all(_json_equal(a, b) for a, b in zip(left, right))
+    if isinstance(left, dict) and isinstance(right, dict):
+        return left.keys() == right.keys() and all(_json_equal(left[k], right[k]) for k in left)
+    return left == right
 
 
 def _resolve_ref(ref: str, root: Dict[str, Any]) -> Dict[str, Any]:
@@ -203,10 +214,15 @@ def validate_document(
     if "$ref" in schema:
         return validate_document(data, _resolve_ref(schema["$ref"], root), path, root)
 
-    if "const" in schema and data != schema["const"]:
+    if schema is True:
+        return []
+    if schema is False:
+        return [f"{where}: false schema"]
+
+    if "const" in schema and not _json_equal(data, schema["const"]):
         errors.append(f"{where}: expected {schema['const']!r}, got {data!r}")
 
-    if "enum" in schema and data not in schema["enum"]:
+    if "enum" in schema and not any(_json_equal(data, item) for item in schema["enum"]):
         errors.append(f"{where}: value {data!r} not in enum {schema['enum']}")
 
     if "type" in schema and not _matches_type(data, schema["type"]):
@@ -242,13 +258,20 @@ def validate_document(
                 errors.extend(
                     validate_document(data[name], sub_schema, sub_path, root)
                 )
+        matched = set(properties)
+        for pattern, sub_schema in schema.get("patternProperties", {}).items():
+            for name in data:
+                if re.search(pattern, name):
+                    matched.add(name)
+                    sub_path = f"{path}.{name}" if path else name
+                    errors.extend(validate_document(data[name], sub_schema, sub_path, root))
         extra_schema = schema.get("additionalProperties")
         if extra_schema is False:
-            unknown = sorted(set(data) - set(properties))
+            unknown = sorted(set(data) - matched)
             for name in unknown:
                 errors.append(f"{where}: unexpected field '{name}'")
         elif isinstance(extra_schema, dict):
-            for name in sorted(set(data) - set(properties)):
+            for name in sorted(set(data) - matched):
                 sub_path = f"{path}.{name}" if path else name
                 errors.extend(
                     validate_document(data[name], extra_schema, sub_path, root)
@@ -267,7 +290,7 @@ def validate_document(
         if schema.get("uniqueItems"):
             seen: List[Any] = []
             for item in data:
-                if item in seen:
+                if any(_json_equal(item, prior) for prior in seen):
                     errors.append(f"{where}: duplicate entry {item!r}")
                     break
                 seen.append(item)

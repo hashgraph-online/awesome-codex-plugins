@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "maraca": {
+      "type": "http",
+      "url": "https://maraca.dev/mcp"
+    }
+  }
+}

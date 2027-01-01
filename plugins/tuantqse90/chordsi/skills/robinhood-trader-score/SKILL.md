@@ -14,7 +14,7 @@ compatibility: Needs python3 and HTTPS to api.getchord.xyz. Set CHORD_API_KEY (f
 metadata:
   author: Chord (getchord.xyz)
   homepage: https://chordsi.xyz/s/robinhood-trader-score
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # Robinhood Chain Trader Score
@@ -67,6 +67,7 @@ Example: `python3 scripts/robinhood_trader_score.py 0xe9e5378318bed3599766f8784b
 - `arrivedByTransfer`: tokens it holds that came by transfer, with their value: no cost, out of every PnL figure.
 - `exitedWithoutSale`: tokens it bought that left the wallet with no sale on the tape (sent away, or sold through a
   contract the tape credits to another address), their cost and the largest: out of the PnL.
+- `tradesThroughContract` with a `note`, and no score: the swaps go through a contract, Chord may see only part of them. Say the note.
 - `address`: `kind` (plain wallet, wallet running delegated code through EIP-7702, or contract), `transactionsSent`
   in its life, `goplusFlags` (a known scam, theft or sanctions record).
 - `botSigns`: each with `sign`, `value` and a `line`: `contract`, `manyTxsSent` (50,000+ sent), `moreSwapsThanSent`
@@ -107,8 +108,8 @@ Example: `python3 scripts/robinhood_trader_score.py 0xe9e5378318bed3599766f8784b
 
 One call for the wallet's PnL, one for the address check, one for today's board, and one for the scam screen of its
 best token (only when one token made half or more of $1,000 or more of realized gains): 2 to 4 calls, 1 for a wallet
-with no swaps. `--no-rank` skips the board. `billableCalls` says how many it used. 300 calls a month are free; then
-$0.006 a call from your ChordSI credit. If the script exits with code 4, show the person the message: their credit is
+with no swaps. `--no-rank` skips the board. `billableCalls` says how many it used. 10,000 calls a month are free; then
+$0.0003 a call from your ChordSI credit. If the script exits with code 4, show the person the message: their credit is
 empty or a limit was reached, and chordsi.xyz/me is where they top up.
 
 ## Traps (measured 03/12/2026)

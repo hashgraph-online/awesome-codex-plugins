@@ -922,7 +922,7 @@ class ResultContext:
         finished is structurally unreachable there — nothing reads
         ``instructions/*.md`` on that route, and the orchestrator's own
         ``[PROGRESS]`` lines go to a log the plugin never opens. The plugin's
-        one live channel is a toast whose ``message`` is a string, and the rule
+        one relay is the tool part's progress metadata, and the rule
         that file is held to is that it composes no sentence of its own. So the
         sentence is composed here, by the renderers that already own its
         wording, and the plugin passes it through verbatim.

@@ -148,8 +148,8 @@ Before entering the loops, understand the landscape. Keep this efficient — the
    - What do Discussion sections flag as future work?
 
 3. **Form initial hypotheses** — invoke `21-research-ideation/` skills
-   - `brainstorming-research-ideas` for structured diverge-converge workflow
-   - `creative-thinking-for-research` for deeper cognitive frameworks
+   - `research-ideation` for structured diverge-converge workflow
+   - `research-ideation` (creativity-frameworks mode) for deeper cognitive frameworks
    - Each hypothesis must be testable with a clear prediction
 
 4. **Define the evaluation**
@@ -469,7 +469,3 @@ Three questions: Do you have a strongly supported finding? Can you explain WHY i
 - **Detailed agent continuity**: [references/agent-continuity.md](references/agent-continuity.md)
 - **Progress presentation templates**: [references/progress-reporting.md](references/progress-reporting.md)
 - **Complete skill routing**: [references/skill-routing.md](references/skill-routing.md)
-
-## Related skills
-
-- `autogpt-agents`: Autonomous AI agent platform for building and deploying continuous agents.

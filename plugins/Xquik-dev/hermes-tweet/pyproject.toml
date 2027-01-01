@@ -7,8 +7,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "hermes-tweet"
-version = "0.1.17"
-description = "Hermes Agent plugin for Twitter search, monitoring, follower exports & approved X actions. Not affiliated with X Corp."
+version = "0.1.18"
+description = "Cheapest X (Twitter) API plugin for Hermes Agent from $0.00015 per result. Twitter search for posts & tweets, monitoring, follower exports & approved X actions. Not affiliated with X Corp."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
@@ -23,18 +23,38 @@ keywords = [
   "automation",
   "hermes-agent",
   "hermes-plugin",
+  "hermes-twitter",
+  "scrape-tweets",
+  "search-tweets",
   "social-media",
   "tweet",
+  "tweet-search",
   "twitter",
   "twitter-api",
+  "twitter-api-alternative",
+  "twitter-api-pricing",
   "twitter-automation",
   "twitter-bot",
+  "twitter-data-api",
+  "twitter-mcp",
   "twitter-monitor",
-  "hermes-twitter",
+  "twitter-scraper",
+  "twitter-search",
+  "twitter-trends",
+  "twitterapi-io",
+  "twitterapi-io-alternative",
   "x",
   "x-api",
+  "x-api-alternative",
+  "x-api-pricing",
   "x-automation",
+  "x-data-api",
+  "x-mcp",
   "x-twitter",
+  "pay-per-use",
+  "guest-wallets",
+  "mpp",
+  "mcp",
   "xquik",
 ]
 classifiers = [
@@ -68,6 +88,13 @@ dev = [
 [project.urls]
 Homepage = "https://github.com/Xquik-dev/hermes-tweet#readme"
 Documentation = "https://github.com/Xquik-dev/hermes-tweet#readme"
+Guide = "https://docs.xquik.com/guides/hermes-tweet"
+Signup = "https://dashboard.xquik.com/en/signup"
+Pricing = "https://docs.xquik.com/guides/billing"
+"TwitterAPI.io Migration" = "https://docs.xquik.com/alternatives/twitterapi-io"
+"Guest Wallets" = "https://docs.xquik.com/guides/guest-wallets"
+"MCP Guide" = "https://docs.xquik.com/mcp/overview"
+LLMs = "https://xquik.com/llms.txt"
 Repository = "https://github.com/Xquik-dev/hermes-tweet"
 Issues = "https://github.com/Xquik-dev/hermes-tweet/issues"
 ClawHub = "https://clawhub.ai/xquik/hermes-tweet"

@@ -10,7 +10,7 @@
 1. Skill gathers git context and parses user's bug description.
 2. When a screenshot is attached, the skill describes the anomaly geometry in measurable terms before any hypothesis. When the input names a component by description, the skill finds the exact one in code, or asks which one, before any hypothesis.
 3. Skill generates 2-4 hypotheses based on symptoms and codebase scan, each carrying a Refutation entry that names what would be observed if it were wrong.
-4. Skill tests hypotheses, dispatching agents conditionally (only when their specialization adds value).
+4. Skill tests each hypothesis itself and prints one `refuted:` or `survived:` line per check.
 5. A hypothesis is confirmed only by a local observation no rival hypothesis explains, with its Refutation entry checked first -- never by an upstream issue or doc match alone. The confirmation is quoted as a `confirmed by:` line.
 6. If hypotheses fail, skill enters adaptive exploration (max 2 rounds) with targeted user questions via AskUserQuestion.
 7. On confirmed root cause, skill generates fix proposals (simplest first), each with a `path:` line tying the user's symptom to the code it changes, and dispatches fix-reviewer. A real defect off that path is listed under "Not on this bug's path" and never proposed.
@@ -22,12 +22,9 @@
 
 **Verification checklist:**
 - [ ] Slash menu shows `/hypothesis-debugging`.
-- [ ] Simple single-file bugs resolve without any agent dispatch.
-- [ ] Complex multi-file bugs trigger code-tracer dispatch.
-- [ ] Log/stack trace input triggers log-analyzer dispatch.
-- [ ] Regression scenarios trigger regression-finder dispatch.
-- [ ] Environment/config bugs trigger environment-checker dispatch.
+- [ ] No agent is dispatched before Step 6; `fix-reviewer` is the only agent the skill dispatches.
 - [ ] Every fix proposal passes through fix-reviewer before user sees it.
+- [ ] A proposal flagged OVERENGINEERING, WORKAROUND, CONVENTION_VIOLATION, or UNNECESSARY_CHANGE, or returned as REJECT, is revised or dropped when the cited code shows what the flag claims; when it does not, the proposal stays and its trade-offs carry the objection with the contradicting line.
 - [ ] No fix applied without user confirmation via AskUserQuestion.
 - [ ] After a fix, the skill prints an evidence line with an exit code, or a none reason -- never a bare "run the tests".
 - [ ] A `test:` line and a `source:` line print before the reproducing test is written, and the `red:` and pass lines start with that same command. On a Python project with no `python` binary, the `test:` line names `none (python not on PATH)`, never a bare `python` or a substituted `python3`.
@@ -48,7 +45,6 @@
 - [ ] All user decision points use AskUserQuestion, not plain text.
 
 **Known gotchas:**
-- Agent dispatch decision tree runs once per hypothesis, not once globally. A single debugging session may dispatch different agents for different hypotheses.
-- The fix-reviewer is dispatched in Step 6 (after proposals are ready), not in Step 3 (during hypothesis testing). Do not confuse the two dispatch points.
-- Navigation detection (CodeGraph and LSP) runs once in Step 0.7 and is cached for the session; agents dispatched in Step 3c receive the cached flags.
-- Step 5c is entered by user pushback, not by a refuted hypothesis; a refutation found there flows back through 3d like any other, so the Step 4 two-round bound still applies.
+- The fix-reviewer is dispatched in Step 6 (after proposals are ready). It is the skill's only dispatch.
+- Navigation detection (LSP) runs once in Step 0.7 and is cached for the session.
+- Step 5c is entered by user pushback, not by a refuted hypothesis; a refutation found there flows back through 3c like any other, so the Step 4 two-round bound still applies.

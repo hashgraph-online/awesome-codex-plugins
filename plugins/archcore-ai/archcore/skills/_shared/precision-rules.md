@@ -1,6 +1,6 @@
 # Precision Rules — Forbidden Lexicon and Authoring Conventions
 
-Plugin runtime asset. Loaded by the `plan`, `document`, `review`, and `init`
+Plugin runtime asset. Loaded by the `plan`, `review`, and `init`
 skills before composing any document, together with the produced type's
 content contract. See also `skills/_shared/adr-contract.md`.
 

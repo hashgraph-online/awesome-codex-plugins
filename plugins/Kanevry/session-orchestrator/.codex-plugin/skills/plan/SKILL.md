@@ -1,6 +1,6 @@
 ---
 name: plan
-description: 'Use this skill when performing structured project planning and PRD generation with three modes: new (project kickoff with repo scaffolding), feature (compact feature PRD), retro (data-driven retrospective). All modes share a researched Q&A engine that dispatches parallel Explore agents before each question wave, presents options via AskUserQuestion with recommendations, and produces documents with prioritized issue creation.'
+description: Use when planning a new project or a feature, or looking back at a finished phase. Three modes, new, feature and retro. Research, structured questions, then a PRD or retro document and prioritized issues. Triggered by /plan.
 metadata:
   user-invocable: 'true'
   disable-model-invocation: 'true'

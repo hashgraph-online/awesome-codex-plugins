@@ -12,10 +12,11 @@ for `analytics.overview.v4`, and use the input fields of its schema.
 | --- | --- |
 | 1. Events and pages | `analytics.overview.v4`: `project_id`, `since`, `until`, `top_limit` |
 | 2. Traffic sources | `analytics.properties.v3`: `project_id`, `since`, `until`, `limit` |
-| 3. Funnel by source | `analytics.funnel.v2`: `project_id`, `since`, `steps`, `analysis_unit`, `breakdown_property` |
-| 3. Compare sources | `analytics.segments.compare.v3`: `project_id`, `since`, `target`, `segments` (the CLI uses `--breakdown`) |
-| 3. Journeys around a page | `analytics.paths.v2`: `project_id`, `since`, `direction`, `anchor` |
-| 4. Returning users | `analytics.retention.v4`: `project_id`, `since`, `start_event`, `return_event`, `interval` |
+| 3. Funnel by source | `analytics.funnel.v2`: `project_id`, `since`, `steps`, `analysis_unit`, `breakdown_property` (`analytics_funnel`) |
+| 3. Compare segments | `analytics.segments.compare.v3`: `project_id`, `since`, `target`, `segments`, `analysis_unit` (`analytics_segments_compare`; CLI uses `logbrew analytics compare` with `--segment` and `--segment-property`, while `--breakdown` is only for `logbrew analytics funnel`) |
+| 3. Journeys around a page | `analytics.paths.v2`: `project_id`, `since`, `direction`, `anchor` (`analytics_paths`) |
+| 4. Returning users | `analytics.retention.v4`: `project_id`, `since`, `start_event`, `return_event`, `interval` (`analytics_retention`) |
+| 4. User lifecycle | `analytics.lifecycle.v3`: `project_id`, `since`, `event`, `interval`, `history_period_count` (`analytics_lifecycle`) |
 | 5. One example session | `actions.list.v1`: `project_id`, `session_id`, `since` |
 | 5. Page views of a visit | `traces.investigate.v3`: `trace_id` |
 
@@ -25,9 +26,34 @@ for `analytics.overview.v4`, and use the input fields of its schema.
   `LOGBREW_PROJECT_ID` or `LOGBREW_PROJECT` from the process environment, then
   `.env.local` or `.env` upward to the Git repository root. Explicit
   `--project` wins; invalid UUIDs or conflicting values in the same scope fail
-  before any network request.
-- The pages that users open after a page in step 3:
+  before any network request. Every `analytics` subcommand requires `--project`
+  (or a default project above), even when `LOGBREW_TOKEN` holds a project read
+  key; read `project_id` from `logbrew status --json`.
+- Compare one target event across 2 to 4 named segments in step 3:
+  `logbrew analytics compare --project "$PROJECT_ID" --since 7d --target-kind interaction --target-event signup_completed --segment newsletter=Newsletter --segment ads=Ads --segment-property newsletter:tag.utm_source=newsletter --segment-property ads:tag.utm_source=ads --json`
+  The first `--segment` is the descriptive baseline. Filter each segment with
+  `--segment-service <key>=<value>`, `--segment-release <key>=<value>`,
+  `--segment-environment <key>=<value>`, or up to 4
+  `--segment-property <segment>:<key>=<value>` predicates, and set
+  `--unit session` or `--unit identified-user`. Do not pass `--breakdown` to
+  `analytics compare` (`--breakdown` belongs to `analytics funnel`). Segments
+  are evaluated independently and may overlap, so do not sum their totals as a
+  population split.
+- The pages that users open after or before a page in step 3:
   `logbrew analytics paths following --project "$PROJECT_ID" --since 24h --anchor-kind page-view --anchor-event /signup --json`
+  Use `preceding` instead of `following` for journeys before the anchor, and
+  optional `--property <key=value>` (up to 4 anchor predicates), `--depth`,
+  `--path-limit`, and `--keep-repeated`.
+- User lifecycle states (new in observed history, returning, resurrected, and
+  dormant) for one exact event in step 4:
+  `logbrew analytics lifecycle --project "$PROJECT_ID" --since 30d --event-kind interaction --event signed_in --json`
+  Optional flags: `--interval hour|day|week|thirty-day`,
+  `--history-periods 2-31` (default 2 complete periods before `--since`, max
+  62 days), `--service`, `--release`, `--environment`, and `--until`.
+  "New in observed history" does not prove a lifetime-new user, an incomplete
+  final bucket is provisional, `thirty-day` is a fixed 30-day window rather
+  than a calendar month, and anonymous, legacy-untyped, historical-unindexed,
+  or missing subjects remain excluded as capture gaps.
 
 ## Read the detail object
 

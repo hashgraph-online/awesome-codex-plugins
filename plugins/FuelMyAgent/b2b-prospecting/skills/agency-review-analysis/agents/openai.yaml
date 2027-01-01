@@ -1,0 +1,14 @@
+# Generated copy of the Claude plugin file; edit the original in commands/ or agents/ and regenerate.
+interface:
+  display_name: "Agency Review Analysis"
+  short_description: "Pain points and strengths in your own reviews"
+  brand_color: "#854D0E"
+  default_prompt: "Use $agency-review-analysis to find the main complaints in this client feedback about three agencies."
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "prospecting-data"
+      description: "Apify's hosted MCP server limited to FuelMyAgent's Actors (sign in with Apify)"
+      transport: "streamable_http"
+      url: "https://mcp.apify.com/?tools=muhammadafzal/linkedin-people-company-lead-suite,muhammadafzal/linkedin-profile-data-extractor,muhammadafzal/clutch-agency-leads-intelligence,muhammadafzal/analyze-agency-reviews,muhammadafzal/ai-lead-enrichment,muhammadafzal/disposable-email-domains-scraper"

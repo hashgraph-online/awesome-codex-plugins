@@ -67,16 +67,21 @@ updates:
       slayer:
         patterns:
           - "motley-slayer"
-      # Ruff and towncrier are pinned once, in the [dev] extra, and every other
-      # caller (lint.yml, changelog.yml, the pre-commit hooks, prepare_release.sh)
-      # runs the locked version through scripts/uvx_locked.py. So this group's PR
-      # is complete as Dependabot opens it: nothing outside pyproject.toml and
-      # uv.lock restates a version for it to miss (#1137).
+      # Ruff, towncrier, mypy and the PyYAML stubs mypy reads are pinned once, in
+      # the [dev] extra, and every other caller (lint.yml, changelog.yml, the
+      # pre-commit hooks, prepare_release.sh) runs the locked version through
+      # scripts/uvx_locked.py. So this group's PR is complete as Dependabot opens
+      # it: nothing outside pyproject.toml and uv.lock restates a version for it
+      # to miss (#1137). The stubs are named as the lock spells them.
       dev-tools:
         patterns:
           - "ruff"
           - "towncrier"
+          - "mypy"
+          - "types-pyyaml"
           - "pytest"
+      # pydantic here is also the pydantic mypy's plugin runs with in lint.yml, so
+      # this group's PR is where a pydantic bump can turn the mypy job red.
       dbt-stack:
         patterns:
           - "dbt-*"

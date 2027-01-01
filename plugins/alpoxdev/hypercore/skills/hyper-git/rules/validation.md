@@ -28,7 +28,7 @@ Run these checks before declaring a change to `hyper-git` complete or before rep
 
 - `git rev-parse --show-toplevel` succeeds and `git worktree list --porcelain` is read before path construction or mutation.
 - A direct `hyper-git worktree <ARGUMENT>` creates from the argument without asking what worktree to create; otherwise a missing work intent gets one localized question.
-- `.hyper/worktree/` is ignored or locally excluded before nested creation.
+- `.hyper/` passes `git check-ignore -q --no-index .hyper/` before nested creation.
 - After creation, follow-up commands ran from the new path (persistent `cd` or `workdir=<path>`), and the report says which.
 - Removal read `git -C <path> status --short` first, refused the main worktree, and used `--force` only on explicit request; cleanup ran `git worktree prune --dry-run` before `git worktree prune`.
 

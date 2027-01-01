@@ -54,6 +54,10 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Protocol, Sequence, Tuple
 
 from . import cli_common
+from typing import TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from .slot_guard import SlotGuard, Refused, Ready
 from . import cascade_provenance as _cascade_provenance
 from .atomic_io import read_back_text
 from . import detach as _detach
@@ -1090,8 +1094,8 @@ class SlotSteps:
     core. ``slot_guard`` and ``refused`` are ``utils.slot_guard``'s
     ``SlotGuard`` and ``Refused``."""
 
-    slot_guard: Callable[..., Any]
-    refused: type
+    slot_guard: type[SlotGuard]
+    refused: type[Refused]
     slot_ladder: Callable[..., Any]
     phase_thread: Callable[..., Any]
     misnamed_result_baseline: Callable[..., Any]
@@ -1245,7 +1249,8 @@ async def run_slot(slot: ReviewSlot, *, start_time: float) -> SlotResult:
     gate = await guard.begin()
     if isinstance(gate, steps.refused):
         return slot.refused(gate.reason)
-    sandbox = gate.sandbox
+    # The configured refusal class was excluded above; the guard now grants readiness.
+    sandbox = cast("Ready", gate).sandbox
 
     prepared = await slot.prepare(sandbox)
     if isinstance(prepared, SlotResult):
@@ -1626,7 +1631,7 @@ class FanoutSteps:
     dispatch_salvage_tasks: Callable[..., Any]
     record_models_salvaged: Callable[..., Any]
     sanitize_model_name: Callable[[str], str]
-    print_closing_summary: Callable[..., None]
+    print_closing_summary: Callable[[object], List[str]]
 
 
 @dataclass(frozen=True)
@@ -1859,10 +1864,12 @@ def withheld_record(
     }
     if recovery is not None:
         accepted = recovery[_result_files.ACCEPTED_FIELD]
+        if not isinstance(accepted, (list, tuple)):
+            raise ValueError("Recovered accepted slots must be a sequence")
         record[_result_files.RECOVERED_KEY] = {
             **recovery,
             _result_files.ACCEPTED_FIELD: [
-                spec for spec in accepted if spec not in superseded  # type: ignore[union-attr]
+                spec for spec in accepted if spec not in superseded
             ],
         }
     return record
@@ -2327,6 +2334,7 @@ async def resolve_validation_round(
         # had nothing checked, so it is retired as the decision retires one it
         # cannot read (docs/development/review-results.md, "Consuming checked
         # bytes").
+        stale_reason: Optional[str]
         try:
             validation_bytes = Path(validation_path).read_bytes()
         except OSError as exc:

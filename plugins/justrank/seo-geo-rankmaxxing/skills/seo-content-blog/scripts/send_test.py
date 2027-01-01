@@ -12,7 +12,6 @@ Plain http is accepted only for this machine; JustRank itself requires https.
 import argparse
 import json
 import sys
-import time
 import urllib.error
 import urllib.request
 import uuid
@@ -25,7 +24,9 @@ import sign
 TIMEOUT = 15
 LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
 EVENTS = ("connection.test", "article.publish", "article.update", "article.delete")
-TEST_ARTICLE_ID = "918274"
+# UUIDs, like the ids JustRank sends, so a receiver with a numeric id column fails the test.
+TEST_SITE_ID = "6a1d3b7e-2c94-4f0a-8e5d-9b3c71f2a486"
+TEST_ARTICLE_ID = "9c4a1b68-5d2e-4f37-b8a0-3e6d7c1f4a92"
 
 
 @dataclass
@@ -54,7 +55,7 @@ def envelope(event, article_id=TEST_ARTICLE_ID, remote_id=None):
         "event": event,
         "id": str(uuid.uuid4()),
         "occurred_at": now,
-        "site": {"id": "0", "domain": "example.com"},
+        "site": {"id": TEST_SITE_ID, "domain": "example.com"},
         "remote_id": None if event in ("connection.test", "article.publish") else (remote_id or article_id),
         "article": None,
     }
@@ -224,7 +225,7 @@ def run_all(url, secret):
     if problem:
         yield "url", Result(False, problem)
         return
-    article_id = f"test-{int(time.time())}"
+    article_id = str(uuid.uuid4())
     test = check_event(url, secret, "connection.test")
     yield "connection.test", test
     if not test.ok:

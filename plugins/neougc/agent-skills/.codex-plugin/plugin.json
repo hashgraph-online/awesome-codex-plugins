@@ -1,0 +1,46 @@
+{
+  "name": "neougc-agent-skills",
+  "version": "1.1.0",
+  "description": "MIT-licensed short-form UGC video toolkit with three offline Python CLIs (SRT/VTT subtitles, 3-second hook pacing, 9:16 safe-zone validation) and an optional hosted Streamable HTTP MCP server.",
+  "author": {
+    "name": "NeoUGC",
+    "url": "https://github.com/neougc"
+  },
+  "homepage": "https://neougc.com/mcp",
+  "repository": "https://github.com/neougc/agent-skills",
+  "license": "MIT",
+  "keywords": [
+    "neougc",
+    "ugc",
+    "video",
+    "subtitles",
+    "srt",
+    "safe-zone",
+    "mcp",
+    "agent-skills",
+    "codex"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "NeoUGC Agent Skills",
+    "shortDescription": "Offline short-form video CLIs (SRT, pacing, 9:16 safe zones) + optional hosted MCP",
+    "longDescription": "NeoUGC Agent Skills ships three zero-dependency MIT-licensed offline Python CLIs (txt_to_srt.py, script_pacing.py, safe_zone_check.py) with passing unit tests so Codex can validate 3-second hooks, generate EN/CJK SRT/VTT captions, and check 9:16 TikTok/Reels/Shorts safe zones locally with no API key, plus an optional hosted Streamable HTTP MCP server (neougc.com/mcp) for AI UGC video ad rendering.",
+    "developerName": "NeoUGC",
+    "category": "Tools & Integrations",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://neougc.com",
+    "privacyPolicyURL": "https://github.com/neougc/agent-skills/blob/main/SECURITY.md",
+    "termsOfServiceURL": "https://github.com/neougc/agent-skills/blob/main/LICENSE",
+    "defaultPrompt": [
+      "Check this 18-second UGC ad script's 3-second hook and 6-second scene beats offline",
+      "Convert this script to a timed SRT subtitle file locally",
+      "Validate our caption coordinates against TikTok and Reels 9:16 safe zones"
+    ],
+    "brandColor": "#0F172A",
+    "screenshots": []
+  }
+}

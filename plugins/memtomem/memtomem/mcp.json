@@ -8,9 +8,7 @@
         "--python",
         "3.12",
         "--from",
-        "memtomem[onnx]==0.8.0",
-        "--with",
-        "huggingface-hub>=1.20",
+        "memtomem[onnx]==0.8.1",
         "memtomem-server"
       ],
       "env": {

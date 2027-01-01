@@ -19,6 +19,9 @@ references/schema-templates.md. Grade-drop rules and scoring live in SKILL.md.
 
 ## Lane 1: Technical Access
 
+For a traffic drop or sitemap discrepancy, use the [coverage and change
+checks](discovery.md). Record partial collections and competing causes.
+
 - [ ] HTTP status is 200 on the canonical URL
 - [ ] Redirects reach the intended canonical without loops or avoidable chains;
       record every hop and its status rather than claiming a fixed equity loss
@@ -413,6 +416,8 @@ Flag and remove:
 ---
 
 ## Lane 8: E-E-A-T Signals
+
+For local businesses, follow the [branch and Maps checks](discovery.md#local-listings-and-maps).
 
 Use E-E-A-T as a human quality and trust lens. Google describes E-E-A-T as a
 concept used by search quality raters, not a standalone score exposed by its

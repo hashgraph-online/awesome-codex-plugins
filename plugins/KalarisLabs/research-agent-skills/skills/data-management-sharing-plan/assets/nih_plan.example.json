@@ -1,0 +1,8 @@
+{
+  "answers": {"1": "Yes", "2": "Yes", "3": "Yes", "5": "Not Applicable"},
+  "limitations": "",
+  "data_table": [
+    {"data_type": "Mouse RNA-seq data", "repository": "GEO"},
+    {"data_type": "Mouse behavioural video data", "repository": "none known (to be chosen with the funder's list at award)"}
+  ]
+}

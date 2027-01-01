@@ -26,7 +26,7 @@ page = get_json(
 | `GET /x/tweets/{id}/quotes` | `pageSize` (1 to 300), `sinceTime`, `untilTime`, `includeReplies`, `cursor` |
 | `GET /x/tweets/{id}/thread` | Visible posts in the conversation thread, from any author. Takes `pageSize` (1 to 100), `cursor` |
 | `GET /x/tweets/{id}/retweeters` | `pageSize` (1 to 200), profile filters, `cursor` |
-| `GET /x/tweets/{id}/favoriters` | `pageSize` (1 to 200), profile filters, `cursor` |
+| `GET /x/tweets/{id}/favoriters` | `pageSize` (1 to 200), profile filters, `cursor`. Account-scoped authored tweet likers |
 | `GET /x/articles/{tweetId}` | Full X Article content |
 | `GET /x/tweets/top` | X's top tweets. Takes `metric` (`likes` default, `replies`, `quotes`, `bookmarks`, `shares`, `views`), `window` (`day` default, `week`, `month`), `country` or `language`, `pageSize` (1 to 100), `cursor`. The list ends at 100 |
 | `GET /x/tweets/{id}/hidden-replies` | Replies the author hid, oldest first. Takes `pageSize` (1 to 100), tweet filters, `cursor` |
@@ -73,8 +73,8 @@ username or numeric ID.
 | `GET /x/users/{id}/tweets` | `pageSize` (1 to 300, default 20), `sinceTime`, `untilTime`, `includeReplies` (default `false`), tweet filters, `cursor` |
 | `GET /x/users/{id}/replies` | With Replies timeline. Takes `pageSize` (1 to 300), `sinceTime`, `untilTime`, tweet filters, `cursor` |
 | `GET /x/users/{id}/media` | `pageSize` (1 to 100), tweet filters, `cursor` |
-| `GET /x/users/{id}/mentions` | `pageSize` (1 to 100), `sinceTime`, `untilTime`, tweet filters, `cursor` |
-| `GET /x/users/{id}/likes` | `pageSize` (1 to 100), tweet filters, `cursor`. Needs a connected X account for the owner's likes |
+| `GET /x/users/{id}/mentions` | `pageSize` (1 to 100), `sinceTime`, `untilTime`, tweet filters, `cursor`. Read only on explicit user request for a named account and small cap |
+| `GET /x/users/{id}/likes` | `pageSize` (1 to 100), tweet filters, `cursor`. Account-scoped owner likes |
 | `GET /x/users/batch/tweets` | Newest posts of up to 20 users. Takes `ids` or `usernames` (comma-separated, send 1 of the 2), `pageSize` (1 to 20) |
 | `GET /x/users/{id}/articles` | Posts on the Articles tab, newest first. Takes `pageSize` (1 to 100), tweet filters, `cursor`. Read the full text with `GET /x/articles/{tweetId}` |
 | `GET /x/users/{id}/highlights` | Posts on the Highlights tab. Takes `pageSize` (1 to 100), tweet filters, `cursor` |
@@ -83,6 +83,10 @@ username or numeric ID.
 | `GET /x/users/{id}/live` | Whether the user broadcasts live video now, with the latest broadcast |
 | `GET /x/users/{id}/lists` | Public Lists the user created. Takes `pageSize` (1 to 100), `cursor` |
 | `GET /x/users/{id}/list-memberships` | Public Lists that include the user. Takes `pageSize` (1 to 100), `cursor` |
+
+For DM history or notifications routes outside this skill, see
+`https://docs.xquik.com/api-reference/x/dm-history` and
+`https://docs.xquik.com/api-reference/x/notifications`.
 
 For verification, `isBlueVerified` means X shows the blue badge. `isVerified` and
 `verified` mean X marks the profile as verified. `verifiedType` names the kind,
@@ -235,17 +239,11 @@ The response holds `results` (each post with its `answers`), `unanalyzed`
 cashtag), `has_next_page`, and `next_cursor`. Answers describe what posts say.
 They do not verify claims or give investment advice.
 
-## Private reads
+## Account-scoped boundaries
 
-These need a connected X account.
-
-- In `GET /x/dm/{userId}/history?account=<connected handle>`, `userId` is the
-  other person's numeric ID. Resolve it with `GET /x/users/{username}`. It
-  bills 1 credit per returned message and has no page size, so the last page
-  can go past a message target. Give the cost per message, not a hard cap.
-- `GET /x/bookmarks`, `GET /x/bookmarks/folders`, `GET /x/notifications`,
-  `GET /x/timeline`
-- `GET /x/accounts` lists connected accounts.
+Public reads need no X developer account and no connected X account. Posting and
+other writes need a connected X account (see [writes](writes.md)).
+`GET /x/accounts` lists connected accounts available for write actions.
 
 ## Pagination and errors
 

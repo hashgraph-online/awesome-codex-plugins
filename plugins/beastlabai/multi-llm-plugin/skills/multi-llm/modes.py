@@ -702,27 +702,6 @@ NO_COMMAND_REASON = (
     "compose a command."
 )
 
-#: The title the OpenCode package puts on its tool part when a call ends at a
-#: stop (``tool.execute.after``). ``opencode run`` prints a
-#: plugin tool's title on the tool's own line (the TUI's header reads it too,
-#: not measured) as soon as the call returns and whether or not the session's model ever
-#: writes its reply: OpenCode racing run 6's free model never did (28 min
-#: idle), and the stop and its resume command were only in the tool output.
-#: ``{line}`` is the run's own last error line (``result.error``, the line
-#: the exit-3 ``message`` quotes) or ``no_line``; ``resume`` is appended,
-#: ``{command}`` filled with ``resume_command``, when the result carries one.
-#: ``{line}`` is shown without control characters and cut at
-#: ``max_line`` characters, ending in ``cut``; the command is never cut.
-#: By ``utils.text_clip.clip``'s rule (a word boundary, no
-#: separator before ``cut``, a bracket the kept part opened closed after it).
-STOP_TITLE = {
-    "template": "stopped and needs you: {line}",
-    "no_line": "the run did not finish; the tool output says why.",
-    "resume": " Resume with: {command}",
-    "max_line": 300,
-    "cut": "…",
-}
-
 #: The route signal's one owner. The package routes' tool servers set ``ROUTE_ENV`` in every child
 #: env they spawn (polls included) to their surface's
 #: ``dispatcher.route_env.value``, which the surface generator picks from
@@ -997,9 +976,22 @@ WRITE_POSTURE_UNREADABLE = (
 ANCHOR_UNRESOLVED = (
     "Refused before anything ran: this tool could not determine which "
     "workspace to run in. It probed {probed}, and none answered. It does not "
-    "fall back to its own working directory, which is the plugin's install "
-    "location, not your project. Report this to the user; do not retry with a "
+    "fall back to its own working directory, which is wherever the server that "
+    "loaded it was started, not your project. Report this to the user; do not retry with a "
     "different mode. " + NEEDS_HUMAN_WORK_SENTENCE
+)
+
+#: Appended to ``hosts/uv-missing.txt`` by the OpenCode package. Its tool runs
+#: in the OpenCode server, by default one background service per account that
+#: keeps the environment it was started with, so a ``uv`` the user's own shell
+#: finds can be missing there and restarting that shell changes nothing.
+#: ``{path}`` is the ``PATH`` searched, ``{env}`` the override's name.
+UV_MISSING_SERVER_NOTE = (
+    "If `uv` works in your terminal: this tool runs inside the OpenCode "
+    "server, which keeps the environment it was started with, and the PATH it "
+    "searched was `{path}`. Either name the binary once with `opencode service "
+    "set env {env} <path to uv>`, or restart the server from a shell whose PATH "
+    "has uv with `opencode service restart`; then re-run."
 )
 
 #: The refusal when the login shell the dispatcher is started through does not

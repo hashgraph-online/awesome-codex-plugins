@@ -1,0 +1,46 @@
+{
+  "name": "tailor-resume",
+  "version": "1.1.0",
+  "description": "Tailor a resume to a job posting, or make one from notes. You get a one-page PDF, a report of every gap, and five questions about work you left out. It checks every line against your own notes and tells you what it changed.",
+  "author": {
+    "name": "Aashish Gupta",
+    "url": "https://github.com/aashish-g03"
+  },
+  "homepage": "https://tryswitchr.com",
+  "repository": "https://github.com/tryswitchr/tailor-resume",
+  "license": "MIT",
+  "keywords": [
+    "resume",
+    "cv",
+    "resume-tailoring",
+    "job-description",
+    "ats",
+    "job-search",
+    "one-page-resume",
+    "pdf"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Tailor Resume",
+    "shortDescription": "Tailor a resume and check every line",
+    "longDescription": "Tailor a resume to a job posting, or make one from notes. You get a one-page PDF, a report of every gap, and five questions about work you left out. It checks every line against your own notes and tells you what it changed.",
+    "developerName": "Switchr",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://tryswitchr.com",
+    "defaultPrompt": [
+      "Tailor my resume to this job and tell me what I'm missing.",
+      "Do I fit this job?",
+      "Make my resume one page."
+    ],
+    "brandColor": "#1D3FC4",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg",
+    "privacyPolicyURL": "https://github.com/tryswitchr/tailor-resume#privacy-and-safety",
+    "termsOfServiceURL": "https://github.com/tryswitchr/tailor-resume/blob/main/LICENSE"
+  }
+}

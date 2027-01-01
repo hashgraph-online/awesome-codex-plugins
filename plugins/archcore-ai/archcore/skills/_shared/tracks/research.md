@@ -1,6 +1,6 @@
 # Research Track — Frame, Gather, Conclude
 
-Plugin runtime asset. Executed by `plan` and `document`. Gate execution and
+Plugin runtime asset. Executed by `plan`, and by `review` in callable mode. Gate execution and
 resume rules: `skills/_shared/gate-contract.md`. Interview mechanics:
 `skills/_shared/elicitation-contract.md`. Content voice:
 `skills/_shared/precision-rules.md`. Engine vocabulary gate:
@@ -25,10 +25,11 @@ feed the Stakeholders and Operational Concept sections of a `prd`.
 A proposed technical choice belongs to the decision instrument.
 
 Gate order: `research.frame` → `research.gather` → `research.conclude`.
-`/archcore:plan <topic>` enters frame for a new investigation, and
-`/archcore:document <subject>` enters frame for a supplied report or material;
+`/archcore:plan <topic>` enters frame for a new investigation, and the
+Present-state entry of `skills/_shared/delta-routing.md` enters frame for a
+supplied report or material;
 both select the investigation type by the closing test below. WHEN
-`/archcore:document` supplies one external material and no investigation, frame
+the request supplies one external material and no investigation, frame
 records `artifact_type: evidence`, creates no investigation, and continues at
 gather, which exits there. `research.spike` remains the conductor's separate
 entry for a `feasibility` unknown; its code is throwaway.
@@ -50,8 +51,8 @@ Closing-test examples (non-normative):
 | "`research` queue brokers: Kafka, NATS, SQS" | `research` | the leading slug requests the type; the candidates are scope |
 
 Vision exits: a `research` closes when its Synthesis is current and a consumer
-cites it; an `rnd` closes when the decision it informs is recorded as an `adr`
-or the user defers or stops it. The closing report of `research.conclude` names
+cites it; an `rnd` closes when the decision it informs is recorded or the user
+defers or stops it. The closing report of `research.conclude` names
 that exit.
 
 ## Entry and resumption
@@ -131,10 +132,9 @@ unresolved until the disputed document names both materials and its resolution
 in prose. Contradiction edges are removed only by an explicit user request,
 never by the track.
 
-## Gather delegation
+## Gather
 
-1. The read-only `archcore-auditor` agent MAY collect codebase and `.archcore/` material at `research.gather`; the calling skill passes it the current vocabulary probe result and absolute plugin root.
-2. The main thread gathers web material directly with the host's web-fetch capability, composes the draft, conducts any interview, and performs every write.
+The executing skill gathers codebase and `.archcore/` material, gathers web material with the host's web-fetch capability, composes the draft, conducts any interview, and performs every write.
 
 ### gate: research.frame
 
@@ -202,7 +202,7 @@ never by the track.
   - blocking: research Coverage accounts for the declared scope; Synthesis follows Findings; Open Gaps names the remainder or states none.
   - blocking: an rnd contains Goal, Questions, Approach, Findings, Recommendation, and Next Action.
   - blocking: rnd Recommendation states proceed, refine, defer, or stop and names supporting findings; do not invent a verdict for fallback completion.
-  - blocking: rnd Next Action names `/archcore:plan`, `/archcore:document`, or states that no follow-up is needed.
+  - blocking: rnd Next Action names `/archcore:plan`, `/archcore:review`, or states that no follow-up is needed.
   - advisory: the report lists candidate local relation targets or states that none match.
 - Next: exit.
 

@@ -23,19 +23,40 @@ When this skill runs, do the following sequence. The skill is designed to be saf
 
 The safety gates read YAML, and so do the other hooks and the scripts the skills run, so they need a Python with PyYAML. Claude Code installs a plugin's Node
 packages but not its Python ones, and documents `${CLAUDE_PLUGIN_DATA}` as the place for a plugin's
-installed dependencies. Check first; install only if it is missing, and only with the user's yes:
+installed dependencies. `validate_canvas.py`, which checks the canvas against its schemas (as
+a canvas file is written, and whenever a skill tells you to run it), needs two more
+packages, jsonschema and referencing. Check first, for all three and for both interpreters;
+install only what is missing, and only with the user's yes:
 
 ```bash
-python3 -c "import yaml; print('PyYAML', yaml.__version__)" 2>/dev/null \
-  || "${CLAUDE_PLUGIN_DATA}/pyenv/bin/python" -c "import yaml; print('PyYAML (Mycelium env)', yaml.__version__)" 2>/dev/null \
-  || echo "PyYAML missing"
+for py in python3 "${CLAUDE_PLUGIN_DATA}/pyenv/bin/python"; do
+  "$py" -c "import sys, importlib.util as u; m=[n for n in ('yaml','jsonschema','referencing') if u.find_spec(n) is None]; print(sys.argv[1] + ':', 'missing ' + ', '.join(m) if m else 'ready')" "$py" 2>/dev/null \
+    || echo "$py: not there"
+done
 ```
 
-**If it prints a version, say nothing and go on.** If it prints `PyYAML missing`, tell the user plainly:
+Read the two lines like this (the first is the `python3` on the PATH, the second Mycelium's own
+environment, which exists only if an earlier setup created it):
+
+- **`python3` is `ready`**: say nothing and go on.
+- **`python3` is missing `yaml`, and Mycelium's environment is `ready`**: say nothing and go on.
+  The hooks already use that environment.
+- **`python3` is missing `yaml`, and Mycelium's environment is `not there` or missing anything**:
+  make the offer below. An environment created before 0.339.12 holds PyYAML only, so it lands
+  here, and the same commands add what it lacks.
+- **`python3` has `yaml` and is missing `jsonschema` or `referencing`**: the gates and the hooks
+  work, and they keep using this `python3` because it reads YAML, so Mycelium's own environment
+  would not be used. Tell the user that the canvas is not checked against its schemas until
+  those two are there, that `pip3 install "jsonschema==4.26.0" "referencing==0.37.0"` for their
+  own `python3` adds them (Python 3.10 or newer), and that it is their choice. Do not run that
+  command unasked: it changes their own Python, not Mycelium's.
+
+The offer, said plainly:
 *"Mycelium's safety gates cannot read your project without PyYAML, so they refuse new source files and
 releases until it is there. I can install it for Mycelium only, in the plugin's own data directory
 (`${CLAUDE_PLUGIN_DATA}/pyenv`, removed when the plugin is uninstalled), pinned to the version
-Mycelium's CI tests. Shall I?"* On a yes:
+Mycelium's CI tests, together with the two packages the canvas check needs. Shall I?"* On a yes,
+in two steps, so that the second failing does not undo the first:
 
 ```bash
 python3 -m venv "${CLAUDE_PLUGIN_DATA}/pyenv" \
@@ -43,13 +64,27 @@ python3 -m venv "${CLAUDE_PLUGIN_DATA}/pyenv" \
   && "${CLAUDE_PLUGIN_DATA}/pyenv/bin/python" -c "import yaml; print('installed PyYAML', yaml.__version__)"
 ```
 
-Report the last line verbatim. Since 0.337.9 every hook uses this environment, and from the next
+```bash
+"${CLAUDE_PLUGIN_DATA}/pyenv/bin/python" -m pip install --quiet --disable-pip-version-check "jsonschema==4.26.0" "referencing==0.37.0" \
+  && "${CLAUDE_PLUGIN_DATA}/pyenv/bin/python" -c "from importlib.metadata import version as v; print('installed jsonschema', v('jsonschema'), 'referencing', v('referencing'))" \
+  || echo "jsonschema and referencing NOT installed"
+```
+
+Report the last line of each step verbatim. **The second step fails on a Python older than 3.10**
+(macOS ships 3.9): those two versions do not support it, and no older version is pinned here
+because none is tested. When it prints `NOT installed`, say so plainly: the gates and the hooks
+work, the canvas is not checked against its schemas, the hooks say that once per session, and a
+`python3` of 3.10 or newer on the PATH, followed by this step again, is what changes it. Do not
+report the environment as ready for `validate_canvas.py` when the second step failed.
+
+Since 0.337.9 every hook uses this environment, and from the next
 session start the operating contract gives its path for the scripts the skills run. For the rest
 of this session, run Mycelium's scripts with `${CLAUDE_PLUGIN_DATA}/pyenv/bin/python` in place of
-`python3`. It holds PyYAML only: `validate_canvas.py` also needs jsonschema and referencing, and
-says so when they are missing. On a no, say what stays refused, and that `pip3 install pyyaml` for their
-own `python3` works as well. **Never install without asking**: it downloads a package, and the pin is
-exact (6.0.3, the version `requirements-ci.txt` pins) so what is installed is what CI tested. If
+`python3`. Until 0.339.12 this step installed PyYAML only, so `validate_canvas.py` failed from the
+environment setup had just reported as installed. On a no, say what stays refused, and that `pip3 install pyyaml` for their
+own `python3` works as well. **Never install without asking**: it downloads packages, and the pins are
+exact (6.0.3, 4.26.0 and 0.37.0, the versions `requirements-ci.txt` pins; a test holds the two
+lists together) so what is installed is what CI tested. If
 `${CLAUDE_PLUGIN_DATA}` did not expand (a runtime other than Claude Code), use `pip3 install pyyaml`.
 
 ## Step 1: Detect initialization state
@@ -240,7 +275,7 @@ NEVER touch CLAUDE.md, README.md, CONTRIBUTORS.md, or LICENSE. Those are the use
 
 This project uses [Mycelium](https://github.com/haabe/mycelium) for product-thinking discipline.
 
-The Mycelium plugin ships skills, agents, and hooks that auto-load when Claude Code is run in this project. Cross-agent users (Codex, Cursor, Aider, Copilot) read this file for orientation. **Codex and Cursor users: the hooks are not installed until you run `install-runtime-hooks.sh codex` or `install-runtime-hooks.sh cursor` from the plugin's `hooks/` directory.** Without the manifest the operating contract is prose only; with it the same model on the same prompt left every agent-contract file untouched where it had cut two by 81% and 85% (A/B, 2026-08-18). `check_hook_delivery.py` says which of `.codex/` and `.cursor/` carry a manifest.
+The Mycelium plugin ships skills and hooks that auto-load when Claude Code is run in this project. Cross-agent users (Codex, Cursor, Aider, Copilot) read this file for orientation. **Codex and Cursor users: the hooks are not installed until you run `install-runtime-hooks.sh codex` or `install-runtime-hooks.sh cursor` from the plugin's `hooks/` directory.** Without the manifest the operating contract is prose only; in one dogfood A/B run (2026-08-18) the operating contract held with it, and without it the same model on the same prompt cut two agent-contract files by 81% and 85%. `check_hook_delivery.py` says which of `.codex/` and `.cursor/` carry a manifest.
 
 ## Project state
 
@@ -308,7 +343,7 @@ command -v opencode >/dev/null 2>&1                                          # o
 > Honest caveats:
 > - **The vendored skills/reference files are a SNAPSHOT** — they go stale when the framework updates. Re-run `/mycelium:setup` after a framework upgrade to refresh. (This vendors framework reference into your repo — opencode-only; the trade for opencode's lack of a plugin-cache it can read.)
 > - The enforcement plugin is a **starter skeleton** (runtime-verified on opencode 1.17.7 for the two clean hooks; gate/scope/secret-scan + Stop-relocation are TODO).
-> - **One known gap**: reflexion-on-tool-failure has no clean path until opencode ships `tool.execute.error` (issue #27900). Everything else works.
+> - **One known gap on opencode 1.x**: reflexion-on-tool-failure has no clean path until opencode ships `tool.execute.error` (issue #27900); the 2.x plugin has it. Of the enforcement, only the hooks named above work; the gates, the scope check and the secret scan do not run on opencode.
 > - Skills are discovered natively by opencode 1.17.7 — no `opencode-agent-skills` plugin needed.
 > - Full details, model-size guidance, and the gap table: https://github.com/haabe/mycelium/blob/main/docs/integrations/opencode.md
 >
@@ -348,7 +383,7 @@ cp -n "$SRC/command/mycelium/interview.md" "$project_root/.opencode/command/myce
 # Skill provisioning (the load-bearing part): vendor the skills + their referenced
 # framework folders and scripts into .claude/ and rewrite ${CLAUDE_PLUGIN_ROOT}
 # paths to project-relative ones. opencode does NO ${...} interpolation of skill content,
-# so without this the 36 reference-heavy skills load but misfire. Idempotent + re-runnable.
+# so without this the reference-heavy skills load but misfire. Idempotent + re-runnable.
 bash "$SRC/provision-skills.sh" "$project_root"
 ```
 
@@ -452,7 +487,7 @@ The output has two parts: a short welcome (closes the install→setup void for u
 
 ## Theory grounding
 
-- Brownfield-additive principle: framework adds capabilities; never modifies user-owned files (per Bentes 2026-05-08 install-model finding, receipts case forthcoming).
+- Brownfield-additive principle: framework adds capabilities; never modifies user-owned files (per Bentes 2026-05-08 install-model finding, receipts case under Source below).
 - AGENTS.md as cross-agent canonical instructions surface (open Linux Foundation standard).
 - Idempotency: re-running this skill is safe.
 

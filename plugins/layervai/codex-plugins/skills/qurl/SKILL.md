@@ -1177,7 +1177,7 @@ Never use a public share to work around a failed prompt.
 | A person sees "Blocked request. This host … is not allowed", or a Next.js app whose changes never appear for them | The dev server refused the `qurl.site` hostname. Add the entry from "A local app" in §3 (ask the user first), then reload. |
 | The publish output has no `Access:` line, or `--allow-requests` is an unknown flag | The CLI is older than this guide needs. Update it (§2). |
 | The publish output says `Access: public` and you did not pass `--public` | This address was published as public before. Tell the user. See "When publish answers something else" in §3. |
-| A person sees “Open this link in Safari or Chrome to verify it’s you” | They select **Email me a link** if the preview card offers it; otherwise, they open the same address in Safari or Chrome. |
+| A person sees “Open this link in Safari or Chrome to verify it’s you” | They select **Email me a link** if the Airlock offers it; otherwise, they open the same address in Safari or Chrome. |
 | A person says the page answers "That name cannot be used" | They type another name: a name cannot contain "LayerV", "qURL", or "verified". |
 | A person was approved and can't open it | They open the same address, select **Open** or **I already have access**, then follow the prompt with the same sign-in they used to ask for access. Check `qurl grants <CRID>` for their device id, and `qurl status <CRID>` for `serving`. |
 | Share shows `retrying` / `platform_denied` in `inspect` | Check `failure_code` in `qurl inspect <CRID> -o json`. Restart that one share. Other shares aren't affected. |

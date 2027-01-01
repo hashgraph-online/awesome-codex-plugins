@@ -8,7 +8,11 @@ Lookup detail for the transform subcommands. What you must and must not do is in
 Validates the edits and returns them as diffs with a plan id; nothing is applied.
 `--scaffold <table>` (repeatable) generates a staging skeleton (`stg_<table>.sql`
 plus per-model YAML with key tests and PII meta) from the `.dex/` cache, instead
-of or on top of hand-authored edits.
+of or on top of hand-authored edits. A table declared a raw log gets the model its
+delete rule calls for instead, reported under `data.staging_recipes`: see
+[the staging model it calls for](declarations.md#the-staging-model-it-calls-for). One
+that `explore` only recognizes by its column names is
+[declared in the same plan](declarations.md#a-log-nothing-declares-yet).
 
 An edit whose content is identical to the file already on disk is left out
 of the plan, its diffs, `data.paths`, the comparison offer and `transform
@@ -222,7 +226,11 @@ See the cost-controls reference for the shared budget mechanism.
     in one output column, as text: `kept`, `lost`, `gained` and both row counts.
     `identity_changed` holds even when the row counts are equal.
     `identity_reason_code` says why it is absent: `new_model`, `baseline_failed`
-    (the prior model does not run today), `no_shared_key_column`.
+    (the prior model does not run today), `no_shared_key_column`,
+    `unprofiled_input` (the prior model reads a relation missing from the
+    exploration cache, or there is no cache yet; the reason names the
+    `explore profile` or `explore map` to run) and
+    `unrenderable_sql` (the prior model could not be rendered or parsed).
   - `status`: `lossless`; `declared` when an assumption's `column` names the
     column (its evidence tier is under `assumption`); `undeclared`, also a
     warning listing the contract-compatible options (compare as text,
@@ -418,8 +426,10 @@ Where each name is used across model SQL, `schema.yml`, `dbt_project.yml`,
 macros, semantic YAML, seed headers, and installed packages. Repo-only and free.
 
 - `--kind` narrows to `model`, `source`, `seed`, `snapshot`, `macro`, `var`,
-  `column`, `metric`, `entity`, `dimension`, or `measure`. Leave it off when
-  unsure what the project calls the thing; the answer will say.
+  `column`, `semantic_model`, `metric`, `entity`, `dimension`, or `measure`.
+  Leave it off when unsure what the project calls the thing; the answer will
+  say. A semantic model and a metric may share a name (`orders` is often
+  both), and each is reported under its own kind.
 - `data.completeness` is `complete` only when every reason to doubt the answer is
   ruled out; `data.limits` names each remaining one, and `data.indeterminate`
   lists the call sites Dex could not resolve (for example
@@ -503,10 +513,19 @@ no connection and runs no dbt.
   model (often `config(enabled=var(...))`, which the index cannot evaluate).
   `reason: child_unresolved_in_index` pairs with an `indeterminate_ref` entry,
   such as a `ref(var('x'))`.
-- `data.nodes`: models, seeds and snapshots one side builds and the other lacks,
-  and under `kind_differs` an id the two build as different kinds.
+- Against the manifest, the semantic layer is compared too: each semantic model
+  (`semantic_model:<name>`) and metric (`metric:<name>`) is a node, and each edge
+  into one (a semantic model's `model:`, a simple, cumulative or conversion
+  metric's measures through the semantic model that owns them, a ratio or
+  derived metric's input metrics) is an edge. A graph file holds no semantic
+  node, so against one those edges are counted in `out_of_scope`.
+- `data.nodes`: models, seeds, snapshots, semantic models and metrics one side
+  lists and the other lacks, and under `kind_differs` an id the two list as
+  different kinds.
 - `data.unresolved[]`: an endpoint that names no node. `bare_name` is a versioned
   model's base name, which the check never reads as the latest version.
+  `undeclared_input` is a metric input (measure or metric) nothing declares;
+  `unread_metric_type` is a metric whose type Dex does not read inputs for.
 - `data.contracted`: ephemeral models taken out of the index's graph, because the
   graph file (like dagster-dbt's asset graph) does not list them.
 - Capped at 100 entries per list; `--full` lifts the cap.
@@ -525,13 +544,29 @@ a seed header) and stores them as one plan. Kinds: `column`, `var`, `model`,
   consumers; `dim_teams.v2.<column>` renames v2 and its consumers only. A
   top-level column entry other versions still inherit is kept for them: the
   renamed version excludes it and declares its own entry under the new name,
-  and `notes` says so. A model-level test shared with a version the rename does
-  not reach is refused. `transform remove column` takes the same names.
+  and `notes` says so. A version that has its own entry of that name and also
+  includes the top-level one still uses it where it has tests, because dbt runs
+  those tests on that version too. Renaming the column on that version alone is
+  refused while another version uses the top-level entry; the message says what
+  to write instead. A version that excludes the top-level entry does not run its
+  tests, and its own entry is renamed in place. A rename on one version is
+  refused when that version already has its own entry for the new name. A
+  model-level test shared with a version the rename does not reach is refused.
+  `transform remove column` takes the same names.
 - It refuses on a reference it could not resolve statically, a name an installed
   package also defines, a column handed to a macro as a literal string, and a
   SELECT list it cannot read.
 - A bare `select *` is not a refusal: it carries the column through under the new
   name, and `notes` says so.
+- A semantic dimension or entity named after the column keeps its name, which
+  `agg_time_dimension` and metric filters read, and gets an `expr` with the new
+  column.
+- In dbt's latest semantic-layer spec, a bare `expr` in a nested simple metric
+  or a `derived_semantics` dimension or entity is renamed with its column. A
+  computed `expr` naming the column, and a simple metric with no `expr` whose
+  name is the column, are refused with each line named. An `entity` or
+  `dimension` on a column with no `name:` of its own keeps the column's old
+  name explicitly, so `agg_time_dimension` and `primary_entity` still name it.
 - SQL is rewritten by splicing only the identifiers, so comments and formatting
   survive.
 - `data.sites` counts occurrences per reference form, in the same vocabulary as
@@ -540,7 +575,9 @@ a seed header) and stores them as one plan. Kinds: `column`, `var`, `model`,
 ## `transform remove <kind> <name> [--edits-file <f>]`
 
 Removes the definition and refuses while any read survives, naming each with a
-file and a line. Same kinds and refusals as `rename`. Hand-authored read edits
+file and a line. Same kinds and refusals as `rename`, except that its checks on
+the new name do not apply: a column is removed from a version that has its own
+entry even while another version uses the top-level one. Hand-authored read edits
 passed with `--edits-file` are validated and stored in the same plan, so the
 removal stays atomic. A YAML entry is removed with the comment lines written
 directly above it at its own indent; a comment set apart by a blank line stays.
@@ -762,11 +799,11 @@ failed-build envelope carries it too, and Python callers get the same typed
 | `deliverables` | `coverage`: `known`, `unknown` (no plan named, so nothing says what the build was for) or `undetermined` (the plan's edits name no buildable node). Then `required`, and `built`, `failed`, `skipped`, `missing` and `stale` as `{count, names, elided}`. `blocked` names each required deliverable that did not build and the node that `cause`d it, walked back through skipped parents, a failing data test on a parent included. A skipped or failed deliverable is never counted as built: whatever relation it has in dev predates this run, and `note` says so |
 | `blockers` | the failed nodes, with the ones that stopped a deliverable first, and dbt's message cut to 160 characters (the whole message is in `data.evidence.nodes`). `next` is the one command that repairs it: `repair: dex transform repair <node>` for a package model the project can override, `repair: transform plan on <path>` for the project's own |
 | `assurance` | over the required deliverables, or over every built model with no plan: `asserted` (a passing data test reads it, or a verification record judged it `satisfied`), `failed_checks` (a data test on it failed or warned, or a record was `contradicted`; `checks` lists each failure with its `kind`, `data_test` with the test's `name` or the record list such as `join_coverage` with its `finding` and `join`, so a join measured against a default threshold is not read as a failed test) and `build_only` (it built and nothing checked its rows; a unit test reads fixtures, so it does not count). `unchecked_tests`, present only when there is one, lists, at most five with the rest counted under `elided`, each passing test on a model the assurance covers whose pass is not counted, with its `models` and `reason_code`, and its pass makes no model `asserted`: an Elementary test whose compiled SQL is the package's no-results query (`package_disabled` where the package's models are disabled for the target, `compiled_to_no_results` where they are not, as `collect_metrics` always is), or, with the package enabled, an anomaly test, `schema_changes`, `volume_threshold`, `metric_stability` or `execution_sla`, which judge the run against history earlier runs stored and pass where it is missing (`history_unmeasured`, whenever the package is enabled: dex does not count that history, so the code says the pass is not counted, not that the test read no rows). A failing one still counts as a failed check. dbt's own tests are never listed; on a release the fixture runs, the `*_with_context` tests are not either, and `json_schema`, `schema_changes_from_baseline` and `data_freshness_sla` are never `history_unmeasured`, though like any Elementary test they are listed where they compiled to the no-results query. Where the installed Elementary release is outside the releases the fixture runs (from the oldest to the newest, a patch above the newest included), every Elementary test, those included, whose compiled SQL is not the no-results query is `elementary_release_untested`, and `elementary_release_unknown` where Dex cannot read the release; a warning names the release read and the newest tested |
-| `verification` | `ran` (and `reason` when it did not), on a `--for-plan` build `introduced` (the first five findings the plan introduced, ahead of everything else) and `by_attribution` (every finding counted as `introduced`, `unattributed` or `existing`), `finding_count` including the ones past the 50-finding cap (`findings_dropped`), `by_severity`, the `top` five as `{code, identifier, severity}` (with `attribution` on a `--for-plan` build, introduced first), the `suppressed` class names, and `offered` when the sweep's scan was offered rather than run |
+| `verification` | `ran` (and `reason` when it did not), on a `--for-plan` build `introduced` (the first five findings the plan introduced, ahead of everything else) and `by_attribution` (every finding counted as `introduced`, `unattributed` or `existing`), `finding_count` including the ones past the 50-finding cap (`findings_dropped`), `acknowledged` (how many findings the config accepts as intended, in none of the other counts; absent at zero), `by_severity`, the `top` five as `{code, identifier, severity}` (with `attribution` on a `--for-plan` build, introduced first), the `suppressed` class names, and `offered` when the sweep's scan was offered rather than run |
 | `impact` | with `--verify` and a plan named, what the plan did to the models it rewrote and the unedited models below them: `ran` (and `reason_code` when nothing could be measured), `measured`, `changed` and `unchecked` counts, `top`, the changed models largest first (`model`, `role`, `rows` as `before -> after`, `keys_removed`, `keys_added`, `columns_changed` on a mart, `upstream`, `finding`, `settled`), and `unchecked_reasons` counted by code. The records are under `data.verification.impact` |
 | `obligations` | the declared contracts the sweep held the build to (`join_coverage`, `parent_population`, `temporal_contracts`, `population_delta`, and the column contract's unchecked models), counted `by_status`, with the `contradicted` ones named with their `finding`, the `unchecked` ones with their `reason_code`, and a drafted population that asks which rows belong under `needs_decision`, and the models that declare no columns under `no_declared_columns`. `checked: false` when the sweep did not run. An empty `by_status` from a sweep that ran means nothing declared a contract it could hold the build to, which is not the same as every contract holding |
 | `obligations.identifier_conversions`, `obligations.change_scope` | the plan's identifier conversions and change-scope entries that are not settled, on the required models. A population change `transform apply --accept-population-change` accepted is listed as `accepted` |
-| `obligations.incremental_replay` | each required incremental model the plan edited: `satisfied` when a unit test overriding `is_incremental` to true passed in this build, `contradicted` (`incremental_test_failed`) when one failed, otherwise `unchecked` with `full_refresh_only` (the build only full-refreshed it, which never runs the next incremental run) or `no_incremental_test`. A model declaring `partitions` is `satisfied` only where a window test (both `min_date` and `max_date` in its `overrides.vars`) and a watermark test (neither) both passed, otherwise `unchecked` with `no_window_test` or `no_watermark_test`. Absent when the plan edits no incremental model |
+| `obligations.incremental_replay` | each required incremental model the plan edited, or whose declared `partitions` it added, changed or removed in YAML alone: `satisfied` when a unit test overriding `is_incremental` to true passed in this build, `contradicted` (`incremental_test_failed`) when one failed, otherwise `unchecked` with `full_refresh_only` (the build only full-refreshed it, which never runs the next incremental run) or `no_incremental_test`. A model declaring `partitions` is `satisfied` only where a window test (both `min_date` and `max_date` in its `overrides.vars`) and a watermark test (neither) both passed, otherwise `unchecked` with `no_window_test` or `no_watermark_test`. A model whose `partitions` the plan removed reads as an unpartitioned one. Absent when the plan edits no incremental model and changes no `partitions` |
 | `obligations.comparison` | with `--for-plan`, each required model the plan rewrote, held to its recorded `transform compare` verdict: `equivalent` or `as_expected` is `satisfied`, `different` or `unexpected` is `contradicted`, and no verdict is `unchecked` with `not_compared` (or `compared_elsewhere` where another rewrite in the plan was compared), as is a `not_checked` verdict with its own code. A `--for-plan-file` build carries none, since verdicts are recorded on the stored plan |
 | `obligations.repair` | with `--for-plan` on a plan `transform repair` drafted, per override: one `repair: satisfied` entry when every check holds, otherwise each open one of `repair_built`, `repair_tests`, `repair_cold_deps`, `repair_row_count` and `repair_conversion`, `contradicted` (with its `finding`) or `unchecked` (with its `reason_code`) |
 | `refactor_comparison` | with `--for-plan`, each model the plan rewrote and any model compared on it (a downstream mart included), with its recorded `transform compare` verdict, or `not_compared` |
@@ -857,6 +894,14 @@ writes, and build again without the flag. Recipe:
 - The DuckDB stale-seed rebuild above is skipped, because the build already
   rebuilds every seed it selects.
 
+### Carrying document evidence into lineage
+
+Build with `--for-plan-file plan.json` after applying the exported edits.
+Keep `dex_node_runs.json` beside the dbt artifacts for
+`explore lineage --for-plan-file plan.json`. The record links each attempted
+node to the verified digest and invocation. A matching verification sweep
+also lets lineage report `verified_for_plan` for models in its scope.
+
 ### Where the build writes dbt's artifacts
 
 Every dbt invocation Dex runs on the project writes to one artifact directory,
@@ -880,7 +925,19 @@ covers the build, the compile that prices it, and the seed check.
   with Jinja and falls back to `target` for it; set `DBT_TARGET_PATH` to the
   rendered path so readers, and the `shared` policy, use the directory dbt
   does.
-- `data.artifact_directory` names the directory the build wrote. Readers such
+- `data.artifact_directory` names the directory the build wrote, as a
+  path relative to the dbt project directory (the directory that holds
+  `dbt_project.yml`), not to the repository root or the process working
+  directory. `data.artifact_directory_relative_to` is `dbt_project` and
+  names that base. When the artifacts sit outside the dbt project
+  (for example a `DBT_TARGET_PATH` that is not under it), only the
+  final directory name is published and
+  `data.artifact_directory_relative_to` is `directory_name`, because
+  the full path is withheld, so that label is a display name and cannot be
+  joined to anything. When the base is `dbt_project`, join the label with the
+  dbt project directory, not with the repository root: a project at
+  `analytics/` writes `target/dex/dbt-1.12.5`, which is
+  `analytics/target/dex/dbt-1.12.5` from the repository root. Readers such
   as `maintain verify`, local `explore semantic`, `transform ground` and
   `--use-project` take the newer of Dex's directory and the project's own, so
   they read a Dex build right after it, and your own `dbt parse` after that.
@@ -969,7 +1026,9 @@ test over the smaller result.
   `additivity_contradicted`, `population_contradicted`, the declared parent
   (`parent_population_missing`, `parent_population_unexpected`), a declared
   `history` temporal contract (`temporal_*`, with one record per contract under
-  `data.verification.temporal_contracts`), and a declared grain no `unique` test
+  `data.verification.temporal_contracts`), a time column's `not_future`
+  (`future_values`, with one record per column under
+  `data.verification.not_future`), and a declared grain no `unique` test
   in the build covers (`grain_broken`, `source: declaration`). See
   declarations.md, "Checked against the built relation".
 - A built model that declares no parent is measured against the one dex drafts

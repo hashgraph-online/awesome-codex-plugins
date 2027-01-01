@@ -1,7 +1,7 @@
 {
   "name": "dsh-sw-cad",
-  "version": "3.3.4",
-  "description": "Drives the installed AutoCAD and SolidWorks desktop apps from dsh or Codex: two on-demand skills plus two MCP servers, both using their upstream's own tool discovery (2 and 3 entry tools instead of 242 and 66).",
+  "version": "3.6.1",
+  "description": "Drives the installed AutoCAD and SolidWorks desktop apps from dsh or Codex: two on-demand skills plus two MCP servers, both using their upstream's own tool discovery (6 and 3 entry tools instead of 260 and 72).",
   "type": "module",
   "license": "MIT",
   "author": "27painter",
@@ -35,7 +35,7 @@
     "./package.json": "./package.json"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-mcp-client": ">=0.2.0-rc.1 <0.4.0-0"
+    "@deepseek-ai/dsh-mcp-client": ">=0.2.0-rc.1 <0.5.0-0"
   },
   "files": [
     ".agents/",
@@ -73,13 +73,13 @@
   },
   "engines": {
     "node": ">=20",
-    "dsh": ">=0.2.0-rc.1 <0.4.0-0"
+    "dsh": ">=0.2.0-rc.1 <0.5.0-0"
   },
   "os": [
     "win32"
   ],
   "devDependencies": {
-    "@deepseek-ai/dsh-mcp-client": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-mcp-client": "^0.4.0-rc.1",
     "@modelcontextprotocol/client": "2.0.0"
   },
   "scripts": {

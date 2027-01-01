@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="eclipse" cx="50%" cy="46%" r="48%">
+      <stop offset="0%" stop-color="#ff5e3a" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#ff2d6b" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#0a0d1a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#090c18"/>
+      <stop offset="100%" stop-color="#1b1429"/>
+    </linearGradient>
+  </defs>
+  <rect x="12" y="12" width="232" height="232" rx="48" fill="url(#bg)"/>
+  <circle cx="128" cy="118" r="78" fill="url(#eclipse)"/>
+  <circle cx="128" cy="118" r="46" fill="#0d0f1d" stroke="#ff9f43" stroke-width="3.5"/>
+  <!-- Dynamic mid-leap flowing scarf -->
+  <path d="M126 104 C98 100, 74 114, 48 102 C68 122, 92 124, 126 112 Z" fill="#ff2d6b"/>
+  <!-- Rim-lit stick hero silhouette -->
+  <g stroke="#38f2ff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M128 104 L118 148"/>
+    <path d="M118 148 L92 184"/>
+    <path d="M118 148 L156 172 L176 196"/>
+    <path d="M125 114 L94 128"/>
+    <path d="M125 114 L164 96 L186 78"/>
+  </g>
+  <circle cx="132" cy="84" r="19" fill="#38f2ff"/>
+  <g stroke="#080b12" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M128 104 L118 148"/>
+    <path d="M118 148 L92 184"/>
+    <path d="M118 148 L156 172 L176 196"/>
+    <path d="M125 114 L94 128"/>
+    <path d="M125 114 L164 96 L186 78"/>
+  </g>
+  <circle cx="132" cy="84" r="15" fill="#080b12"/>
+  <ellipse cx="139" cy="83" rx="4" ry="2.2" fill="#ff2d6b"/>
+  <!-- Glowing diagonal blade -->
+  <line x1="184" y1="80" x2="220" y2="44" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round"/>
+  <rect x="12" y="12" width="232" height="232" rx="48" fill="none" stroke="#38f2ff" stroke-opacity="0.35" stroke-width="3"/>
+</svg>

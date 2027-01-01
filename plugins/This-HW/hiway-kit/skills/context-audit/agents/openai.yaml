@@ -1,0 +1,7 @@
+# 자동 생성 — scripts/build-targets.py (packaging/targets.json skillInterface).
+# 손으로 고치지 말 것: SKILL.md frontmatter 를 고치고 --write 로 재생성한다.
+interface:
+  display_name: "context-audit"
+  short_description: "Audit what agent context (instruction files, memory, skills, rules, settings) actually loads in this project across harnesses, then propose trims and condition-based rewrites - proposal-only until the user approves."
+policy:
+  allow_implicit_invocation: false

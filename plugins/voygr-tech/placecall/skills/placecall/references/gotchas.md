@@ -12,15 +12,15 @@ Part of the PlaceCall skill ([`SKILL.md`](../SKILL.md)). Read it for mistakes ag
    final for this call. A call that ended before 2026-08-25 keeps a `null`
    `result` for good: do not poll it.
 4. Follow events with `?after_event_id=N`, not the `Last-Event-ID` header.
-5. Language codes are validated: 13 accepted + `auto` (the default);
+5. Language codes are validated: 25 accepted + `auto` (the default);
    anything else is a fast `422`, nothing is dialed or charged. `en` is the
    most reliable; non-English is best-effort.
 6. Each call holds 10 credits. Concurrent calls need 10 available credits
    per call, even if some calls ultimately cost nothing.
 7. Windows / MSYS curl + non-ASCII JSON: inline `-d '{…}'` with Cyrillic can
    corrupt the body. Write the JSON to a file and use `--data-binary @payload.json`.
-8. Only call numbers you're authorized to. Real calls cost credits. US
-   destinations only.
+8. Only call numbers you're authorized to. Real calls cost credits. A
+   number in a country PlaceCall does not call is refused at no charge.
 9. Mid-call questions always reach your events poll loop: `ask_user_mode`
    `"stream"` and the default `"any"` behave the same. A key with a webhook
    gets the same question there too, with the same `request_id`.

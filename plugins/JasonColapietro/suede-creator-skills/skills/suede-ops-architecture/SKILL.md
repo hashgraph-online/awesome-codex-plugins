@@ -227,7 +227,7 @@ OPEN
 - Need to build the change across many files under one evidence-gated plan -> use
   `suede-graph-flo-xr`.
 - Need parallel builders with explicit file ownership and rollback -> use
-  `suede-agent-teams`.
+  multi-agent coordination.
 - Need lead lifecycle, scoring, stage, and CRM routing rules -> use
   `suede-revops`.
 - Need an eval set proving the agent tier of Step 6 -> use `suede-ai-eval`.
@@ -235,5 +235,5 @@ OPEN
 - Need findings-only review of the built diff -> use `suede-code --findings-only`.
 - Need CI, required checks, or merge gates around the build -> use
   `suede-ci-gate`.
-- From `suede-agent-teams`: route schema, write-path, and work-triage decisions
+- From multi-agent coordination: route schema, write-path, and work-triage decisions
   back here before lanes open.

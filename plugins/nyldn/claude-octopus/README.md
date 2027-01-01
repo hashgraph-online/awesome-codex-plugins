@@ -7,7 +7,7 @@
 
 <p align="center">
   <a href="https://github.com/nyldn/claude-octopus/actions/workflows/test.yml"><img src="https://github.com/nyldn/claude-octopus/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
-  <img src="https://img.shields.io/badge/Version-12.0.0-blue" alt="Version 12.0.0">
+  <img src="https://img.shields.io/badge/Version-12.3.18-blue" alt="Version 12.3.18">
   <img src="https://img.shields.io/badge/Claude_Code-v2.1.346+_required-blueviolet" alt="Requires Claude Code v2.1.346+">
   <img src="https://img.shields.io/badge/License-MIT-green" alt="MIT License">
 </p>
@@ -27,15 +27,15 @@ Every AI model has blind spots. Claude Octopus supports twelve external provider
 
 ## Quickstart
 
-Install persistently via npm (`@nyldn/octopus`, or preview with `npx @nyldn/octopus install --dry-run`) or directly as a Claude Code plugin:
+Install the Claude Code plugin, or install the `octopus` command from GitHub to set up several hosts. Option 2 prints the commands that turn Octopus on in each host; run those too. Run Option 2 again to update.
 
 ```bash
-# Option 1 — Persistent cross-host CLI & installer (Node 20+)
-npm install -g @nyldn/octopus && octopus install --host auto --apply && octopus setup
-# Preview first without installing: npx @nyldn/octopus install --dry-run
-
-# Option 2 — Claude Code plugin marketplace (inside Claude Code: /plugin install octo@nyldn-plugins)
+# Option 1 — Claude Code plugin marketplace (inside Claude Code: /plugin install octo@nyldn-plugins)
 claude plugin marketplace add https://github.com/nyldn/plugins.git && claude plugin install octo@nyldn-plugins
+
+# Option 2 — Cross-host CLI and installer, newest stable version from GitHub (Node 20+ and Git)
+npm install -g "github:nyldn/claude-octopus#semver:*" && octopus install --host auto --apply && octopus setup
+# Preview first without installing: npx "github:nyldn/claude-octopus#semver:*" install --dry-run
 ```
 
 You need **zero** external providers to start — Claude is built in, and each additional CLI or API key activates automatically once detected.
@@ -43,8 +43,8 @@ You need **zero** external providers to start — Claude is built in, and each a
 - **Dormant by default:** Every command and skill uses explicit manual invocation (`/octo:*`). Ordinary prompts never auto-dispatch paid providers unless you opt in to natural language routing (`OCTOPUS_AUTO_ROUTER_MODE=suggest|invoke`) or call `/octo:auto`.
 - **Visual Indicators & transparency:** Launches show a 🐙 banner and provider markers (🔴 🧭 🟣 🔵) so you always know which models ran. Flags like `--dry-run`, `--verbose`, and `--quality` keep runs auditable.
 - **Native Windows (Node 20+) & POSIX:** Linux, macOS, and native Windows (`bin/octopus.cmd`, Node 20+ `runtime/hooks/guard.mjs`) run natively — see [Using Claude Code from Windows](#using-claude-code-from-windows) for WSL setup and generated wrappers for Octopus script entry points. Verify installation health anytime with `octopus doctor`, `octopus cache-check --json`, or `octopus repair --dry-run`.
-- **Lean hook-free starter:** Need zero shell hooks for security-conscious teams or hook-free hosts? Use [`config/starter-hook-free-manifest.json`](config/starter-hook-free-manifest.json) (10 core commands, `"hooks": {}`) or run `octopus install --hook-free --apply` (preview: `npx @nyldn/octopus install --hook-free --dry-run`).
-- **Runtime compatibility:** Claude Code **v2.1.346+** is the minimum supported runtime; the current plugin tracks 185 Claude Code capability flags through **Claude Code v2.1.284**.
+- **Lean hook-free starter:** Need zero shell hooks for security-conscious teams or hook-free hosts? Use [`config/starter-hook-free-manifest.json`](config/starter-hook-free-manifest.json) (10 core commands, `"hooks": {}`) or run `octopus install --hook-free --apply` (preview: `npx "github:nyldn/claude-octopus#semver:*" install --hook-free --dry-run`).
+- **Runtime compatibility:** Claude Code **v2.1.346+** is the minimum supported runtime; the current plugin tracks 186 Claude Code capability flags through **Claude Code v2.1.354**.
 
 <details>
 <summary>Other hosts: Codex CLI, Cursor, Factory AI Droid, OpenCode, and MCP Server</summary>
@@ -88,7 +88,7 @@ Convene a structured 3/5/7-seat panel across independent model families with goa
 ```
 
 ### 3. `/octo:embrace` & `octopus map` — Consensus-Gated Delivery
-Run the full Double Diamond lifecycle (Discover → Define → Develop → Deliver) with 75% consensus gates between phases, grounded by **`octopus map`** structural codebase mapping so every participating model shares an accurate repository map.
+Run the full Double Diamond lifecycle (Discover → Define → Develop → Deliver) with 75% consensus gates between phases. Set `OCTOPUS_EMBRACE_REPO_MAP=1` to include `octopus map` structural metadata from Git-tracked files in the selected project's debate review prompts. After an isolated develop run, the delivery map covers that run's worktree, including new files that Git does not ignore. `OCTOPUS_REPO_MAP=0` also disables maps for Embrace.
 
 ```bash
 octopus map --budget 4000                   # Compact structural codebase map for multi-model context
@@ -120,7 +120,7 @@ Octopus ships **31 specialized personas**, **49 commands**, and **64 skills** ([
 
 | CLI Command | Purpose |
 |-------------|---------|
-| `octopus install --host auto [--hook-free] [--apply]` | Cross-host setup planner and stable plugin-root installer (preview: `npx @nyldn/octopus install --dry-run`) |
+| `octopus install --host auto [--hook-free] [--apply]` | Cross-host setup planner and stable plugin-root installer (preview: `npx "github:nyldn/claude-octopus#semver:*" install --dry-run`) |
 | `octopus map [--budget 4000]` | Generate a compact structural codebase map for multi-model context |
 | `octopus doctor [--json]` | Offline diagnostics for plugin root, providers, and host state |
 | `octopus repair --dry-run \| --apply` | Inspect or repair the stable `~/.claude-octopus/plugin` link |
@@ -154,7 +154,7 @@ Claude Octopus coordinates twelve external provider integrations alongside the b
 
 | Provider | Primary Role | Auth / Cost Notes |
 |----------|-------------|-------------------|
-| 🔵 Claude (Opus 5.5 / Sonnet 5.5) | Architecture, security reasoning, orchestration, final synthesis | Built into Claude Code (optional `claude-sdk` 1M-context seat) |
+| 🔵 Claude (Opus 5.6 / Sonnet 5.6) | Architecture, security reasoning, orchestration, final synthesis | Built into Claude Code (optional `claude-sdk` 1M-context seat) |
 | 🔴 Codex (GPT-6.2 Sol / 6.1 Terra) | Independent implementation, edge-case hunting, adversarial review | `codex login` (ChatGPT sub) or `OPENAI_API_KEY` |
 | 🧭 Antigravity CLI (`agy`) | Google Antigravity cross-family review and research seat | Local `agy` auth (included with existing subscriptions) |
 | 🟢 Copilot · 🟪 Cursor CLI (`agent`) | Zero-extra-cost subscription review, debate, and council seats | Existing Copilot / Cursor subscriptions |
@@ -175,18 +175,27 @@ Octopus aligns with the **Agent Plugins v1.0.0** open `plugin.json` specificatio
 <summary>Release roster, model defaults, pricing assumptions, and comparison</summary>
 
 <!-- BEGIN CURRENT RELEASE -->
-> 🆕 **v12.0.0 — Structural codebase mapping (octopus map), OctoBench 24-task consensus harness, turnkey GitHub PR consensus gate, @nyldn/octopus installer with hook-free starter, and 10-command core surface trim.**
+> 🆕 **v12.3.18 — Debate uses accepted replies, Resume handoffs use saved task sections, and Freeze accepts blank patch context.**
 >
-> **Default roster:** Claude Opus 5.5 leads architecture, planning, security reasoning, and final judgment; GPT-6.2 Sol is the independent implementation/review peer; Claude Sonnet 5.5 is the standard Claude seat; Fable 5.1 remains an opt-in judgment escalation. Existing model pins and provider configuration still win, except for the saved Codex model migration that `/octo:model-config` describes; it also lists the settings and files you must update yourself. See [the routing strategy](docs/MODEL-ROUTING-STRATEGY.md).
+> **Default roster:** Claude Opus 5.6 leads architecture, planning, security reasoning, and final judgment; GPT-6.2 Sol is the independent implementation/review peer; Claude Sonnet 5.6 is the standard Claude seat; Claude Code before v2.1.354, detected Amazon Bedrock setups and Codex hosts use earlier Claude defaults; Fable 5.1 remains an opt-in judgment escalation. Existing model pins and provider configuration still win, except for `providers.claude.opus` saved as `claude-opus-5`, which setup wrote (pin it with `OCTOPUS_OPUS_MODEL`) and the saved Codex model migration that `/octo:model-config` describes; it also lists the settings and files you must update yourself. See [the routing strategy](docs/MODEL-ROUTING-STRATEGY.md).
 <!-- END CURRENT RELEASE -->
 
+[Finish Branch](skills/skill-finish-branch/SKILL.md) runs tests from the checkout root before review, including when started from a subdirectory. [Spec](docs/COMMAND-REFERENCE.md#octospec) shows provider readiness and stops before creating feature files or updating workflow state if neither Codex nor Antigravity is ready.
+
+[Staged Review](docs/COMMAND-REFERENCE.md#octostaged-review) checks the saved diff before reusing it for code quality review. Spec compliance requires text beyond list markers under both Success Criteria and Boundaries in the saved intent contract. Review uncommitted submodule changes inside the submodule.
+[Ship](docs/COMMAND-REFERENCE.md#ship) audits the delivery branch from its common ancestor with the target. It checks the saved report before displaying its findings and stops if Git settings can hide local edits.
+[Doc Sync](skills/skill-doc-sync/SKILL.md) checks the checkout, branch, and commit before staging or committing documentation edits. It leaves unrelated staged work in the index.
+The [`flow-develop` skill](skills/flow-develop/SKILL.md) checks the timestamp before creating its completion checkpoint. It reads saved decisions and context before advancing the phase and requires a readable synthesis before saving implementation state.
+[Task Management](skills/skill-task-management/SKILL.md) checkpoints the files you confirm and preserves unrelated staged work.
+Octopus stops provider dispatch when it cannot read your active provider allowlist.
+
 <!-- BEGIN CURRENT MODEL DEFAULTS -->
-- Current fresh configurations use **GPT-6.2 Sol** for Codex implementation/review, **Claude Opus 5.5** for premium Claude work, and **Claude Sonnet 5.5** for the standard Claude seat. Some saved Codex model settings, including GPT-5.6 Sol and Terra pins (retiring 2026-12-23), move to current models; `/octo:model-config` lists which fields migrate and which settings, files and models you must update yourself. `OCTOPUS_LEGACY_ROLES=1` restores the pre-frontier role mapping.
+- Current fresh configurations use **GPT-6.2 Sol** for Codex implementation/review, **Claude Opus 5.6** for premium Claude work, and **Claude Sonnet 5.6** for the standard Claude seat. Claude Code before v2.1.354, detected Amazon Bedrock setups and Codex hosts use earlier Claude defaults. Some saved Codex model settings, including GPT-5.6 Sol and Terra pins (retiring 2026-12-23), move to current models; `/octo:model-config` lists which fields migrate and which settings, files and models you must update yourself. `OCTOPUS_LEGACY_ROLES=1` restores the pre-frontier role mapping.
 <!-- END CURRENT MODEL DEFAULTS -->
 
 | Version | Best Features |
 |---------|--------------|
-| **v12.0.0** (new) | Structural codebase mapping (octopus map), OctoBench 24-task consensus harness, turnkey GitHub PR consensus gate, @nyldn/octopus installer with hook-free starter, and 10-command core surface trim. |
+| **v12.3.18** (new) | Debate uses accepted replies, Resume handoffs use saved task sections, and Freeze accepts blank patch context. |
 | **v9** | Up to 10 external provider integrations (Codex, Antigravity CLI, Copilot, Qwen, Ollama, Perplexity, OpenRouter, OrcaRouter, OpenCode, and Grok) — expanded to 12 in v11. See [What's New](docs/WHATS-NEW.md). |
 
 | | Claude Code alone | [Superpowers](https://github.com/obra/superpowers) | Claude Octopus |
@@ -195,7 +204,7 @@ Octopus aligns with the **Agent Plugins v1.0.0** open `plugin.json` specificatio
 | **Providers** | Claude only | Claude only | Claude host; Codex, Antigravity CLI, Copilot, Qwen, Ollama, Perplexity, OpenRouter, OrcaRouter, OpenCode, Cursor CLI, Grok, and Kimi Code |
 | **Consensus gates** | No | No | Yes — 75% agreement threshold across model families |
 
-**Pricing & explicit-only escalations:** API rate cards checked 2026-11-26 ([GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol) $2/$10, [Sonar Pro](https://docs.perplexity.ai/docs/getting-started/pricing) $3/$15 plus $6–$14/1K request fee, Opus 5.5 $4/$20 per MTok). OAuth/subscription seats (Codex via ChatGPT, Antigravity, and Copilot) bill nothing extra; Ollama is free. Long-context and provider-specific rate rules can increase costs on large runs — check `/octo:usage`. Explicit-only Fable 5.1 host pins require Claude Code v2.1.255 or newer (`CLAUDE_SDK_API_KEY` + `claude-agent` for the independent SDK seat); Exact model-qualified Fable security seats fail closed.
+**Pricing & explicit-only escalations:** API rate cards checked 2026-11-26 ([GPT-6.2 Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol) $2/$10, [Sonar Pro](https://docs.perplexity.ai/docs/getting-started/pricing) $3/$15 plus $6–$14/1K request fee, Opus 5.6 $4/$20 per MTok, checked 2026-12-22). OAuth/subscription seats (Codex via ChatGPT, Antigravity, and Copilot) bill nothing extra; Ollama is free. Long-context and provider-specific rate rules can increase costs on large runs — check `/octo:usage`. Explicit-only Fable 5.1 host pins require Claude Code v2.1.255 or newer (`CLAUDE_SDK_API_KEY` + `claude-agent` for the independent SDK seat); Exact model-qualified Fable security seats fail closed.
 
 </details>
 
@@ -217,6 +226,7 @@ Node 20+ runtime commands (`octopus doctor`, `octopus map`, `octopus install`, `
 
 - **[OctoBench Benchmarks](docs/BENCHMARKS.md)** — Multi-model consensus benchmark scores & methodology
 - **[GitHub PR Consensus Gate](docs/PR-GATE.md)** — Turnkey multi-model CI review workflow
+- **[Cloud Environment Setup](docs/CLOUD-SETUP.md)** — Multi-LLM setup script (`scripts/cloud-setup.sh`) for Claude Code cloud sessions
 - **[Documentation Guide](docs/README.md)** · **[Command Reference](docs/COMMAND-REFERENCE.md)** · **[What's New](docs/WHATS-NEW.md)**
 - **[Architecture](docs/ARCHITECTURE.md)** · **[Agents & Personas](docs/AGENTS.md)** (All 31 personas) · **[Providers](docs/PROVIDERS.md)**
 - **[Marketplace Submissions](docs/MARKETPLACE-SUBMISSIONS.md)** — Agent Plugins v1.0.0, Cursor, `claude-plugins-official`, `openai/plugins`, `skills.sh`

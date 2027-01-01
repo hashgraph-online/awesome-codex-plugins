@@ -1,110 +1,70 @@
 # Architecture Audit Guide — Mode 2
 
-**Purpose:** Diagnose module-level decay. Every finding follows the Iron Law:
-Symptom → Source → Consequence → Remedy. Use `common.md` for severity, scoring and
-report format and the shared risk definitions for source attribution.
-
-For a monorepo, start with deployable services/libraries and their ownership;
-inspect internal packages only within the requested boundary.
-
 ## Analysis Process
 
 ### Step 0: Gather Codebase Context
 
-Establish the supplied boundary, module responsibilities and available inventory.
-Read manifests, entry/composition points, relevant imports and exported interfaces
-until the important dependency paths are supported. A directory tree alone does
-not establish dependency edges. If sampling is needed, state what was inspected;
-do not infer unseen wiring, production reach or team ownership.
-
-Use the declared boundary for a local audit. Missing deployment context limits
-exposure claims, not a demonstrated source-level violation. Separate unknown facts
-that would reverse the diagnosis from unrelated missing project information.
+Start with scoped services or libraries, manifests, owners, entries, imports
+and public interfaces. State samples. A tree cannot establish wiring.
+Limit exposure claims to known deployments. Retain proven source violations.
 
 ### Step 1: Draw the Module Dependency Graph (Mermaid)
 
-Draw only evidenced nodes/edges before assigning findings. Nodes are modules or
-services; use files as nodes only when they are the supplied module boundary.
-Solid arrows point from the depending module to its dependency. Distinguish import
-edges from runtime calls/injection, and label unresolved bindings rather than
-silently choosing one. Keep import, runtime-call and ownership relations distinct:
-a return callback can close a call path without creating an import cycle, and a
-composition root can supply an adapter without reversing source ownership. A cycle
-claim needs a closed path of the claimed edge kind, with references for each edge.
-Group layers where supported; collapse large graphs to
-about 50 nodes and identify sampling. Annotate high fan-out as a cue, not a verdict.
-
-Use `graph TD` (or `LR` for pipelines). Mark a confirmed cycle with a labeled dotted
-edge. Add colors only after **all** checks: Critical red `#ff6b6b`, Warning yellow
-`#ffd43b`, and assessed nodes with no findings or only Suggestions green `#51cf66`.
-Leave unassessed nodes explicitly labeled; green is not proof of unseen safety.
+Use graph TD (LR for pipelines). Solid arrows point to dependencies. Group
+uncontested nodes (aim for 50). Expand disputed edges and cite each one.
+Separate imports, types, runtime calls and ownership. Require one build and phase
+and one relation per cycle. Mark closure with a labeled dotted edge. After
+all checks color by highest active severity. Use Critical red #ff6b6b, Warning yellow #ffd43b, other assessed
+nodes green #51cf66. Label unassessed nodes separately.
 
 ### Step 2: Scan for Dependency Disorder
 
-Inspect cycles, unstable dependencies, high fan-out and violated layer boundaries.
-For each retained finding, provide a small **edge-and-change witness**:
+For R5 follow the active configuration from composition root through DI
+registration, plugin selection, factory or event subscription to the actual
+consumer. Check flags, overrides and lazy loading. Never splice mutually
+exclusive bindings. A callback closing a call path proves no import cycle.
+Keep decisive unknown bindings conditional and unscored.
 
-- cite the depending module's responsibility, the depended-on module and the rule
-  governing their relationship;
-- trace the active composition/binding, or explicitly limit the claim to source;
-- name a concrete policy/adapter change or substitution that crosses this boundary
-  and the observable or maintenance consequence;
-- specify where an interface/value should be owned, who supplies its implementation,
-  and which edges change under the smallest remedy. Preserve required calls/effects.
+Trace creation, retention, reset, release and unsubscribe across success,
+failure and reuse. Check framework teardown and ownership transfer before
+claiming leaks. Show a reachable stale callback or retained resource and
+the boundary responsible. Keep isolated runtime bugs separate from R5.
 
-This is the audit's value beyond listing suspicious imports. A domain module
-importing transport differs from a composition root importing both and injecting a
-function. A database-like name alone proves neither. If responsibility or binding
-would change the verdict, give both interpretations as unscored investigation
-items. When a source rule is explicit, score the local violation without inventing
-production exposure. High fan-out and lack of a formal layering document alone
-are not findings.
+For a blocked change name roles and rule, vary one provider and trace forced
+consumer edits. Try a compatible adapter or staged rollout. Identify the
+first remaining blocker. Exclude stable hubs, authorized composition and optional edits.
+Compare forced edits before and after, naming interface owner, supplier,
+upkeep and preserved effects.
 
 ### Step 3: Scan for Domain Model Distortion
 
-Compare names and invariant ownership with the domain vocabulary. Inspect logic
-crossing bounded contexts, external models leaking into local decisions and data
-records whose required invariants have no owner. Show the affected decision;
-a services folder, data-only type or absent anti-corruption layer is not sufficient.
+Trace an invariant across contexts. Show where names, leaked external types
+or misplaced ownership break a decision. Allow data records.
 
 ### Step 4: Scan for Remaining Four Risks
 
-Use the same evidenced consequence and scoped-remedy discipline:
-
-- **Knowledge Duplication:** show one shared decision and a coordinated change
-  that can diverge. Independent policies with similar code are not shared knowledge.
-- **Accidental Complexity:** identify a layer's cost and a simpler design that
-  preserves its actual obligations; do not assume every small adapter is useless.
-- **Change Propagation:** trace the modules that must change for one concrete
-  requirement; distinguish necessary feature breadth from misplaced ownership.
-- **Cognitive Overload:** identify ambiguous responsibilities or navigation burden
-  that obstruct a specific change, rather than inferring difficulty from names alone.
+Trace R3 policy drift, R4 removable layers, R2 needless coordination and
+R1 navigation costs to specific changes. Exclude independent policies,
+necessary adapters, required breadth and names alone.
 
 ### Step 5: Testability Seam Assessment
 
-A seam permits substituting behavior without editing the subject (Feathers,
-*Working Effectively with Legacy Code*, Ch. 4: The Seam Model). Trace the actual
-replacement path at database, filesystem and network boundaries.
-
-If a required isolated check cannot substitute the collaborator, identify the
-blocked check and the smallest injection/configuration point that enables it.
-Distinguish a collapsed seam from a valid composition root or an intentionally
-integrated test. Missing interfaces alone do not prove harm. Calibrate severity
-from the evidenced testing/change burden; no finding when existing seams suffice.
+Vary a supplied DB, filesystem or network collaborator. Trace the next call
+through captures and lookups. Show blocked observation and smallest viable
+seam (Feathers). Preserve required integration checks.
 
 ### Step 6: Conway's Law Check
 
-Check team/module alignment only when ownership is known. Retain a mismatch only
-with recurring coordination burden or another demonstrated consequence. Similar
-team directories or multiple modules owned by one team are not evidence of such a
-problem. A bounded recurring burden normally warrants Warning; Critical requires
-serious impact and relevant exposure under `common.md`. Otherwise state the missing
-context without inventing a team structure.
+Require known ownership and demonstrated coordination cost. State decisive
+gaps. Never infer teams from folders.
 
 ### Step 7: Verify a Proposed First Refactoring Step
 
-Use this step when the user asks for a concrete refactoring step or the audit
-proposes one. Apply it only to the boundary the step would move.
+Name the smallest reversible change moving a real edge. Trace normal public
+entry through selected implementation, condition and distinguishing effect.
+Cite caller obligations and runnable checks before and after. Include alternate
+routes unless they converge under identical contracts. Label predictions.
+Read the applicable details below before claiming preservation.
 
 **Test the next use after a lifecycle transition.** When the affected
 code or contract preserves a setting or hook, include a regression that
@@ -230,9 +190,5 @@ transition silently discarded the binding.
 
 ## Output
 
-Use the Report Template from `../_shared/common.md`, Mode: Architecture Audit.
-Place the Mermaid graph first under "Module Dependency Graph", then findings.
-Reference graph nodes and concrete edges in each finding; apply colors after
-Steps 2–6. When Step 7 applies, include the first step, its caller impact, and its
-regression checks with their status. Include only supported local conclusions and
-decisive unknowns, not a mandatory recommendation for every scanned risk.
+Use the standard template. Mermaid first, then Iron Law findings citing nodes
+and edges. Include Step 7 caller impact and regression status when applicable.

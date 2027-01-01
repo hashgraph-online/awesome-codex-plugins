@@ -11,9 +11,8 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from pathlib import Path
-from typing import Any, Iterator, Optional
+from typing import TYPE_CHECKING, Any, Iterator, Optional
 
-import pysam
 from _common import (
     nonnegative_int,
     optional_local_file,
@@ -21,8 +20,12 @@ from _common import (
     region_coordinate_system,
     reject_output_overwriting_input,
     require_local_file,
+    require_pysam,
     run_report_cli,
 )
+
+if TYPE_CHECKING:
+    import pysam
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -179,6 +182,8 @@ def update_genotype_counts(
 
 def summarize_variants(args: argparse.Namespace) -> dict[str, Any]:
     """Summarize variants."""
+    import pysam
+
     path = require_local_file(args.input, "input")
     index = optional_local_file(args.index, "index")
 
@@ -302,6 +307,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     """Run the command-line interface."""
     parser = build_parser()
     args = parser.parse_args(argv)
+    require_pysam("variant_summary")
     reject_output_overwriting_input(parser, args)
     return run_report_cli("variant_summary", args, summarize_variants, args.output)
 

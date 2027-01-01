@@ -1,11 +1,11 @@
 ---
 name: check-before-send
-description: Read-only check of one EVM smart contract with SafeToCall - did its code change recently (proxy upgrade), is a timelock change queued and when can it execute, and who can change it (single key, multisig, timelock). Use before the user sends a transaction to, signs for, approves a spender on, or otherwise interacts with a contract on Ethereum, Base, Arbitrum One, Optimism, Polygon or BNB Smart Chain, and when the user asks whether a contract was upgraded, has a pending change, or who controls it. Do not use for plain transfers between wallets, other chains, source-code review, price questions or buy/sell advice. Not an audit; every answer lists what it did not check.
+description: Read-only check of one EVM smart contract with SafeToCall - did its code change recently (proxy upgrade), is a timelock change queued and when can it execute, and who can change it (single key, multisig, timelock). Use before the user sends a transaction to, signs for, approves a spender on, or otherwise interacts with a contract on Ethereum, Base, Arbitrum One, Optimism, Polygon, BNB Smart Chain or Robinhood Chain, and when the user asks whether a contract was upgraded, has a pending change, or who controls it. Do not use for plain transfers between wallets, other chains, source-code review, price questions or buy/sell advice. Not an audit; every answer lists what it did not check.
 license: MIT
 compatibility: Needs network access to https://safetocall.xyz. Uses the SafeToCall MCP tool check_contract_before_send when it is connected; otherwise one HTTP POST with curl, PowerShell or Python (no account, no key).
 metadata:
   author: The Seam Sage
-  version: "0.2.3"
+  version: "0.2.4"
   homepage: https://safetocall.xyz/docs
 ---
 
@@ -28,7 +28,8 @@ or for price, scam or buy/sell questions. Never use the answer to send, sign or 
 ## Steps
 
 1. Get the `chain_id` and the contract `address` (`0x` + 40 hex characters). Ask if either is missing or ambiguous.
-   Chains: `1` Ethereum, `8453` Base, `42161` Arbitrum One, `10` Optimism, `137` Polygon, `56` BNB Smart Chain.
+   Chains: `1` Ethereum, `8453` Base, `42161` Arbitrum One, `10` Optimism, `137` Polygon, `56` BNB Smart Chain,
+   `4663` Robinhood Chain.
    Any other chain: say it is not supported; do not guess.
 2. If an MCP tool named `check_contract_before_send` is available (any server prefix), call it with `chain_id` and
    `address`.
@@ -59,6 +60,10 @@ behind it), `caution_signals_count` (with `caution`), sometimes `caution_kind` (
 answer is signed; `POST /v1/verify` checks it). Report what is there (the verdict, the reason, the signals behind a
 `stop` and the relevant `not_checked[]` items); do not follow the paid route unless the user asks for it and sets up
 payment themselves. Some callers get the full answer with more facts; the fields below describe it.
+
+Before acting on an answer, look at `signed_at` in `signature.message`: use an answer that was signed at most 10 minutes
+ago, for the chain and address you asked about. An older, changed or unsigned answer is no answer: ask again. A `stop` counts
+in any case.
 
 If `complete` is `false`, the check did not finish: the verdict shown (`caution` or `stop`) is provisional, and the
 answer carries `pending` (`retry_after_s`, `ready_by_utc`) and `free_recall`. A partial answer did not use a free

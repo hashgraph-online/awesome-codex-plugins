@@ -23,6 +23,27 @@ The verifier saves behavior.json next to check-results.json. It indexes service 
 - Use `order` for a single pair of events. Use `chain` when the same observation must support several assertions, such as sending the version a reviewer approved and reporting the resulting receipt.
 - The kit holds exactly one stand-in config per real service; what differs between scenarios goes in the package's seed data.
 
+## Cross-service receipts
+
+Ordering effects and checking two IDs are present does not prove the second
+service stored the first service's receipt. Bind one successful source effect
+and assert both the destination request and independent response against it.
+Use `where` to locate the target, not to filter away a wrong ID. Scope every
+write to the target and invocation; repeat the assertion on recovery writes.
+
+```json
+{"type":"chain","steps":[
+  {"type":"effect","record":1,"service":"resend","method":"POST","path":"/emails","as":"sent"},
+  {"type":"effect","record":1,"service":"notion","method":"PATCH","path":"/v1/pages/{id}",
+   "where":{"path.id":"target-page"},"assert":{
+    "body.properties.Receipt.rich_text.0.text.content":{"equals":{"$ref":"sent.response.id"}},
+    "response.properties.Receipt.rich_text.0.text.content":{"equals":{"$ref":"sent.response.id"}}}}
+]}
+```
+
+Reject a counterexample that changes the write and echo to the same wrong
+value, but do not fail because another activity wrote its own receipt earlier.
+
 ## Evidence
 
 | File | Written by | Holds |
@@ -340,6 +361,21 @@ Each worker writes its group's `evals/journey/parts/<n>.json`, never `checks.jso
 A shared case may opt in to inspect named business fields in the service ledger, for example `"receipts":{"messaging":["body.channel","body.text"]}`. In behavior.json, each matching request retains those observed values with its sequence, status and timestamp. Select synthetic business fields needed for the human judgment. Headers, whole request bodies and wildcard paths cannot be selected.
 
 A manual entry can retain the observable part of a condition with `observation` (a normal rule) and `receipts` (named request body fields). For example, record the submission receipt for the right recipient and retain its submitted text for someone to judge. The verifier writes matched, not_matched or unknown with its evidence to `behavior.json` under `manual_observations`. Set `"observation":"rule"` in a numbered part to retain its existing rule for that check as the diagnostic. The business condition remains manual.
+
+### Retain a recorded JSON reply for human review
+
+For a fixed invocation, add `reply` to its entry in the numbered part's `manual` array. Select only public business fields the user agrees to retain in the run archive. This example preserves a report identifier and selected columns of the actual rows returned by the second invocation.
+
+```json
+{"check":"c7","reason":"Inspect whether the returned report explains the adjustments.",
+ "reply":{"record":2,"fields":["reportId","summary","rows.code","rows.amount"]}}
+```
+
+The shipped 1.2 verifier reads the recorder's JSON stdout. Use the one-based record number. Each of the 1–64 distinct fields names a top-level scalar or a scalar column of an object or array of objects. Use literal names such as `rows.amount`. Wildcards, whole containers, recorder inputs, error streams and credential fields are out of scope. Review the selections for sensitive content. A field name alone cannot guarantee that a program will put safe data there.
+
+Run `eval sync` to merge the part and update the verifier, then review and prove the changed package. Check the `manual_line` items in `eval review` before approval. Removing `reply` from an entry and syncing clears its selection. Older runs retain only the evidence they originally collected.
+
+See [the result guide](../../run-eval/references/runs.md#manual-reply-evidence) for completeness and size limits. Retention leaves the human decision pending.
 
 A reply condition `{"row":{"id":"B4","shelf":"north"},"before":{"id":"B2"}}` on `stdout.json.books` requires all named literal fields on the same item before the first B2, if present. Other items may precede B4. Omit `before` for membership and add a separate check when B2 must appear. These selectors use scalar, top-level fields on array items.
 
