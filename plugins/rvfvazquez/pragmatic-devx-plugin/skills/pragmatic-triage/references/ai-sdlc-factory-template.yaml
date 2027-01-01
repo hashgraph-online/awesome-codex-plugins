@@ -18,6 +18,10 @@ schemaVersion: "0.1"
 # `path` lists Pragmatic DevX skill names in execution order. The single
 # non-skill step `respond` means: answer directly, no lifecycle.
 routes:
+  - name: idea
+    when: The request asks whether a new capability should be built at all — its problem, value, or fit is not yet established — rather than asking about existing code or how to build it.
+    path: [pragmatic-idea-assess]
+
   - name: question
     when: A question about the code, the project, or the process; no change is requested.
     path: [respond]

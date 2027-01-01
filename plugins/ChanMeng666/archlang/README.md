@@ -36,15 +36,5 @@ The CLI runs locally and sends nothing. Install it globally with npm:
 npm i -g @chanmeng666/archlang
 ```
 
-## Using the local MCP server
-
-The local MCP server, `@chanmeng666/archlang-mcp`, sends nothing and also renders PNG. Install it globally:
-
-```bash
-npm i -g @chanmeng666/archlang-mcp
-```
-
-Then add it to Claude Code's MCP configuration, and disable the plugin's hosted `archlang` server in `/mcp`.
-
 Source, issues and the security policy: <https://github.com/ChanMeng666/archlang>. MIT licence
 (`LICENSE.txt`).

@@ -35,7 +35,8 @@ named after the operation without its version, such as `issues_list` for
 
 - Copy `--release`, `--environment`, and `--service` exactly from the
   telemetry that the deployed code sends.
-- `--status` is `succeeded` or `failed`.
+- `--status` is `succeeded` (always pass `--status succeeded` when recording a
+  completed deploy for release comparison) or `failed`.
 - `--finished-at` is at or after `--started-at`. Both are RFC 3339 times.
 - `$DEPLOYMENT_ID` is your own ID, such as a CI run ID. Sending the same
   record again is safe. A different record with the same ID returns
@@ -48,7 +49,7 @@ named after the operation without its version, such as `issues_list` for
 | `comparison.reason` | Next step |
 | --- | --- |
 | `deployment_comparison_available` | Read `comparison.details`. |
-| `subject_deployment_not_found` | Ask first: ask the person directly for any missing deployment values and a yes before recording the new release, then re-read the comparison with `logbrew explain release "$RELEASE" --project "$PROJECT_ID" --environment production --service "$SERVICE" --json`, and offer (asking for a yes) to add the deploy command to the release pipeline. |
+| `subject_deployment_not_found` | Ask first: ask the person directly for any missing deployment values and for an explicit yes before running `logbrew deploy "$DEPLOYMENT_ID" --project "$PROJECT_ID" --release "$RELEASE" --environment production --service "$SERVICE" --status succeeded --started-at "$STARTED_AT" --finished-at "$FINISHED_AT" --json`, then re-read the comparison with `logbrew explain release "$RELEASE" --project "$PROJECT_ID" --environment production --service "$SERVICE" --json`, and offer to add the deploy command to the CI or release pipeline while stating you will not change any pipeline files without an explicit yes. |
 | `previous_successful_deployment_not_found` | Ask first, then record the deployment of the previous release. |
 | `previous_release_telemetry_not_found` | The previous release has no retained telemetry. Decide from issues and logs. |
 | `deployment_read_unavailable` or `previous_release_read_unavailable` | Read again later. Decide **Wait**. |

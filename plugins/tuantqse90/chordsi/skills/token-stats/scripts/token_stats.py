@@ -357,7 +357,7 @@ def main(argv):
                     out["screen"] = d["screen"]
                 st_ = d.get("stock")
                 if isinstance(st_, dict):
-                    out["stock"] = {k: st_.get(k) for k in ("symbol", "name", "marketOpen", "halted", "refBid", "refAsk", "multiplier", "earnings") if k in st_}
+                    out["stock"] = {k: st_.get(k) for k in ("symbol", "name", "marketOpen", "halted", "refBid", "refAsk", "multiplier") if k in st_}
                     out.setdefault("notes", []).append("A tokenized stock: it trades around the clock on chain, the issuer's quote (refBid / refAsk) follows the US market.")
                 stats_path, stats_params = f"/v1/tokens/stats/{addr}", None
                 cov = COVERAGE[cid]

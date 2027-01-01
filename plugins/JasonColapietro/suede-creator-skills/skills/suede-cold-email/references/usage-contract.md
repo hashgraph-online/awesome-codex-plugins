@@ -13,3 +13,7 @@ Draft a 2-to-4-word subject and a body under 75 words connecting the cited probl
 ## Failure and validation
 
 Do not convert the two-day pain into a claim that the product saves two days. If the interview cannot be retrieved, use a verified company fact or mark personalization pending; do not invent an opening. Draft delivery does not send mail.
+
+## Decision check
+
+Use proof the sender can substantiate. A template’s company names, results and quotes are placeholders until verified. Before recommending sends, check destination-country rules, recipient and entity type, consent, prior objections and the suppression list. A public business address is not consent; stop on an unresolved eligibility question.

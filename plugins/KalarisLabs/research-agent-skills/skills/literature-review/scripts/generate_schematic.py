@@ -48,10 +48,17 @@ FORWARDED_ENV_VARS = (
 def resolve_api_key(explicit=None):
     """Resolve the OpenRouter key from --api-key, the environment, then any .env file.
 
-    The .env scan walks up from the working directory and finally checks the
-    script's own directory, so running from anywhere inside a project picks up
-    the key at its root. The child process is handed the resolved value through
-    build_subprocess_env, so it never has to repeat this search.
+    OPENROUTER_API_KEY in the environment is the preferred source: it is not
+    written to disk and cannot be committed. The .env scan is a fallback. It
+    walks up from the working directory and finally checks the script's own
+    directory, so running from anywhere inside a project picks up the key at its
+    root -- which also means a .env file must be listed in .gitignore before a
+    key is written into it, and must never be committed, copied into a review's
+    sources/ directory, or pasted into a prompt or report.
+
+    The child process is handed the resolved value through build_subprocess_env,
+    so it never has to repeat this search. The key is passed in the environment
+    rather than on the command line, so it does not appear in process listings.
     """
     if explicit:
         return explicit
@@ -164,9 +171,10 @@ Environment Variables:
         print("Error: OPENROUTER_API_KEY not found")
         print("\nFor AI generation, you need an OpenRouter API key.")
         print("Get one at: https://openrouter.ai/keys")
-        print("\nSet it with:")
+        print("\nSet it with (preferred — nothing is written to disk):")
         print("  export OPENROUTER_API_KEY='your_api_key'")
         print("\nOr add OPENROUTER_API_KEY=your_api_key to a .env file")
+        print("  (add .env to .gitignore first; never commit it)")
         print("Or use --api-key flag")
         sys.exit(1)
     

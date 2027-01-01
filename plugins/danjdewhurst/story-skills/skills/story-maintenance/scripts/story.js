@@ -753,7 +753,7 @@ var init_output_error = __esm(() => {
 });
 
 // src/version.js
-var VERSION = "0.28.0";
+var VERSION = "0.29.0";
 
 // src/findings.js
 function escapeCharacter(character) {
@@ -1303,6 +1303,799 @@ var init_clues = __esm(() => {
   LIVE_STATUSES = new Set(["planned", "planted", "paid-off"]);
 });
 
+// src/frontmatter.js
+function parseFrontmatter(markdown, filePath = "markdown") {
+  const match = FRONTMATTER_PARTS_PATTERN.exec(markdown);
+  if (!match) {
+    if (OPENING_PATTERN.test(markdown)) {
+      throw projectError(`${filePath} has unclosed YAML frontmatter: add a line holding only --- after the last field`);
+    }
+    throw projectError(`${filePath} is missing YAML frontmatter`);
+  }
+  const [whole, , raw = "", separator] = match;
+  return {
+    data: parseYamlBlocks(yamlSource(raw, separator)).data,
+    body: markdown.slice(whole.length),
+    raw
+  };
+}
+function scalarText(data, key) {
+  return data?.[SCALAR_TEXT]?.[key];
+}
+function fieldLine(data, key, itemIndex = -1) {
+  const source = data?.[FIELD_LINES]?.[key];
+  return source?.items?.[itemIndex] ?? source?.line;
+}
+function stringifyFrontmatter(data) {
+  const lines = ["---"];
+  for (const [key, value] of Object.entries(data)) {
+    if (Array.isArray(value)) {
+      if (value.length === 0) {
+        lines.push(`${key}: []`);
+        continue;
+      }
+      lines.push(`${key}:`);
+      for (const item of value) {
+        lines.push(...stringifyItem(key, item));
+      }
+    } else {
+      lines.push(`${key}: ${formatScalar(value)}`);
+    }
+  }
+  lines.push("---", "", "");
+  return lines.join(`
+`);
+}
+function replaceFrontmatter(markdown, data, bodyOverride) {
+  const match = FRONTMATTER_PARTS_PATTERN.exec(markdown);
+  if (!match) {
+    throw new Error("Cannot replace missing YAML frontmatter");
+  }
+  const [whole, opening, raw = "", separator, closingLine] = match;
+  const eol = opening.endsWith(`\r
+`) ? `\r
+` : `
+`;
+  const closing = `${separator ?? eol}${closingLine}`;
+  const crlfClose = closing.startsWith("\r");
+  const { data: original, blocks } = parseYamlBlocks(yamlSource(raw, separator));
+  const generatedEnd = eol === `\r
+` ? "\r" : "";
+  const lines = [];
+  const written = new Set;
+  for (const block of blocks) {
+    if (block.key === undefined) {
+      lines.push(block.line);
+      continue;
+    }
+    if (!Object.prototype.hasOwnProperty.call(data, block.key)) {
+      continue;
+    }
+    written.add(block.key);
+    const value = data[block.key];
+    if (isDeepEqual(original[block.key], value)) {
+      lines.push(...block.lines);
+    } else {
+      lines.push(...stringifyEntry(block.key, value, block, generatedEnd));
+    }
+  }
+  for (const [key, value] of Object.entries(data)) {
+    if (!written.has(key)) {
+      lines.push(...stringifyEntry(key, value, undefined, generatedEnd));
+    }
+  }
+  const rest = bodyOverride === undefined ? markdown.slice(whole.length) : String(bodyOverride);
+  if (lines.length === 0) {
+    return `${opening}${separator ?? ""}${closingLine}${rest}`;
+  }
+  let body = lines.join(`
+`);
+  if (crlfClose && body.endsWith("\r")) {
+    body = body.slice(0, -1);
+  }
+  return `${opening}${body}${closing}${rest}`;
+}
+function yamlSource(raw, separator) {
+  return raw !== "" && separator === `\r
+` ? `${raw}\r` : raw;
+}
+function stringifyEntry(key, value, original = {}, lineEnd = "") {
+  if (!Array.isArray(value) || value.length === 0 || original.flow && !value.some(isNested)) {
+    return [`${key}: ${inlineText(value, original)}${lineEnd}`];
+  }
+  const originalItems = original.items ?? [];
+  const indent = original.indent ?? "  ";
+  const lines = [`${key}:${original.comment ?? ""}${lineEnd}`, ...original.leading ?? []];
+  const take = unusedByValue(originalItems);
+  const reused = new Set;
+  const matches = value.map((item) => {
+    const reuse = take(item);
+    if (reuse) {
+      reused.add(reuse);
+    }
+    return reuse;
+  });
+  value.forEach((item, index) => {
+    if (matches[index]) {
+      lines.push(...matches[index].before, ...matches[index].lines);
+      return;
+    }
+    const partial = isPlainObject(item) ? originalItems.find((candidate) => !reused.has(candidate) && isPlainObject(candidate.value) && sameKeys(candidate.value, item) && candidate.childIndent === indent.length + 2) : undefined;
+    if (partial) {
+      reused.add(partial);
+      lines.push(...partial.before);
+      const fresh = stringifyItem(key, item, indent, partial);
+      Object.keys(item).forEach((childKey, childIndex) => {
+        const source = partial.keyLines[childIndex];
+        lines.push(...source.before);
+        lines.push(...isDeepEqual(partial.value[childKey], item[childKey]) ? source.lines : [`${fresh[childIndex]}${lineEnd}`]);
+      });
+      return;
+    }
+    const positional = originalItems[index];
+    let replaced;
+    if (positional && !reused.has(positional)) {
+      reused.add(positional);
+      lines.push(...positional.before);
+      replaced = positional;
+    }
+    lines.push(...stringifyItem(key, item, indent, replaced).map((line) => `${line}${lineEnd}`));
+  });
+  return lines;
+}
+function inlineText(value, source = {}) {
+  const text = source.flow && Array.isArray(value) ? flowText(value, source.flow) : formatScalar(value);
+  return `${text}${source.comment ?? ""}`;
+}
+function flowText(value, entries) {
+  const take = unusedByValue(entries);
+  return flowList(value, (item) => take(item)?.text ?? formatFlowEntry(item));
+}
+function flowList(value, textOf) {
+  const texts = value.map(textOf);
+  if (/^TODO\b/i.test(texts[0] ?? "")) {
+    texts[0] = quote(String(value[0]));
+  }
+  return `[${texts.join(", ")}]`;
+}
+function unusedByValue(entries) {
+  const queues = new Map;
+  for (const entry of entries) {
+    const entryKey = valueKey(entry.value);
+    if (!queues.has(entryKey)) {
+      queues.set(entryKey, { entries: [], next: 0 });
+    }
+    queues.get(entryKey).entries.push(entry);
+  }
+  return (value) => {
+    const queue = queues.get(valueKey(value));
+    const entry = queue?.entries[queue.next];
+    if (entry && isDeepEqual(entry.value, value)) {
+      queue.next += 1;
+      return entry;
+    }
+    return;
+  };
+}
+function isNested(value) {
+  return Array.isArray(value) || isPlainObject(value);
+}
+function sameKeys(left, right) {
+  const leftKeys = Object.keys(left);
+  const rightKeys = Object.keys(right);
+  return leftKeys.length === rightKeys.length && leftKeys.every((childKey, index) => childKey === rightKeys[index]);
+}
+function stringifyItem(key, item, indent = "  ", original = {}) {
+  if (!isPlainObject(item)) {
+    return [`${indent}- ${inlineText(item, original.keyLines ? undefined : original)}`];
+  }
+  const entries = Object.entries(item);
+  if (entries.length === 0) {
+    throw new Error("Cannot stringify empty mapping in " + key);
+  }
+  const keyed = new Map((original.keyLines ?? []).map((source) => [source.key, source]));
+  return entries.map(([childKey, childValue], index) => `${indent}${index === 0 ? "- " : "  "}${childKey}: ${inlineText(childValue, keyed.get(childKey))}`);
+}
+function valueKey(value) {
+  return JSON.stringify(value) ?? String(value);
+}
+function isDeepEqual(left, right) {
+  if (left === right) {
+    return true;
+  }
+  if (Array.isArray(left) || Array.isArray(right)) {
+    return Array.isArray(left) && Array.isArray(right) && left.length === right.length && left.every((entry, index) => isDeepEqual(entry, right[index]));
+  }
+  if (isPlainObject(left) && isPlainObject(right)) {
+    const leftKeys = Object.keys(left);
+    const rightKeys = Object.keys(right);
+    return leftKeys.length === rightKeys.length && leftKeys.every((key, index) => key === rightKeys[index] && isDeepEqual(left[key], right[key]));
+  }
+  return false;
+}
+function frontmatterValues(lines) {
+  const entries = [];
+  const record = (key, index, parsed, item = false) => {
+    if (parsed.header) {
+      const column = parsed.value ? lines[index + 1].indexOf(parsed.value) : -1;
+      if (column >= 0) {
+        entries.push({ key, value: parsed.value, line: index + 2, start: column, end: column + parsed.value.length });
+      }
+      return;
+    }
+    const line = lines[index];
+    let from = line.indexOf(item ? "-" : ":") + 1;
+    for (const { value, text } of parsed.flow ?? [parsed]) {
+      if (text === undefined) {
+        continue;
+      }
+      const column = line.indexOf(text, from);
+      from = column + text.length;
+      const quote = text.length >= 2 && (text[0] === '"' || text[0] === "'") && text.at(-1) === text[0] ? 1 : 0;
+      entries.push({ key, value, line: index + 1, start: column + quote, end: from - quote });
+    }
+  };
+  try {
+    parseYamlBlocks(lines.join(`
+`), record);
+  } catch {
+    return [];
+  }
+  return entries;
+}
+function parseYamlBlocks(source, record) {
+  const rawLines = source === "" ? [] : source.split(`
+`);
+  const lines = rawLines.map((line) => line.replace(/\r$/, ""));
+  const data = Object.create(null);
+  const texts = Object.create(null);
+  const positions = Object.create(null);
+  const blocks = [];
+  const fail = (index, hint, problem = `Unsupported frontmatter line: ${lines[index].trim()}`) => {
+    const number = index + 2;
+    const error = projectError(`${problem} (line ${number}). ${hint}`);
+    error.frontmatterLine = { number, hint };
+    throw error;
+  };
+  const strayReturn = lines.findIndex((line) => line.includes("\r"));
+  if (strayReturn >= 0) {
+    fail(strayReturn, 'Remove it, or write it as \\r inside a double-quoted value, such as note: "a\\rb"', "Unsupported line break: a carriage return with no line feed after it");
+  }
+  const nextContent = (index) => {
+    let next = index;
+    while (next < lines.length && isBlankOrComment(lines[next])) {
+      next += 1;
+    }
+    return next;
+  };
+  const inlineValue = (text, index) => {
+    const { value, comment } = splitComment(text);
+    if (value === "") {
+      return { empty: true, comment };
+    }
+    const first = value[0];
+    if (first === "|" || first === ">") {
+      const header = BLOCK_HEADER_PATTERN.exec(value);
+      if (!header) {
+        fail(index, `Quote a value that starts with ${first}, such as epigraph: "${first} text", or put ${first} alone after the colon and the text on indented lines below`);
+      }
+      return { header, comment };
+    }
+    if (first === "[" && !/^\[TODO\b/i.test(value)) {
+      const entries = parseFlowList(value, index);
+      return { value: entries.map((entry) => entry.value), flow: entries.length > 0 ? entries : undefined, comment };
+    }
+    if (first === "{") {
+      fail(index, 'Flow mappings are not supported. Quote the value, such as type: "{family}", or write a list of key: value items, such as relationships: then   - character: sera-voss on the next line');
+    }
+    if (first === "&" || first === "*" || first === "!") {
+      fail(index, `Anchors, aliases, and tags are not supported. Quote the value, such as note: ${JSON.stringify(value)}`);
+    }
+    const unsplit = trimSpaces(text);
+    if (unsplit[0] === '"' && quoteEnd(unsplit, 0) < 0) {
+      fail(index, 'Add a closing " at the end of the value, such as title: "The Last Ember", or write a value over several lines as a block scalar, such as summary: | then the text on indented lines', "Unclosed quoted value");
+    }
+    return { value: parseScalar(value), text: value, comment };
+  };
+  const parseFlowList = (value, index) => {
+    if (!value.endsWith("]")) {
+      fail(index, 'Close the list with ], such as characters: [sera-voss, kael-voss], or quote a value that starts with [, such as note: "[sic] text"');
+    }
+    const end = value.length - 1;
+    const items = [];
+    let at = 1;
+    for (;; ) {
+      while (at < end && isSpace(value[at])) {
+        at += 1;
+      }
+      if (at >= end) {
+        break;
+      }
+      let item;
+      if (value[at] === '"' || value[at] === "'") {
+        const close = quoteEnd(value, at);
+        if (close < 0 || close >= end) {
+          fail(index, 'Close each quoted entry, such as characters: ["Sera Voss", kael-voss]');
+        }
+        item = value.slice(at, close + 1);
+        at = close + 1;
+        while (at < end && isSpace(value[at])) {
+          at += 1;
+        }
+        if (at < end && value[at] !== ",") {
+          fail(index, 'Separate list entries with commas, such as characters: ["Sera Voss", kael-voss]');
+        }
+      } else {
+        let stop = at;
+        while (stop < end && value[stop] !== ",") {
+          stop += 1;
+        }
+        item = trimSpaces(value.slice(at, stop));
+        at = stop;
+        if (item === "") {
+          fail(index, "Remove the empty entry between two commas, such as characters: [sera-voss, kael-voss]");
+        }
+        if (/[[\]{}]/.test(item)) {
+          fail(index, 'Lists inside lists are not supported. Quote an entry that holds brackets or braces, such as tags: ["[draft]", final]');
+        }
+        if (/:([ \t]|$)/.test(item)) {
+          fail(index, 'Flow mappings are not supported. Quote an entry that holds a colon, such as tags: ["note: draft"]');
+        }
+        if (/^[&*!]/.test(item)) {
+          fail(index, `Anchors, aliases, and tags are not supported. Quote the entry, such as tags: [${JSON.stringify(item)}]`);
+        }
+      }
+      items.push({ value: parseScalar(item), text: item });
+      if (value[at] === ",") {
+        at += 1;
+      }
+    }
+    return items;
+  };
+  const blockScalar = (header, index, parentIndent) => {
+    const [, style, chompBefore, digitAfter, digitBefore, chompAfter] = header;
+    const chomp = chompBefore ?? chompAfter ?? "";
+    const digit = digitAfter ?? digitBefore;
+    let blockIndent = digit ? parentIndent + Number(digit) : null;
+    const text = [];
+    let end = index + 1;
+    let scan = index + 1;
+    for (;scan < lines.length; scan += 1) {
+      const line = lines[scan];
+      if (line.trim() === "") {
+        text.push("");
+        continue;
+      }
+      const indent = /^ */.exec(line)[0].length;
+      if (indent <= parentIndent) {
+        break;
+      }
+      if (blockIndent === null) {
+        blockIndent = indent;
+      }
+      if (indent < blockIndent) {
+        fail(scan, "Indent every line of a block scalar at least as far as its first line");
+      }
+      text.push(line.slice(blockIndent));
+      end = scan + 1;
+    }
+    const body = text.slice(0, end - index - 1);
+    if (body.length === 0) {
+      return { value: chomp === "+" ? `
+`.repeat(text.length) : "", end };
+    }
+    const joined = style === "|" ? body.join(`
+`) : foldLines(body);
+    const trailing = chomp === "-" ? "" : chomp === "+" ? `
+`.repeat(1 + text.length - body.length) : `
+`;
+    return { value: joined + trailing, end };
+  };
+  const readValue = (target, key, text, index, indent, listKey) => {
+    const parsed = inlineValue(text, index);
+    const source = { end: index + 1, comment: parsed.comment, flow: parsed.flow };
+    if (parsed.header) {
+      const block = blockScalar(parsed.header, index, indent);
+      target[key] = block.value;
+      record?.(listKey ?? key, index, { header: parsed.header, value: block.value });
+      source.end = block.end;
+    } else {
+      target[key] = parsed.empty ? "" : parsed.value;
+      record?.(listKey ?? key, index, parsed, listKey !== undefined);
+    }
+    return source;
+  };
+  const nestedHint = (line) => {
+    const text = line.trim();
+    if (/^-(\s|$)/.test(text)) {
+      return "Lists inside lists are not supported. Give each entry its own item, such as   - sera-voss, or write a flow list, such as   - [sera-voss, kael-voss]";
+    }
+    if (/^[A-Za-z0-9_-]+:(\s|$)/.test(text)) {
+      return "Line up every key of a list item under its first key, such as   - character: sera-voss then     type: sibling. Deeper nesting is not supported";
+    }
+    return "Write a value that runs over several lines as a block scalar, such as   - | then the text on lines indented past the dash";
+  };
+  const parseList = (start, indent, listKey) => {
+    const items = [];
+    const sources = [];
+    let index = start;
+    let gap = start;
+    while (index < lines.length) {
+      if (isBlankOrComment(lines[index])) {
+        const next = nextContent(index);
+        const following = next < lines.length ? LIST_ITEM_PATTERN.exec(lines[next]) : null;
+        if (following && following[1].length === indent) {
+          index = next;
+          continue;
+        }
+        break;
+      }
+      const match = LIST_ITEM_PATTERN.exec(lines[index]);
+      if (!match || match[1].length !== indent) {
+        if (/^ */.exec(lines[index])[0].length > indent) {
+          fail(index, nestedHint(lines[index]));
+        }
+        break;
+      }
+      const itemStart = index;
+      if (listKey === "characters") {
+        positions[listKey].items.push(index + 2);
+      }
+      const before = rawLines.slice(gap, itemStart);
+      const rest = match[2] ?? "";
+      const itemText = trimSpaces(rest);
+      const childIndent = indent + 1 + /^[ \t]*/.exec(rest)[0].length;
+      const objectMatch = ITEM_KEY_PATTERN.exec(itemText);
+      if (!objectMatch) {
+        if (/^-([ \t]|$)/.test(itemText)) {
+          fail(index, nestedHint(itemText));
+        }
+        const holder = Object.create(null);
+        const { end, comment, flow } = readValue(holder, "item", rest, index, indent, listKey);
+        index = end;
+        items.push(holder.item);
+        sources.push({ before, lines: rawLines.slice(itemStart, index), childIndent, comment, flow });
+        gap = index;
+        continue;
+      }
+      const item = Object.create(null);
+      const { end, comment, flow } = readValue(item, objectMatch[1], objectMatch[2] ?? "", index, childIndent);
+      index = end;
+      const keyLines = [{ key: objectMatch[1], before: [], lines: rawLines.slice(itemStart, index), comment, flow }];
+      const childPattern = new RegExp(`^ {${childIndent}}([A-Za-z0-9_-]+):([^\\r]*)$`);
+      while (index < lines.length) {
+        const next = nextContent(index);
+        const child = next < lines.length ? childPattern.exec(lines[next]) : null;
+        if (!child) {
+          break;
+        }
+        if (Object.prototype.hasOwnProperty.call(item, child[1])) {
+          fail(next, "Remove or rename one of the two keys in this list item", `Duplicate frontmatter key: ${child[1]}`);
+        }
+        const keyGap = index;
+        const source = readValue(item, child[1], child[2], next, childIndent);
+        index = source.end;
+        keyLines.push({ key: child[1], before: rawLines.slice(keyGap, next), lines: rawLines.slice(next, index), comment: source.comment, flow: source.flow });
+      }
+      items.push(item);
+      sources.push({ before, lines: rawLines.slice(itemStart, index), childIndent, keyLines });
+      gap = index;
+    }
+    return { items, sources, nextIndex: index };
+  };
+  for (let index = 0;index < lines.length; ) {
+    const line = lines[index];
+    if (isBlankOrComment(line)) {
+      blocks.push({ line: rawLines[index] });
+      index += 1;
+      continue;
+    }
+    const pair = KEY_PATTERN.exec(line);
+    if (!pair) {
+      fail(index, topLevelHint(line));
+    }
+    const [, key, after] = pair;
+    if (Object.prototype.hasOwnProperty.call(data, key)) {
+      fail(index, "Remove or rename one of the two entries", `Duplicate frontmatter key: ${key}`);
+    }
+    if (key === "characters" || key === "pov" || key === "died-in" || key === "time") {
+      positions[key] = { line: index + 2, items: [] };
+    }
+    const parsed = inlineValue(after, index);
+    const { comment } = parsed;
+    if (parsed.header) {
+      const block = blockScalar(parsed.header, index, 0);
+      data[key] = block.value;
+      record?.(key, index, { header: parsed.header, value: block.value });
+      blocks.push({ key, lines: rawLines.slice(index, block.end), items: [], comment });
+      index = block.end;
+      continue;
+    }
+    if (!parsed.empty) {
+      data[key] = parsed.value;
+      record?.(key, index, parsed);
+      if (parsed.text !== undefined) {
+        texts[key] = parsed.text;
+      }
+      blocks.push({ key, lines: [rawLines[index]], items: [], comment, flow: parsed.flow });
+      index += 1;
+      continue;
+    }
+    const next = nextContent(index + 1);
+    const first = next < lines.length ? LIST_ITEM_PATTERN.exec(lines[next]) : null;
+    if (!first) {
+      data[key] = "";
+      blocks.push({ key, lines: [rawLines[index]], items: [], comment });
+      index += 1;
+      continue;
+    }
+    const list = parseList(index + 1, first[1].length, key);
+    data[key] = list.items;
+    const leading = list.sources[0].before;
+    list.sources[0].before = [];
+    blocks.push({
+      key,
+      lines: rawLines.slice(index, list.nextIndex),
+      indent: first[1],
+      leading,
+      comment,
+      items: list.items.map((item, itemIndex) => ({ value: toPlainObject(item), ...list.sources[itemIndex] }))
+    });
+    index = list.nextIndex;
+  }
+  const plain = toPlainObject(data);
+  Object.defineProperty(plain, FIELD_LINES, { value: positions });
+  Object.defineProperty(plain, SCALAR_TEXT, { value: texts });
+  return { data: plain, blocks };
+}
+function isBlankOrComment(line) {
+  const text = line.trimStart();
+  return text === "" || text.startsWith("#");
+}
+function topLevelHint(line) {
+  const text = line.trim();
+  if (/^\s/.test(line)) {
+    if (/^-(\s|$)/.test(text)) {
+      return "Indent every item of a list the same amount, directly under its key, such as themes: then   - loyalty";
+    }
+    if (/^[A-Za-z0-9_-]+:(\s|$)/.test(text)) {
+      return "Nested fields are not supported. Write a list of key: value items, such as relationships: then   - character: sera-voss";
+    }
+    return "Write a value that runs over several lines as a block scalar, such as summary: | then the text on indented lines";
+  }
+  if (/^-(\s|$)/.test(text)) {
+    return "Put list items under a key, such as characters: then - sera-voss";
+  }
+  return "Write each field as key: value, with a key of letters, digits, - and _, such as title: The Bell";
+}
+function splitComment(text) {
+  const value = trimSpaces(text);
+  let close = -1;
+  if (value[0] === '"' || value[0] === "'") {
+    close = quoteEnd(value, 0);
+  } else if (value[0] === "[") {
+    close = flowListEnd(value);
+  }
+  const rest = value.slice(close + 1);
+  if (close >= 0 && (rest === "" || /^[ \t]+#/.test(rest))) {
+    return { value: value.slice(0, close + 1), comment: rest };
+  }
+  const hash = /[ \t]#/.exec(text);
+  if (!hash) {
+    return { value, comment: "" };
+  }
+  let start = hash.index;
+  while (start > 0 && isSpace(text[start - 1])) {
+    start -= 1;
+  }
+  return { value: trimSpaces(text.slice(0, start)), comment: text.slice(start) };
+}
+function isSpace(char) {
+  return char === " " || char === "\t";
+}
+function trimSpaces(text) {
+  let start = 0;
+  let end = text.length;
+  while (start < end && isSpace(text[start])) {
+    start += 1;
+  }
+  while (end > start && isSpace(text[end - 1])) {
+    end -= 1;
+  }
+  return text.slice(start, end);
+}
+function quoteEnd(text, start) {
+  const quote = text[start];
+  for (let at = start + 1;at < text.length; at += 1) {
+    if (quote === '"' && text[at] === "\\") {
+      at += 1;
+    } else if (text[at] === quote) {
+      if (quote === "'" && text[at + 1] === "'") {
+        at += 1;
+      } else {
+        return at;
+      }
+    }
+  }
+  return -1;
+}
+function flowListEnd(text) {
+  let entryStart = true;
+  for (let at = 1;at < text.length; at += 1) {
+    const char = text[at];
+    if (char === "]") {
+      return at;
+    }
+    if (char === "#" && isSpace(text[at - 1])) {
+      return -1;
+    }
+    if (char === ",") {
+      entryStart = true;
+      continue;
+    }
+    if (isSpace(char)) {
+      continue;
+    }
+    if (entryStart && (char === '"' || char === "'")) {
+      at = quoteEnd(text, at);
+      if (at < 0) {
+        return -1;
+      }
+    }
+    entryStart = false;
+  }
+  return -1;
+}
+function foldLines(lines) {
+  let out = "";
+  let previous = null;
+  let blanks = 0;
+  for (const line of lines) {
+    if (line === "") {
+      blanks += 1;
+      continue;
+    }
+    const indented = isSpace(line[0]);
+    if (previous === null) {
+      out += `
+`.repeat(blanks);
+    } else if (previous === "text" && !indented) {
+      out += blanks === 0 ? " " : `
+`.repeat(blanks);
+    } else {
+      out += `
+`.repeat(blanks + 1);
+    }
+    out += line;
+    previous = indented ? "indented" : "text";
+    blanks = 0;
+  }
+  return out;
+}
+function toPlainObject(value) {
+  if (Array.isArray(value)) {
+    return value.map(toPlainObject);
+  }
+  if (value !== null && typeof value === "object") {
+    const out = {};
+    for (const [key, entry] of Object.entries(value)) {
+      if (key === "__proto__") {
+        Object.defineProperty(out, key, {
+          value: toPlainObject(entry),
+          enumerable: true,
+          configurable: true,
+          writable: true
+        });
+      } else {
+        out[key] = toPlainObject(entry);
+      }
+    }
+    return out;
+  }
+  return value;
+}
+function parseScalar(value) {
+  const trimmed = trimSpaces(value);
+  if (/^(?:~|null|Null|NULL)$/.test(trimmed)) {
+    return "";
+  }
+  if (/^(?:true|True|TRUE)$/.test(trimmed)) {
+    return true;
+  }
+  if (/^(?:false|False|FALSE)$/.test(trimmed)) {
+    return false;
+  }
+  if (/^-?\d+$/.test(trimmed)) {
+    return Number.parseInt(trimmed, 10);
+  }
+  if (/^-?\d+\.\d+$/.test(trimmed)) {
+    return Number.parseFloat(trimmed);
+  }
+  if (trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')) {
+    try {
+      return JSON.parse(trimmed);
+    } catch {
+      return trimmed.slice(1, -1);
+    }
+  }
+  if (trimmed.length >= 2 && trimmed.startsWith("'") && trimmed.endsWith("'")) {
+    return trimmed.slice(1, -1).replace(/''/g, "'");
+  }
+  return trimmed;
+}
+function formatScalar(value) {
+  if (Array.isArray(value)) {
+    return flowList(value, formatFlowEntry);
+  }
+  if (typeof value === "number") {
+    return formatNumber(value);
+  }
+  if (typeof value === "boolean") {
+    return String(value);
+  }
+  if (value === null || value === undefined) {
+    return "";
+  }
+  const text = String(value);
+  if (needsQuotes(text)) {
+    return quote(text);
+  }
+  return text;
+}
+function formatNumber(value) {
+  const match = /^(-?)(\d)(?:\.(\d+))?e([-+]\d+)$/.exec(String(value));
+  if (!match) {
+    return String(value);
+  }
+  const [, sign, lead, rest = "", exponent] = match;
+  const digits = `${lead}${rest}`;
+  const shift = Number(exponent);
+  return shift > 0 ? `${sign}${digits}${"0".repeat(shift + 1 - digits.length)}` : `${sign}0.${"0".repeat(-shift - 1)}${digits}`;
+}
+function quote(text) {
+  return JSON.stringify(text).replace(UNESCAPED_PATTERN, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
+}
+function formatFlowEntry(value) {
+  if (Array.isArray(value) || isPlainObject(value)) {
+    throw new Error("Cannot stringify a list or mapping inside a nested list");
+  }
+  const text = formatScalar(value);
+  return text === "" || typeof value === "string" && /[,[\]{}]/.test(text) && !text.startsWith('"') ? quote(String(value ?? "")) : text;
+}
+function needsQuotes(text) {
+  return text === "" || /^\s|\s$/.test(text) || /[:#"'\u0000-\u001f]/.test(text) || text.search(UNESCAPED_PATTERN) >= 0 || /^[-?,[\]{}&*!|>%@`]/.test(text) || /^(true|false|null|yes|no|on|off|~)$/i.test(text) || /^[-+]?(\d[\d_]*(\.[\d_]*)?|\.\d[\d_]*)([eE][-+]?\d+)?$/.test(text) || /^[-+]?0[xob][0-9a-f_]+$/i.test(text) || /^[-+]?\.(inf|nan)$/i.test(text);
+}
+function isPlainObject(value) {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+function withoutLeadingFrontmatter(text) {
+  const match = FRONTMATTER_BLOCK_PATTERN.exec(text);
+  if (!match) {
+    return text;
+  }
+  const lines = match[1].split(/\r?\n/);
+  if (lines[0].trim() === "" || !lines.every((line) => YAML_LINE_PATTERN.test(line))) {
+    return text;
+  }
+  return text.slice(match[0].length);
+}
+var FRONTMATTER_PATTERN, OPENING_PATTERN, FIELD_LINES, SCALAR_TEXT, FRONTMATTER_PARTS_PATTERN, KEY_PATTERN, ITEM_KEY_PATTERN, LIST_ITEM_PATTERN, BLOCK_HEADER_PATTERN, UNESCAPED_PATTERN, FRONTMATTER_BLOCK_PATTERN, YAML_LINE_PATTERN;
+var init_frontmatter = __esm(() => {
+  init_exit_codes();
+  FRONTMATTER_PATTERN = /^(?:\uFEFF)?---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(?:\r?\n|$)/;
+  OPENING_PATTERN = /^(?:\uFEFF)?---[ \t]*\r?\n/;
+  FIELD_LINES = Symbol("fieldLines");
+  SCALAR_TEXT = Symbol("scalarText");
+  FRONTMATTER_PARTS_PATTERN = /^((?:\uFEFF)?---[ \t]*\r?\n)(?:([\s\S]*?)(\r?\n))?(---[ \t]*(?:\r?\n|$))/;
+  KEY_PATTERN = /^([A-Za-z0-9_-]+):([^\r]*)$/;
+  ITEM_KEY_PATTERN = /^([A-Za-z0-9_-]+):([ \t][^\r]*)?$/;
+  LIST_ITEM_PATTERN = /^( *)-([ \t][^\r]*)?$/;
+  BLOCK_HEADER_PATTERN = /^([|>])(?:([-+])([1-9])?|([1-9])([-+])?)?$/;
+  UNESCAPED_PATTERN = /[\u007f-\u009f\u2028\u2029\ufeff\ufffe\uffff]/g;
+  FRONTMATTER_BLOCK_PATTERN = /^(?:\uFEFF)?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
+  YAML_LINE_PATTERN = /^(?:\s*$|\s*#|\s*-\s|\s*-$|\s+\S|(?:[A-Za-z0-9_][A-Za-z0-9_.-]*|"[^"\n]*"|'[^'\n]*')[ \t]*:(?:\s|$))/;
+});
+
 // src/calendar.js
 function isName(value) {
   return typeof value === "string" && CALENDAR_NAME.test(value);
@@ -1596,786 +2389,6 @@ var init_calendar = __esm(() => {
   CALENDAR_NAME = /^\s*[^\s\d,][^,]*$/u;
   KINDS = ["month", "era", "weekdays", "hours-per-day"];
   ERA_DIRECTIONS = ["forward", "backward"];
-});
-
-// src/frontmatter.js
-function parseFrontmatter(markdown, filePath = "markdown") {
-  const match = FRONTMATTER_PARTS_PATTERN.exec(markdown);
-  if (!match) {
-    if (OPENING_PATTERN.test(markdown)) {
-      throw projectError(`${filePath} has unclosed YAML frontmatter: add a line holding only --- after the last field`);
-    }
-    throw projectError(`${filePath} is missing YAML frontmatter`);
-  }
-  const [whole, , raw = "", separator] = match;
-  return {
-    data: parseYamlBlocks(yamlSource(raw, separator)).data,
-    body: markdown.slice(whole.length),
-    raw
-  };
-}
-function scalarText(data, key) {
-  return data?.[SCALAR_TEXT]?.[key];
-}
-function stringifyFrontmatter(data) {
-  const lines = ["---"];
-  for (const [key, value] of Object.entries(data)) {
-    if (Array.isArray(value)) {
-      if (value.length === 0) {
-        lines.push(`${key}: []`);
-        continue;
-      }
-      lines.push(`${key}:`);
-      for (const item of value) {
-        lines.push(...stringifyItem(key, item));
-      }
-    } else {
-      lines.push(`${key}: ${formatScalar(value)}`);
-    }
-  }
-  lines.push("---", "", "");
-  return lines.join(`
-`);
-}
-function replaceFrontmatter(markdown, data, bodyOverride) {
-  const match = FRONTMATTER_PARTS_PATTERN.exec(markdown);
-  if (!match) {
-    throw new Error("Cannot replace missing YAML frontmatter");
-  }
-  const [whole, opening, raw = "", separator, closingLine] = match;
-  const eol = opening.endsWith(`\r
-`) ? `\r
-` : `
-`;
-  const closing = `${separator ?? eol}${closingLine}`;
-  const crlfClose = closing.startsWith("\r");
-  const { data: original, blocks } = parseYamlBlocks(yamlSource(raw, separator));
-  const generatedEnd = eol === `\r
-` ? "\r" : "";
-  const lines = [];
-  const written = new Set;
-  for (const block of blocks) {
-    if (block.key === undefined) {
-      lines.push(block.line);
-      continue;
-    }
-    if (!Object.prototype.hasOwnProperty.call(data, block.key)) {
-      continue;
-    }
-    written.add(block.key);
-    const value = data[block.key];
-    if (isDeepEqual(original[block.key], value)) {
-      lines.push(...block.lines);
-    } else {
-      lines.push(...stringifyEntry(block.key, value, block, generatedEnd));
-    }
-  }
-  for (const [key, value] of Object.entries(data)) {
-    if (!written.has(key)) {
-      lines.push(...stringifyEntry(key, value, undefined, generatedEnd));
-    }
-  }
-  const rest = bodyOverride === undefined ? markdown.slice(whole.length) : String(bodyOverride);
-  if (lines.length === 0) {
-    return `${opening}${separator ?? ""}${closingLine}${rest}`;
-  }
-  let body = lines.join(`
-`);
-  if (crlfClose && body.endsWith("\r")) {
-    body = body.slice(0, -1);
-  }
-  return `${opening}${body}${closing}${rest}`;
-}
-function yamlSource(raw, separator) {
-  return raw !== "" && separator === `\r
-` ? `${raw}\r` : raw;
-}
-function stringifyEntry(key, value, original = {}, lineEnd = "") {
-  if (!Array.isArray(value) || value.length === 0 || original.flow && !value.some(isNested)) {
-    return [`${key}: ${inlineText(value, original)}${lineEnd}`];
-  }
-  const originalItems = original.items ?? [];
-  const indent = original.indent ?? "  ";
-  const lines = [`${key}:${original.comment ?? ""}${lineEnd}`, ...original.leading ?? []];
-  const take = unusedByValue(originalItems);
-  const reused = new Set;
-  const matches = value.map((item) => {
-    const reuse = take(item);
-    if (reuse) {
-      reused.add(reuse);
-    }
-    return reuse;
-  });
-  value.forEach((item, index) => {
-    if (matches[index]) {
-      lines.push(...matches[index].before, ...matches[index].lines);
-      return;
-    }
-    const partial = isPlainObject(item) ? originalItems.find((candidate) => !reused.has(candidate) && isPlainObject(candidate.value) && sameKeys(candidate.value, item) && candidate.childIndent === indent.length + 2) : undefined;
-    if (partial) {
-      reused.add(partial);
-      lines.push(...partial.before);
-      const fresh = stringifyItem(key, item, indent, partial);
-      Object.keys(item).forEach((childKey, childIndex) => {
-        const source = partial.keyLines[childIndex];
-        lines.push(...source.before);
-        lines.push(...isDeepEqual(partial.value[childKey], item[childKey]) ? source.lines : [`${fresh[childIndex]}${lineEnd}`]);
-      });
-      return;
-    }
-    const positional = originalItems[index];
-    let replaced;
-    if (positional && !reused.has(positional)) {
-      reused.add(positional);
-      lines.push(...positional.before);
-      replaced = positional;
-    }
-    lines.push(...stringifyItem(key, item, indent, replaced).map((line) => `${line}${lineEnd}`));
-  });
-  return lines;
-}
-function inlineText(value, source = {}) {
-  const text = source.flow && Array.isArray(value) ? flowText(value, source.flow) : formatScalar(value);
-  return `${text}${source.comment ?? ""}`;
-}
-function flowText(value, entries) {
-  const take = unusedByValue(entries);
-  return flowList(value, (item) => take(item)?.text ?? formatFlowEntry(item));
-}
-function flowList(value, textOf) {
-  const texts = value.map(textOf);
-  if (/^TODO\b/i.test(texts[0] ?? "")) {
-    texts[0] = quote(String(value[0]));
-  }
-  return `[${texts.join(", ")}]`;
-}
-function unusedByValue(entries) {
-  const queues = new Map;
-  for (const entry of entries) {
-    const entryKey = valueKey(entry.value);
-    if (!queues.has(entryKey)) {
-      queues.set(entryKey, { entries: [], next: 0 });
-    }
-    queues.get(entryKey).entries.push(entry);
-  }
-  return (value) => {
-    const queue = queues.get(valueKey(value));
-    const entry = queue?.entries[queue.next];
-    if (entry && isDeepEqual(entry.value, value)) {
-      queue.next += 1;
-      return entry;
-    }
-    return;
-  };
-}
-function isNested(value) {
-  return Array.isArray(value) || isPlainObject(value);
-}
-function sameKeys(left, right) {
-  const leftKeys = Object.keys(left);
-  const rightKeys = Object.keys(right);
-  return leftKeys.length === rightKeys.length && leftKeys.every((childKey, index) => childKey === rightKeys[index]);
-}
-function stringifyItem(key, item, indent = "  ", original = {}) {
-  if (!isPlainObject(item)) {
-    return [`${indent}- ${inlineText(item, original.keyLines ? undefined : original)}`];
-  }
-  const entries = Object.entries(item);
-  if (entries.length === 0) {
-    throw new Error("Cannot stringify empty mapping in " + key);
-  }
-  const keyed = new Map((original.keyLines ?? []).map((source) => [source.key, source]));
-  return entries.map(([childKey, childValue], index) => `${indent}${index === 0 ? "- " : "  "}${childKey}: ${inlineText(childValue, keyed.get(childKey))}`);
-}
-function valueKey(value) {
-  return JSON.stringify(value) ?? String(value);
-}
-function isDeepEqual(left, right) {
-  if (left === right) {
-    return true;
-  }
-  if (Array.isArray(left) || Array.isArray(right)) {
-    return Array.isArray(left) && Array.isArray(right) && left.length === right.length && left.every((entry, index) => isDeepEqual(entry, right[index]));
-  }
-  if (isPlainObject(left) && isPlainObject(right)) {
-    const leftKeys = Object.keys(left);
-    const rightKeys = Object.keys(right);
-    return leftKeys.length === rightKeys.length && leftKeys.every((key, index) => key === rightKeys[index] && isDeepEqual(left[key], right[key]));
-  }
-  return false;
-}
-function frontmatterValues(lines) {
-  const entries = [];
-  const record = (key, index, parsed, item = false) => {
-    if (parsed.header) {
-      const column = parsed.value ? lines[index + 1].indexOf(parsed.value) : -1;
-      if (column >= 0) {
-        entries.push({ key, value: parsed.value, line: index + 2, start: column, end: column + parsed.value.length });
-      }
-      return;
-    }
-    const line = lines[index];
-    let from = line.indexOf(item ? "-" : ":") + 1;
-    for (const { value, text } of parsed.flow ?? [parsed]) {
-      if (text === undefined) {
-        continue;
-      }
-      const column = line.indexOf(text, from);
-      from = column + text.length;
-      const quote = text.length >= 2 && (text[0] === '"' || text[0] === "'") && text.at(-1) === text[0] ? 1 : 0;
-      entries.push({ key, value, line: index + 1, start: column + quote, end: from - quote });
-    }
-  };
-  try {
-    parseYamlBlocks(lines.join(`
-`), record);
-  } catch {
-    return [];
-  }
-  return entries;
-}
-function parseYamlBlocks(source, record) {
-  const rawLines = source === "" ? [] : source.split(`
-`);
-  const lines = rawLines.map((line) => line.replace(/\r$/, ""));
-  const data = Object.create(null);
-  const texts = Object.create(null);
-  const blocks = [];
-  const fail = (index, hint, problem = `Unsupported frontmatter line: ${lines[index].trim()}`) => {
-    const number = index + 2;
-    const error = projectError(`${problem} (line ${number}). ${hint}`);
-    error.frontmatterLine = { number, hint };
-    throw error;
-  };
-  const strayReturn = lines.findIndex((line) => line.includes("\r"));
-  if (strayReturn >= 0) {
-    fail(strayReturn, 'Remove it, or write it as \\r inside a double-quoted value, such as note: "a\\rb"', "Unsupported line break: a carriage return with no line feed after it");
-  }
-  const nextContent = (index) => {
-    let next = index;
-    while (next < lines.length && isBlankOrComment(lines[next])) {
-      next += 1;
-    }
-    return next;
-  };
-  const inlineValue = (text, index) => {
-    const { value, comment } = splitComment(text);
-    if (value === "") {
-      return { empty: true, comment };
-    }
-    const first = value[0];
-    if (first === "|" || first === ">") {
-      const header = BLOCK_HEADER_PATTERN.exec(value);
-      if (!header) {
-        fail(index, `Quote a value that starts with ${first}, such as epigraph: "${first} text", or put ${first} alone after the colon and the text on indented lines below`);
-      }
-      return { header, comment };
-    }
-    if (first === "[" && !/^\[TODO\b/i.test(value)) {
-      const entries = parseFlowList(value, index);
-      return { value: entries.map((entry) => entry.value), flow: entries.length > 0 ? entries : undefined, comment };
-    }
-    if (first === "{") {
-      fail(index, 'Flow mappings are not supported. Quote the value, such as type: "{family}", or write a list of key: value items, such as relationships: then   - character: sera-voss on the next line');
-    }
-    if (first === "&" || first === "*" || first === "!") {
-      fail(index, `Anchors, aliases, and tags are not supported. Quote the value, such as note: ${JSON.stringify(value)}`);
-    }
-    const unsplit = trimSpaces(text);
-    if (unsplit[0] === '"' && quoteEnd(unsplit, 0) < 0) {
-      fail(index, 'Add a closing " at the end of the value, such as title: "The Last Ember", or write a value over several lines as a block scalar, such as summary: | then the text on indented lines', "Unclosed quoted value");
-    }
-    return { value: parseScalar(value), text: value, comment };
-  };
-  const parseFlowList = (value, index) => {
-    if (!value.endsWith("]")) {
-      fail(index, 'Close the list with ], such as characters: [sera-voss, kael-voss], or quote a value that starts with [, such as note: "[sic] text"');
-    }
-    const end = value.length - 1;
-    const items = [];
-    let at = 1;
-    for (;; ) {
-      while (at < end && isSpace(value[at])) {
-        at += 1;
-      }
-      if (at >= end) {
-        break;
-      }
-      let item;
-      if (value[at] === '"' || value[at] === "'") {
-        const close = quoteEnd(value, at);
-        if (close < 0 || close >= end) {
-          fail(index, 'Close each quoted entry, such as characters: ["Sera Voss", kael-voss]');
-        }
-        item = value.slice(at, close + 1);
-        at = close + 1;
-        while (at < end && isSpace(value[at])) {
-          at += 1;
-        }
-        if (at < end && value[at] !== ",") {
-          fail(index, 'Separate list entries with commas, such as characters: ["Sera Voss", kael-voss]');
-        }
-      } else {
-        let stop = at;
-        while (stop < end && value[stop] !== ",") {
-          stop += 1;
-        }
-        item = trimSpaces(value.slice(at, stop));
-        at = stop;
-        if (item === "") {
-          fail(index, "Remove the empty entry between two commas, such as characters: [sera-voss, kael-voss]");
-        }
-        if (/[[\]{}]/.test(item)) {
-          fail(index, 'Lists inside lists are not supported. Quote an entry that holds brackets or braces, such as tags: ["[draft]", final]');
-        }
-        if (/:([ \t]|$)/.test(item)) {
-          fail(index, 'Flow mappings are not supported. Quote an entry that holds a colon, such as tags: ["note: draft"]');
-        }
-        if (/^[&*!]/.test(item)) {
-          fail(index, `Anchors, aliases, and tags are not supported. Quote the entry, such as tags: [${JSON.stringify(item)}]`);
-        }
-      }
-      items.push({ value: parseScalar(item), text: item });
-      if (value[at] === ",") {
-        at += 1;
-      }
-    }
-    return items;
-  };
-  const blockScalar = (header, index, parentIndent) => {
-    const [, style, chompBefore, digitAfter, digitBefore, chompAfter] = header;
-    const chomp = chompBefore ?? chompAfter ?? "";
-    const digit = digitAfter ?? digitBefore;
-    let blockIndent = digit ? parentIndent + Number(digit) : null;
-    const text = [];
-    let end = index + 1;
-    let scan = index + 1;
-    for (;scan < lines.length; scan += 1) {
-      const line = lines[scan];
-      if (line.trim() === "") {
-        text.push("");
-        continue;
-      }
-      const indent = /^ */.exec(line)[0].length;
-      if (indent <= parentIndent) {
-        break;
-      }
-      if (blockIndent === null) {
-        blockIndent = indent;
-      }
-      if (indent < blockIndent) {
-        fail(scan, "Indent every line of a block scalar at least as far as its first line");
-      }
-      text.push(line.slice(blockIndent));
-      end = scan + 1;
-    }
-    const body = text.slice(0, end - index - 1);
-    if (body.length === 0) {
-      return { value: chomp === "+" ? `
-`.repeat(text.length) : "", end };
-    }
-    const joined = style === "|" ? body.join(`
-`) : foldLines(body);
-    const trailing = chomp === "-" ? "" : chomp === "+" ? `
-`.repeat(1 + text.length - body.length) : `
-`;
-    return { value: joined + trailing, end };
-  };
-  const readValue = (target, key, text, index, indent, listKey) => {
-    const parsed = inlineValue(text, index);
-    const source = { end: index + 1, comment: parsed.comment, flow: parsed.flow };
-    if (parsed.header) {
-      const block = blockScalar(parsed.header, index, indent);
-      target[key] = block.value;
-      record?.(listKey ?? key, index, { header: parsed.header, value: block.value });
-      source.end = block.end;
-    } else {
-      target[key] = parsed.empty ? "" : parsed.value;
-      record?.(listKey ?? key, index, parsed, listKey !== undefined);
-    }
-    return source;
-  };
-  const nestedHint = (line) => {
-    const text = line.trim();
-    if (/^-(\s|$)/.test(text)) {
-      return "Lists inside lists are not supported. Give each entry its own item, such as   - sera-voss, or write a flow list, such as   - [sera-voss, kael-voss]";
-    }
-    if (/^[A-Za-z0-9_-]+:(\s|$)/.test(text)) {
-      return "Line up every key of a list item under its first key, such as   - character: sera-voss then     type: sibling. Deeper nesting is not supported";
-    }
-    return "Write a value that runs over several lines as a block scalar, such as   - | then the text on lines indented past the dash";
-  };
-  const parseList = (start, indent, listKey) => {
-    const items = [];
-    const sources = [];
-    let index = start;
-    let gap = start;
-    while (index < lines.length) {
-      if (isBlankOrComment(lines[index])) {
-        const next = nextContent(index);
-        const following = next < lines.length ? LIST_ITEM_PATTERN.exec(lines[next]) : null;
-        if (following && following[1].length === indent) {
-          index = next;
-          continue;
-        }
-        break;
-      }
-      const match = LIST_ITEM_PATTERN.exec(lines[index]);
-      if (!match || match[1].length !== indent) {
-        if (/^ */.exec(lines[index])[0].length > indent) {
-          fail(index, nestedHint(lines[index]));
-        }
-        break;
-      }
-      const itemStart = index;
-      const before = rawLines.slice(gap, itemStart);
-      const rest = match[2] ?? "";
-      const itemText = trimSpaces(rest);
-      const childIndent = indent + 1 + /^[ \t]*/.exec(rest)[0].length;
-      const objectMatch = ITEM_KEY_PATTERN.exec(itemText);
-      if (!objectMatch) {
-        if (/^-([ \t]|$)/.test(itemText)) {
-          fail(index, nestedHint(itemText));
-        }
-        const holder = Object.create(null);
-        const { end, comment, flow } = readValue(holder, "item", rest, index, indent, listKey);
-        index = end;
-        items.push(holder.item);
-        sources.push({ before, lines: rawLines.slice(itemStart, index), childIndent, comment, flow });
-        gap = index;
-        continue;
-      }
-      const item = Object.create(null);
-      const { end, comment, flow } = readValue(item, objectMatch[1], objectMatch[2] ?? "", index, childIndent);
-      index = end;
-      const keyLines = [{ key: objectMatch[1], before: [], lines: rawLines.slice(itemStart, index), comment, flow }];
-      const childPattern = new RegExp(`^ {${childIndent}}([A-Za-z0-9_-]+):([^\\r]*)$`);
-      while (index < lines.length) {
-        const next = nextContent(index);
-        const child = next < lines.length ? childPattern.exec(lines[next]) : null;
-        if (!child) {
-          break;
-        }
-        if (Object.prototype.hasOwnProperty.call(item, child[1])) {
-          fail(next, "Remove or rename one of the two keys in this list item", `Duplicate frontmatter key: ${child[1]}`);
-        }
-        const keyGap = index;
-        const source = readValue(item, child[1], child[2], next, childIndent);
-        index = source.end;
-        keyLines.push({ key: child[1], before: rawLines.slice(keyGap, next), lines: rawLines.slice(next, index), comment: source.comment, flow: source.flow });
-      }
-      items.push(item);
-      sources.push({ before, lines: rawLines.slice(itemStart, index), childIndent, keyLines });
-      gap = index;
-    }
-    return { items, sources, nextIndex: index };
-  };
-  for (let index = 0;index < lines.length; ) {
-    const line = lines[index];
-    if (isBlankOrComment(line)) {
-      blocks.push({ line: rawLines[index] });
-      index += 1;
-      continue;
-    }
-    const pair = KEY_PATTERN.exec(line);
-    if (!pair) {
-      fail(index, topLevelHint(line));
-    }
-    const [, key, after] = pair;
-    if (Object.prototype.hasOwnProperty.call(data, key)) {
-      fail(index, "Remove or rename one of the two entries", `Duplicate frontmatter key: ${key}`);
-    }
-    const parsed = inlineValue(after, index);
-    const { comment } = parsed;
-    if (parsed.header) {
-      const block = blockScalar(parsed.header, index, 0);
-      data[key] = block.value;
-      record?.(key, index, { header: parsed.header, value: block.value });
-      blocks.push({ key, lines: rawLines.slice(index, block.end), items: [], comment });
-      index = block.end;
-      continue;
-    }
-    if (!parsed.empty) {
-      data[key] = parsed.value;
-      record?.(key, index, parsed);
-      if (parsed.text !== undefined) {
-        texts[key] = parsed.text;
-      }
-      blocks.push({ key, lines: [rawLines[index]], items: [], comment, flow: parsed.flow });
-      index += 1;
-      continue;
-    }
-    const next = nextContent(index + 1);
-    const first = next < lines.length ? LIST_ITEM_PATTERN.exec(lines[next]) : null;
-    if (!first) {
-      data[key] = "";
-      blocks.push({ key, lines: [rawLines[index]], items: [], comment });
-      index += 1;
-      continue;
-    }
-    const list = parseList(index + 1, first[1].length, key);
-    data[key] = list.items;
-    const leading = list.sources[0].before;
-    list.sources[0].before = [];
-    blocks.push({
-      key,
-      lines: rawLines.slice(index, list.nextIndex),
-      indent: first[1],
-      leading,
-      comment,
-      items: list.items.map((item, itemIndex) => ({ value: toPlainObject(item), ...list.sources[itemIndex] }))
-    });
-    index = list.nextIndex;
-  }
-  const plain = toPlainObject(data);
-  Object.defineProperty(plain, SCALAR_TEXT, { value: texts });
-  return { data: plain, blocks };
-}
-function isBlankOrComment(line) {
-  const text = line.trimStart();
-  return text === "" || text.startsWith("#");
-}
-function topLevelHint(line) {
-  const text = line.trim();
-  if (/^\s/.test(line)) {
-    if (/^-(\s|$)/.test(text)) {
-      return "Indent every item of a list the same amount, directly under its key, such as themes: then   - loyalty";
-    }
-    if (/^[A-Za-z0-9_-]+:(\s|$)/.test(text)) {
-      return "Nested fields are not supported. Write a list of key: value items, such as relationships: then   - character: sera-voss";
-    }
-    return "Write a value that runs over several lines as a block scalar, such as summary: | then the text on indented lines";
-  }
-  if (/^-(\s|$)/.test(text)) {
-    return "Put list items under a key, such as characters: then - sera-voss";
-  }
-  return "Write each field as key: value, with a key of letters, digits, - and _, such as title: The Bell";
-}
-function splitComment(text) {
-  const value = trimSpaces(text);
-  let close = -1;
-  if (value[0] === '"' || value[0] === "'") {
-    close = quoteEnd(value, 0);
-  } else if (value[0] === "[") {
-    close = flowListEnd(value);
-  }
-  const rest = value.slice(close + 1);
-  if (close >= 0 && (rest === "" || /^[ \t]+#/.test(rest))) {
-    return { value: value.slice(0, close + 1), comment: rest };
-  }
-  const hash = /[ \t]#/.exec(text);
-  if (!hash) {
-    return { value, comment: "" };
-  }
-  let start = hash.index;
-  while (start > 0 && isSpace(text[start - 1])) {
-    start -= 1;
-  }
-  return { value: trimSpaces(text.slice(0, start)), comment: text.slice(start) };
-}
-function isSpace(char) {
-  return char === " " || char === "\t";
-}
-function trimSpaces(text) {
-  let start = 0;
-  let end = text.length;
-  while (start < end && isSpace(text[start])) {
-    start += 1;
-  }
-  while (end > start && isSpace(text[end - 1])) {
-    end -= 1;
-  }
-  return text.slice(start, end);
-}
-function quoteEnd(text, start) {
-  const quote = text[start];
-  for (let at = start + 1;at < text.length; at += 1) {
-    if (quote === '"' && text[at] === "\\") {
-      at += 1;
-    } else if (text[at] === quote) {
-      if (quote === "'" && text[at + 1] === "'") {
-        at += 1;
-      } else {
-        return at;
-      }
-    }
-  }
-  return -1;
-}
-function flowListEnd(text) {
-  let entryStart = true;
-  for (let at = 1;at < text.length; at += 1) {
-    const char = text[at];
-    if (char === "]") {
-      return at;
-    }
-    if (char === "#" && isSpace(text[at - 1])) {
-      return -1;
-    }
-    if (char === ",") {
-      entryStart = true;
-      continue;
-    }
-    if (isSpace(char)) {
-      continue;
-    }
-    if (entryStart && (char === '"' || char === "'")) {
-      at = quoteEnd(text, at);
-      if (at < 0) {
-        return -1;
-      }
-    }
-    entryStart = false;
-  }
-  return -1;
-}
-function foldLines(lines) {
-  let out = "";
-  let previous = null;
-  let blanks = 0;
-  for (const line of lines) {
-    if (line === "") {
-      blanks += 1;
-      continue;
-    }
-    const indented = isSpace(line[0]);
-    if (previous === null) {
-      out += `
-`.repeat(blanks);
-    } else if (previous === "text" && !indented) {
-      out += blanks === 0 ? " " : `
-`.repeat(blanks);
-    } else {
-      out += `
-`.repeat(blanks + 1);
-    }
-    out += line;
-    previous = indented ? "indented" : "text";
-    blanks = 0;
-  }
-  return out;
-}
-function toPlainObject(value) {
-  if (Array.isArray(value)) {
-    return value.map(toPlainObject);
-  }
-  if (value !== null && typeof value === "object") {
-    const out = {};
-    for (const [key, entry] of Object.entries(value)) {
-      if (key === "__proto__") {
-        Object.defineProperty(out, key, {
-          value: toPlainObject(entry),
-          enumerable: true,
-          configurable: true,
-          writable: true
-        });
-      } else {
-        out[key] = toPlainObject(entry);
-      }
-    }
-    return out;
-  }
-  return value;
-}
-function parseScalar(value) {
-  const trimmed = trimSpaces(value);
-  if (/^(?:~|null|Null|NULL)$/.test(trimmed)) {
-    return "";
-  }
-  if (/^(?:true|True|TRUE)$/.test(trimmed)) {
-    return true;
-  }
-  if (/^(?:false|False|FALSE)$/.test(trimmed)) {
-    return false;
-  }
-  if (/^-?\d+$/.test(trimmed)) {
-    return Number.parseInt(trimmed, 10);
-  }
-  if (/^-?\d+\.\d+$/.test(trimmed)) {
-    return Number.parseFloat(trimmed);
-  }
-  if (trimmed.length >= 2 && trimmed.startsWith('"') && trimmed.endsWith('"')) {
-    try {
-      return JSON.parse(trimmed);
-    } catch {
-      return trimmed.slice(1, -1);
-    }
-  }
-  if (trimmed.length >= 2 && trimmed.startsWith("'") && trimmed.endsWith("'")) {
-    return trimmed.slice(1, -1).replace(/''/g, "'");
-  }
-  return trimmed;
-}
-function formatScalar(value) {
-  if (Array.isArray(value)) {
-    return flowList(value, formatFlowEntry);
-  }
-  if (typeof value === "number") {
-    return formatNumber(value);
-  }
-  if (typeof value === "boolean") {
-    return String(value);
-  }
-  if (value === null || value === undefined) {
-    return "";
-  }
-  const text = String(value);
-  if (needsQuotes(text)) {
-    return quote(text);
-  }
-  return text;
-}
-function formatNumber(value) {
-  const match = /^(-?)(\d)(?:\.(\d+))?e([-+]\d+)$/.exec(String(value));
-  if (!match) {
-    return String(value);
-  }
-  const [, sign, lead, rest = "", exponent] = match;
-  const digits = `${lead}${rest}`;
-  const shift = Number(exponent);
-  return shift > 0 ? `${sign}${digits}${"0".repeat(shift + 1 - digits.length)}` : `${sign}0.${"0".repeat(-shift - 1)}${digits}`;
-}
-function quote(text) {
-  return JSON.stringify(text).replace(UNESCAPED_PATTERN, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`);
-}
-function formatFlowEntry(value) {
-  if (Array.isArray(value) || isPlainObject(value)) {
-    throw new Error("Cannot stringify a list or mapping inside a nested list");
-  }
-  const text = formatScalar(value);
-  return text === "" || typeof value === "string" && /[,[\]{}]/.test(text) && !text.startsWith('"') ? quote(String(value ?? "")) : text;
-}
-function needsQuotes(text) {
-  return text === "" || /^\s|\s$/.test(text) || /[:#"'\u0000-\u001f]/.test(text) || text.search(UNESCAPED_PATTERN) >= 0 || /^[-?,[\]{}&*!|>%@`]/.test(text) || /^(true|false|null|yes|no|on|off|~)$/i.test(text) || /^[-+]?(\d[\d_]*(\.[\d_]*)?|\.\d[\d_]*)([eE][-+]?\d+)?$/.test(text) || /^[-+]?0[xob][0-9a-f_]+$/i.test(text) || /^[-+]?\.(inf|nan)$/i.test(text);
-}
-function isPlainObject(value) {
-  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
-}
-function withoutLeadingFrontmatter(text) {
-  const match = FRONTMATTER_BLOCK_PATTERN.exec(text);
-  if (!match) {
-    return text;
-  }
-  const lines = match[1].split(/\r?\n/);
-  if (lines[0].trim() === "" || !lines.every((line) => YAML_LINE_PATTERN.test(line))) {
-    return text;
-  }
-  return text.slice(match[0].length);
-}
-var FRONTMATTER_PATTERN, OPENING_PATTERN, SCALAR_TEXT, FRONTMATTER_PARTS_PATTERN, KEY_PATTERN, ITEM_KEY_PATTERN, LIST_ITEM_PATTERN, BLOCK_HEADER_PATTERN, UNESCAPED_PATTERN, FRONTMATTER_BLOCK_PATTERN, YAML_LINE_PATTERN;
-var init_frontmatter = __esm(() => {
-  init_exit_codes();
-  FRONTMATTER_PATTERN = /^(?:\uFEFF)?---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(?:\r?\n|$)/;
-  OPENING_PATTERN = /^(?:\uFEFF)?---[ \t]*\r?\n/;
-  SCALAR_TEXT = Symbol("scalarText");
-  FRONTMATTER_PARTS_PATTERN = /^((?:\uFEFF)?---[ \t]*\r?\n)(?:([\s\S]*?)(\r?\n))?(---[ \t]*(?:\r?\n|$))/;
-  KEY_PATTERN = /^([A-Za-z0-9_-]+):([^\r]*)$/;
-  ITEM_KEY_PATTERN = /^([A-Za-z0-9_-]+):([ \t][^\r]*)?$/;
-  LIST_ITEM_PATTERN = /^( *)-([ \t][^\r]*)?$/;
-  BLOCK_HEADER_PATTERN = /^([|>])(?:([-+])([1-9])?|([1-9])([-+])?)?$/;
-  UNESCAPED_PATTERN = /[\u007f-\u009f\u2028\u2029\ufeff\ufffe\uffff]/g;
-  FRONTMATTER_BLOCK_PATTERN = /^(?:\uFEFF)?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
-  YAML_LINE_PATTERN = /^(?:\s*$|\s*#|\s*-\s|\s*-$|\s+\S|(?:[A-Za-z0-9_][A-Za-z0-9_.-]*|"[^"\n]*"|'[^'\n]*')[ \t]*:(?:\s|$))/;
 });
 
 // src/frontmatter-keys.js
@@ -20063,12 +20076,12 @@ function checkCharacterDeaths(project, context, errors, warnings) {
     }
     for (const chapter of project.chapters) {
       if (window.deadIn(chapter.id) && castIncludes(chapter, character.id)) {
-        errors.push(err("posthumous-appearance", `${relative2(project, chapter.file)} lists ${character.id}, who died in ${character.diedIn}; move posthumous appearances to mentions`, relative2(project, chapter.file), chapter.id));
+        errors.push(posthumousAppearance(project, chapter, character));
       }
     }
     for (const scene of project.scenes) {
       if (window.deadIn(scene.chapter) && castIncludes(scene, character.id)) {
-        errors.push(err("posthumous-appearance", `${relative2(project, scene.file)} lists ${character.id}, who died in ${character.diedIn}; move posthumous appearances to mentions`, relative2(project, scene.file), chapterOf(scene)));
+        errors.push(posthumousAppearance(project, scene, character));
       }
     }
   }
@@ -20750,6 +20763,21 @@ function idText(value) {
   }
   return "";
 }
+function posthumousAppearance(project, record, character) {
+  const file = relative2(project, record.file);
+  const finding = err("posthumous-appearance", `${file} lists ${character.id}, who died in ${character.diedIn}; move posthumous appearances to mentions`, file, chapterOf(record));
+  const index = record.characters.indexOf(character.id);
+  const field = index < 0 ? "pov" : "characters";
+  const line = fieldLine(record.frontmatter, field, index);
+  const deathLine = fieldLine(character.frontmatter, "died-in");
+  if (line && deathLine) {
+    finding.locations = [
+      { file, field, line },
+      { file: relative2(project, character.file), field: "died-in", line: deathLine }
+    ];
+  }
+  return finding;
+}
 function castIncludes(record, characterId) {
   return record.characters.includes(characterId) || record.pov === characterId && !record.mentions.includes(characterId);
 }
@@ -20894,6 +20922,7 @@ function checkClock(project, errors, warnings) {
       isChapter,
       date: parsed.text,
       time: minutes === undefined ? "" : unit.time.trim(),
+      timeLine: fieldLine(unit.frontmatter, "time"),
       days: parsed.days,
       minutes,
       ...sceneWindow(parsed.days, unit.time, hours),
@@ -20990,7 +21019,14 @@ function checkTravelHours(current, reference, errors) {
   const elapsedHours = (current.latest - reference.earliest) / 60;
   if (elapsedHours < current.travelHours - 0.000000001) {
     const gap = current.exact && reference.exact ? `only ${formatHours(elapsedHours, Math.floor)}` : `at most ${formatHours(elapsedHours, Math.floor)}`;
-    errors.push(err("travel-too-fast", `${current.label} allows ${gap} for travel of ${current.travelHours}h`, current.file, current.chapter));
+    const finding = err("travel-too-fast", `${current.label} allows ${gap} for travel of ${current.travelHours}h`, current.file, current.chapter);
+    if (current.timeLine && reference.timeLine) {
+      finding.locations = [
+        { file: current.file, field: "time", line: current.timeLine },
+        { file: reference.file, field: "time", line: reference.timeLine }
+      ];
+    }
+    errors.push(finding);
   }
 }
 function sceneWindow(days, time, hours = DEFAULT_HOURS_PER_DAY) {
@@ -21323,6 +21359,7 @@ function parseClockTime(value, dayLength = DEFAULT_HOURS_PER_DAY) {
 }
 var CHEKHOV_CHAPTER_GAP = 3, QUESTION_CHAPTER_GAP = 12, TIME_RANKS, TIME_RANGES, DATE_SHAPE;
 var init_continuity = __esm(() => {
+  init_frontmatter();
   init_calendar();
   init_exemptions();
   init_findings();
@@ -39015,7 +39052,15 @@ function diagnosticsFrom(result, check) {
   ];
 }
 function diagnostic(severity, finding, check) {
-  return { severity, file: portablePath(finding.file), chapter: finding.chapter ?? null, message: finding.message, code: finding.code, check };
+  return {
+    severity,
+    file: portablePath(finding.file),
+    chapter: finding.chapter ?? null,
+    message: finding.message,
+    code: finding.code,
+    check,
+    ...finding.locations ? { locations: finding.locations } : {}
+  };
 }
 function failureDiagnostic(message, exitCode, check) {
   return diagnostic("error", failure(message, exitCode), check);
@@ -39096,7 +39141,7 @@ function projectImpact(root, change, { overridesAt, strict = false }) {
   };
 }
 function taggedFindings(result, severity) {
-  return Object.entries(result.findings).flatMap(([check, found]) => found[severity].map((finding) => ({ ...finding, check })));
+  return Object.entries(result.findings).flatMap(([check, found]) => found[severity].map(({ locations, ...finding }) => ({ ...finding, check })));
 }
 function difference(list, other) {
   const keys = new Set(other.map(findingKey));
@@ -42794,7 +42839,7 @@ function reportProjectJson(io, command, report, { ok = true, writes = [], diagno
     command,
     ok,
     data: { ...rest, checks: checkSummaries(checks) },
-    diagnostics,
+    diagnostics: report.fix?.dryRun ? diagnostics.map(({ locations, ...entry }) => entry) : diagnostics,
     writes
   });
 }
@@ -42831,12 +42876,16 @@ function printFindings(io, result) {
 `);
   }
   for (const entry of result.dismissed ?? []) {
-    io.stderr.write(`dismissed: ${outputText(entry.finding.message)} (${outputText(entry.note ?? `exemption: ${entry.reason}`)})
+    io.stderr.write(`dismissed: ${findingText(entry.finding)} (${outputText(entry.note ?? `exemption: ${entry.reason}`)})
 `);
   }
 }
+function findingText(finding) {
+  const locations = finding.locations?.map(({ file, line, field }) => `${file}:${line} (${field})`);
+  return outputText(locations ? `${finding.message} — ${locations.join(", ")}` : finding.message);
+}
 function findingLine(finding) {
-  const message = outputText(finding.message);
+  const message = findingText(finding);
   return FINDING_CODES[finding.code] === "warning" || isCustomCode(finding.code) ? `${message} [${finding.code}]` : message;
 }
 var STDIN_LABEL = "stdin", ADD_KIND_OPTIONS, WRITE_OPTIONS, COMMANDS, IMPACT_CHANGES, IMPACT_DIE, REVIEW_REASONS;

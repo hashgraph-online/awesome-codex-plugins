@@ -71,8 +71,8 @@ scale with the cost of getting the decision wrong, not with how rigorous the tes
 | `decision_class` | The decision is… | A `test_weight` that fits |
 |---|---|---|
 | **light** | reversible within days, seen by a small opted-in audience, an error caught before it harms anyone | **light**: one pass/fail bar on what is already at hand (the testers' own use, a hand count, a few real examples); no blind sampling, no outside datasets, no new recruiting |
-| **standard** | costly to reverse, or reaching people who did not opt in | **standard**: a frozen bar with a stated sample, recruited if needed |
-| **heavy** | hard or impossible to reverse, a wide audience, money, health or safety | **heavy**: the design the risk needs: for a question of how many or how much, blind samples, outside data or an experiment; for money, a paid pilot or a signed commitment; for health or safety, the testing that domain requires (a safety standard, a compliance check) |
+| **standard** | costly to reverse, reaching people who did not opt in, or taking their money | **standard**: a frozen bar with a stated sample, recruited if needed; for money, a paid pilot or a signed commitment |
+| **heavy** | hard or impossible to reverse, a wide audience, health or safety | **heavy**: the design the risk needs: for a question of how many or how much, blind samples, outside data or an experiment; for health or safety, the testing that domain requires (a safety standard, a compliance check) |
 
 **Or record the three things the class stands for, and let the check derive it** (v0.269.0):
 `decision_reversible: days | weeks | hard`, `decision_reach: opted_in | not_opted_in | everyone`,
@@ -324,12 +324,13 @@ superficial veneer of rigor. **The contract makes an edit visible. It does not m
 - Record raw results
 - Update confidence level (0.1 -> 0.9, adapted from Gilad's Confidence Meter). This is the canvas entry's own 0.0-1.0 confidence. It is not the ICE Confidence, which is a separate number on Gilad's 0-10 meter.
 - Rescore ICE for the solution with `/mycelium:ice-score` (Step 6): all three factors, not only Confidence. A test result that supports the estimate adds 3.0 on the meter; a result that contradicts it adds confidence only if the Impact or Ease estimate is changed to match.
-- If assumption validated: move to next riskiest assumption. **Update confidence** in the relevant canvas entry (opportunities.yml, .claude/diamonds/active.yml) to reflect the validated assumption — typically +0.1 to +0.15. **If the validated assumption originated from a stakeholder interview** (`source_class: internal_stakeholder` with `validated: false`): set `validated: true` in the provenance block. This resolves the organizational mythology flag (Brown) — the stakeholder belief is now confirmed by external evidence.
+- If assumption validated: move to next riskiest assumption. **Update confidence** in the relevant canvas entry (opportunities.yml, .claude/diamonds/active.yml) to reflect the validated assumption: judge it again from the evidence now on record, and write the reasons beside the number. Do not add a fixed step to the old one. **If the validated assumption originated from a stakeholder interview** (`source_class: internal_stakeholder` with `validated: false`): set `validated: true` in the provenance block. This resolves the organizational mythology flag (Brown) — the stakeholder belief is now confirmed by external evidence.
 - **A result that calls for a new test is the tree working** (v0.273.0): record the next assumption on the solution and test it in turn, rather than widening this test or its build.
-- If assumption invalidated: pivot the solution or explore alternatives. **Decrease confidence** by 0.1-0.2 to reflect the failed assumption. **If the invalidated assumption was a stakeholder belief**: update the canvas entry to reflect reality, not the stakeholder's original claim. Note the divergence in the decision log — the gap between belief and reality is a learning.
+- If assumption invalidated: adjust the solution or drop it, and let the person choose. An adjusted solution is a **new leaf** that says which one it came from and starts untested; the tested one keeps its verdict (`engine/leaf-lifecycle.md`, Phase 4). **Lower confidence** the same way: judge it again from the evidence now on record, with the reasons, not by a fixed step. **If the invalidated assumption was a stakeholder belief**: update the canvas entry to reflect reality, not the stakeholder's original claim. Note the divergence in the decision log — the gap between belief and reality is a learning.
 - Log in .claude/canvas/opportunities.yml under the solution's experiments, and on the solution
-  itself record `riskiest_assumption: {statement, cheapest_test, verdict}` (v0.253.0). The name of
-  the test is what lets an L3 move to Develop; the `verdict` (`validated` / `invalidated`) and the
+  itself record `riskiest_assumption: {statement, cheapest_test, verdict}` (v0.253.0). The test,
+  written as a sentence (20 characters or more, not a label), is what lets an L3 record
+  `start_experiment` and `commit_to_build`; the `verdict` (`validated` / `invalidated`) and the
   solution's `provenance.evidence_type` (`test-validated` when the test held) are what the L4 lock
   reads. Before 0.253.0 the L4 lock read only the diamond's own `evidence_type`, which no skill
   updated, so a tested solution never opened its L4.

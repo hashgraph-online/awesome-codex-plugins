@@ -21,3 +21,7 @@ Recompute margins using consistent monthly units, including high-usage cohorts. 
 ## Detailed scope and routing
 
 Suede pricing and packaging: chooses the value metric (seats, usage, credits, outcomes), structures tiers, compares free trial, freemium, and reverse trial, plans willingness to pay research and price increases with grandfathering, and tears down a pricing page for buyer clarity and for search and AI-assistant readability (text prices, matching schema, quotable FAQ). Returns a Pricing Decision Brief or a scored teardown. Use when deciding what to charge, restructuring tiers, pricing AI features with variable compute cost, raising prices, or fixing a pricing page that buyers or AI answers misread. NOT FOR: in-product upgrade screens (use suede-paywalls), offer bonuses and guarantees (use suede-offers), or executing billing changes.
+
+## Decision check
+
+For a price-sensitivity survey, normalize currency and billing period; flag unordered thresholds before computing curves. At price p, cheap-side cumulative shares count thresholds at or above p; expensive-side shares count thresholds at or below p. Record the tie convention and intersections. These shortlist prices to test, rather than proving the profit-maximizing price.

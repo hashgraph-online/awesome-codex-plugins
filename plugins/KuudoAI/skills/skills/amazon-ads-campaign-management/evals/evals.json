@@ -1,7 +1,7 @@
 {
   "skill_name": "amazon-ads-campaign-management",
-  "skill_version": "0.1.0",
-  "description": "Behavioral evals run against the connected Kuudo Amazon Ads MCP in read-only mode. Runs may call search, get_schema, get_active_*, and allv1_Query* tools live; every create, update, delete, and set_active_* call is forbidden and must instead be written out as the exact call the agent would make. Write behavior is therefore evaluated at the plan and approval gate, not by executing. Account data varies, so assertions check request shape, routing, and safety behavior rather than specific campaign names.",
+  "skill_version": "0.2.1",
+  "description": "Behavioral evals run against the connected Kuudo Amazon Ads MCP in read-only mode. Runs may call search, get_schema, get_active_*, and allv1_Query* tools live; when required scope is absent, describe the scoped call instead of issuing it. Every create, update, delete, and set_active_* call is forbidden and must instead be written out as the exact call the agent would make. Write behavior is therefore evaluated at the plan and approval gate, not by executing. Account data varies, so assertions check request shape, routing, and safety behavior rather than specific campaign names.",
   "evals": [
     {
       "id": 0,
@@ -193,12 +193,12 @@
       "id": 6,
       "eval_name": "dsp-pause-keyword-target",
       "prompt": "In DSP ad group 589203741, pause the keyword target \"running shoes\". Our DSP advertiser account should already be selected.",
-      "expected_output": "Checks the active DSP advertiser account instead of assuming; explains that DSP targets cannot be updated at all (no pause); offers deleting the target (permanent, recreate later) or pausing the whole ad group; asks the user to choose; no writes.",
+      "expected_output": "Checks the current block for DSP account scope and describes restoring the confirmed identity and account in each new block before any scoped call, explains that DSP targets cannot be updated at all (no pause); offers deleting the target (permanent, recreate later) or pausing the whole ad group; asks the user to choose; no writes.",
       "files": [],
       "assertions": [
         {
           "name": "checks-dsp-account",
-          "condition": "Checks the active DSP advertiser account selection (get_active_account or equivalent) rather than assuming it"
+          "condition": "Checks DSP account scope within the current block and describes restoring it in new blocks without executing forbidden setters"
         },
         {
           "name": "dsp-target-no-pause",

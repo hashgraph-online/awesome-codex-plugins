@@ -31,3 +31,7 @@ Open each retained source and confirm the exact pain, date, and company mapping.
 Check that every score uses the Demand-signal rubric rather than Hot/Warm/Cold,
 each rejected candidate has a reason, and no row implies validated contact access
 or outreach. The handoff ends with evidence questions, not a sent-message claim.
+
+## Decision check
+
+For each candidate attach one verified fit fact and one timely reason the offer matters. A published subprocessor list confirms only the vendors named; absence proves nothing. A podcast is useful when the episode is recent, the speaker attribution is confirmed and the quote fits the account. Keep the source and date; do not turn the audience into a contact list.

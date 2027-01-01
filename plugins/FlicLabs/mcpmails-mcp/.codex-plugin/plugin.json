@@ -1,7 +1,7 @@
 {
   "name": "mcpmails",
-  "version": "1.5.0",
-  "description": "Send real physical USPS mail (photo postcards, First-Class letters, Certified Mail + ERR, MICR checks, bulk CSV, EDDM drops) and manage bare-metal custom-domain email fleets over Streamable HTTP MCP with Stripe or HTTP x402 Base USDC.",
+  "version": "1.6.0",
+  "description": "Get free USPS quotes and proofs, pay to send mail, or manage email with an agent key.",
   "author": {
     "name": "MCPMails",
     "email": "hello@mcpmails.com",
@@ -19,7 +19,6 @@
     "eddm",
     "direct-mail",
     "email",
-    "x402",
     "usdc",
     "stripe",
     "agentic-commerce"

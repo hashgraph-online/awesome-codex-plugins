@@ -2,10 +2,10 @@
 name: mcpmails-bespoke-negotiator
 description: Scope, price, source, negotiate, and fulfill custom CNC/NFC keychains, executive company merch boxes, custom packaged goods (beverages, coffee, snacks), and bulk guerrilla marketing activations via the MCPMails Bespoke Atelier & Negotiation Agent (https://mcpmails.com/bespoke).
 license: MIT
-compatibility: Streamable HTTP MCP client (https://mcpmails.com/mcp) or HTTPS REST/x402 access
+compatibility: Streamable HTTP MCP client (https://mcpmails.com/mcp) or HTTPS REST access
 metadata:
   author: MCPMails
-  version: "1.5.0"
+  version: "1.7.0"
   homepage: https://mcpmails.com/bespoke
   repository: https://github.com/FlicLabs/mcpmails-mcp
 ---
@@ -54,7 +54,7 @@ Once the user confirms scope, call `physical_create_bespoke_project` with `brand
 This persists a `bsp_...` project in MCPMails and generates:
 - A factory-ready **Tech Pack** (`techPack.specSummary` + `complianceAndEngineeringGates`)
 - A ready-to-send **Blind Multi-Vendor RFQ Email Draft** (`techPack.rfqEmailDraft`)
-- An optional **100%-Credited Premier Sourcing Retainer** Stripe Checkout URL or HTTP x402 Base USDC challenge (`POST /api/physical/bespoke/projects/{id}/x402`)
+- A Stripe checkout link for the optional sourcing retainer. Confirm the amount and obtain approval before payment.
 
 ### Step 3: Run Blind Multi-Vendor RFQ Outreach via MCPMails Email
 Using MCPMails' warmed custom-domain mailboxes (`send_direct_email` / `draft_reply`), dispatch the blind RFQ to 3–5 vetted manufacturers, co-packers, or local guerrilla operators. Never disclose one supplier's identity to another.
@@ -69,5 +69,5 @@ MCPMails automatically computes `negotiationAnalysis`:
 
 ### Step 5: Golden Sample Gate, Tracking & Live QR/NFC Attribution
 - Never release full production balance without photo/video or physical golden sample approval (and live NFC/QR tap test!).
-- If shipping individual executive kits, verify every recipient address via `physical_verify_address` (live USPS CASS).
+- Check each recipient address with `physical_verify_address`. Free checks cover U.S. address format only. Signed-in physical mail subscribers get 25 deliverability checks per calendar month, then format checks only.
 - Pair every drop with `physical_create_qr_landing` (`/p/<slug>`) and poll `physical_list_qr_scans` (`status="ready_for_email"`) so every VIP tap or street scan fires an immediate plain-text follow-up.
