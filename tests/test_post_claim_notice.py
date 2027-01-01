@@ -221,16 +221,17 @@ class ClaimNoticeTests(unittest.TestCase):
 
 
 class NoticeEvidenceTests(unittest.TestCase):
-    def test_notice_says_live_then_claim_with_attributed_links(self):
+    def test_notice_lists_what_an_owner_gets_and_how_to_claim(self):
         body = MODULE.build_comment_body("author", ["owner/second", "owner/first"])
         # A GitHub markdown HTML comment swallows the whole line it sits on, so
         # the marker must be the only content on its line or nothing renders.
         self.assertEqual(body.splitlines()[0], MODULE.MARKER)
         self.assertNotIn("\\n", body)
-        self.assertIn("`owner/first`, `owner/second` are live**", body)
-        self.assertLess(body.index("live**"), body.index("## Claim your plugin"))
-        self.assertIn("It is free, takes about 30 seconds with GitHub, and needs no write access.", body)
-        for word in ("trial", "HOL Gold", "pipx", "dashboard"):
+        order = ["Congrats @author", "## Claim your plugin", "**Owner-verified badge**", "**One-click README trust badge PR**",
+                 "**Free local safety checks**", "### How to claim", "[Verify ownership of `owner/first`]",
+                 "[Verify ownership of `owner/second`]", "under 30 seconds", MODULE.CLOSING]
+        self.assertEqual([body.index(part) for part in order], sorted(body.index(part) for part in order))
+        for word in ("trial", "HOL Gold"):
             self.assertNotIn(word, body)
         links = re.findall(r"https://hol\.org/guard/plugins\?[^)]+", body)
         queries = [parse_qs(urlparse(link).query) for link in links]
@@ -311,14 +312,16 @@ class NoticeEvidenceTests(unittest.TestCase):
             with self.assertRaises(MODULE.GitHubCommentsFetchError):
                 MODULE.has_existing_claim_comment()
 
-    def test_claimed_project_gets_its_listing_and_no_claim_link(self):
+    def test_claimed_project_gets_its_listing_and_the_same_benefits(self):
         body = MODULE.build_comment_body("Owner", (), {"owner/plugin": "/registry/plugins/owner%2Fplugin"})
         self.assertEqual(body.splitlines()[0], MODULE.MARKER)
-        self.assertIn("**`owner/plugin` is live**, and your claim is active.", body)
+        self.assertIn("**`owner/plugin`**: your claim is active.", body)
         self.assertIn("[See the listing](https://hol.org/registry/plugins/owner%2Fplugin)", body)
         self.assertIn("[Open your project page](https://hol.org/guard/plugins)", body)
+        for benefit in ("**Owner-verified badge**", "**One-click README trust badge PR**", "**Launches and posts**", "**Free local safety checks**"):
+            self.assertIn(benefit, body)
         self.assertNotIn("claim=", body)
-        self.assertIn("and its claim is active", MODULE.build_comment_body("author", (), {"owner/plugin": None}))
+        self.assertIn(": its claim is active", MODULE.build_comment_body("author", (), {"owner/plugin": None}))
 
     def test_strange_listing_address_is_not_posted(self):
         for listing in (None, 7, "https://evil.example/x", "/registry/plugins/x) [y](z", "/registry/plugins/../x"):
@@ -327,7 +330,7 @@ class NoticeEvidenceTests(unittest.TestCase):
 
     def test_only_the_missing_claim_is_asked_for(self):
         body = MODULE.build_comment_body("owner", {"owner/first", "owner/second"}, {"owner/first": None})
-        self.assertIn("`owner/first` is live**, and your claim is active", body)
+        self.assertIn("**`owner/first`**: your claim is active", body)
         self.assertIn("claim=owner%2Fsecond", body)
         self.assertNotIn("claim=owner%2Ffirst", body)
 
@@ -448,16 +451,19 @@ class AnnouncementTests(unittest.TestCase):
 
     def test_current_announcement_follows_the_claim_in_new_and_replaced_notices(self):
         self.path.write_text('{"phases": [{"until": "2999-01-01T00:00:00Z", "text": " **Event:** join us "}]}', encoding="utf-8")
-        expected = f"{MODULE.build_comment_body('author', {'owner/plugin'})}\n\n---\n\n**Event:** join us"
+        plain = MODULE.build_comment_body("author", {"owner/plugin"})
+        expected = plain.replace(MODULE.CLOSING, f"---\n\n**Event:** join us\n\n---\n\n{MODULE.CLOSING}")
+        self.assertNotEqual(expected, plain)
         self.assertTrue(MODULE.post_comment("author", {"owner/plugin"}))
         self.assertEqual(self.sent(), expected)
         self.assertTrue(MODULE.update_comment(7, "author", {"owner/plugin"}))
         self.assertEqual(self.sent(), expected)
 
-    def test_announcement_closes_a_notice_without_claim_steps(self):
+    def test_announcement_is_also_in_a_notice_without_claim_steps(self):
         self.path.write_text('{"phases": [{"until": "2999-01-01T00:00:00Z", "text": "Event"}]}', encoding="utf-8")
         self.assertTrue(MODULE.post_comment("author"))
-        self.assertEqual(self.sent(), f"{MODULE.build_comment_body('author')}\n\n---\n\nEvent")
+        self.assertEqual(self.sent(), MODULE.build_comment_body("author").replace(
+            MODULE.CLOSING, f"---\n\nEvent\n\n---\n\n{MODULE.CLOSING}"))
 
     def test_announcement_changes_with_the_date_and_stops_at_its_end(self):
         self.path.write_text(

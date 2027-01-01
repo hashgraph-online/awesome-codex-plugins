@@ -240,7 +240,7 @@ def owner_handoff_section(result: dict[str, object], medium: str = "pr_comment",
     if not repos:
         return ""
     def links(names: list[str]) -> str:
-        return ", ".join(f"[claim `{repo}`]({handoff_link(CLAIM_URL, medium, content, claim=repo)})" for repo in names)
+        return ", ".join(f"[verify ownership of `{repo}`]({handoff_link(CLAIM_URL, medium, content, claim=repo)})" for repo in names)
 
     # Nobody can claim a project of another account before it is listed.
     author = result.get("author_login")
@@ -254,7 +254,7 @@ def owner_handoff_section(result: dict[str, object], medium: str = "pr_comment",
         "",
     ]
     if own:
-        lines.append(f"- **Claim the listing** (now, active after the merge): {links(own)}")
+        lines.append(f"- **Get a head start on your owner badge and project page**: {links(own)}")
     if others:
         lines.append(f"- **Your team's project?** Claim it after the merge: {links(others)}")
     lines += ["", CLAIM_BENEFITS]
