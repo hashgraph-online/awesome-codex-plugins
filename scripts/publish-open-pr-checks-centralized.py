@@ -22,6 +22,26 @@ sys.modules[SPEC.name] = PUBLISHER
 SPEC.loader.exec_module(PUBLISHER)
 
 
+# What went wrong, by the scan step that failed.
+SCAN_PROBLEMS = (
+    ("Check out contributed repository",
+     "We could not download the repository. Check that the link is right and that the repository is public."),
+    ("Prepare delivered catalog bundle",
+     "We could not build the plugin for this entry. The most common reason: the repository has no valid "
+     "`.codex-plugin/plugin.json` or portable `plugin.json`, or the name in it differs from the entry in the list."),
+    ("Run HOL AI Plugin Scanner", "The scan of the repository did not reach 75 out of 100."),
+    ("Scan delivered catalog bundle", "The scan of the plugin files did not reach 75 out of 100."),
+)
+SCAN_UNFINISHED = "The plugin scan did not finish, so there is no score yet."
+
+
+def scan_problem(jobs: list[str]) -> str:
+    """Say in plain words why the scan jobs of a pull request did not pass."""
+
+    problems = [text for step, text in SCAN_PROBLEMS if f"failure: {step}" in jobs]
+    return " ".join(problems) or SCAN_UNFINISHED
+
+
 def check_summary(result: dict[str, object], scanner_jobs: dict[int, list[str]]) -> tuple[str, str, str]:
     number = result.get("pr_number")
     state = result.get("state")
@@ -55,12 +75,7 @@ def check_summary(result: dict[str, object], scanner_jobs: dict[int, list[str]])
                 "Centralized score threshold passed",
                 f"All {len(jobs)} centralized scanner job(s) met the score threshold of 75/100; finding severities are advisory.",
             )
-        job_details = ", ".join(jobs) if jobs else "no scanner job conclusion was recorded"
-        return (
-            "failure",
-            "Centralized score not established",
-            f"The centralized scan did not establish a score of at least 75/100 ({job_details}); keep the contribution blocked until a passing score is available.",
-        )
+        return ("failure", "Plugin check failed", scan_problem(jobs))
 
     raise RuntimeError(f"unknown validator result state: {state}")
 
@@ -86,19 +101,22 @@ def remediation_comment(
 
     reasons = result.get("failure_reasons")
     failure_lines = [item for item in reasons if isinstance(item, str)] if isinstance(reasons, list) else []
-    details = " ".join(failure_lines) if failure_lines else summary
-    if result.get("state") == "scan":
-        guidance = "Resolve the scan failure and rerun the centralized scan; listing requires a completed score of at least 75/100."
-        guidance += f" If the completed score is below 75/100 and your source repository does not already run the scanner, source-repository scanner CI is recommended, not required: use the SHA-pinned workflow in the [scanner guide]({PUBLISHER.SCANNER_GUIDE_URL}), reproduce locally using your project's documented toolchain, run the same pinned scanner in CI, fix or document rule-level findings, link the source run, rerun the catalog scan, and request review."
-        guard_note = PUBLISHER.guard_opportunity_sentence(guard_candidates)
-        return PUBLISHER.with_marker(
-            f"{details} {guidance} Source-repository scanner CI is optional. [Latest sweep]({run_url}).",
-            guard_note,
+    details = f"{'; '.join(failure_lines)}." if failure_lines else summary
+    requirements = "https://github.com/hashgraph-online/awesome-codex-plugins/blob/main/CONTRIBUTING.md"
+    if details == SCAN_UNFINISHED:
+        fix = "**What to do:** Look at the run. If it does not point to your repository, wait for the next check."
+    elif result.get("state") == "scan":
+        fix = (
+            f"**What to do:** Fix this in your repository. The [requirements]({requirements}) show the files a plugin needs, "
+            f"and the [scanner guide]({PUBLISHER.SCANNER_GUIDE_URL}) shows how to run the scan yourself. "
+            "A listing needs at least 75 out of 100."
         )
-    guard_note = PUBLISHER.guard_opportunity_sentence(guard_candidates)
+    else:
+        fix = f"**What to do:** Correct the entry in this pull request. The [requirements]({requirements}) show the format."
     return PUBLISHER.with_marker(
-        f"The catalog change could not be validated: {details} Fix the catalog format/source discovery problem and push the correction. [Latest sweep]({run_url}).",
-        guard_note,
+        f"❌ **Check failed.** {details} [See the run]({run_url}).",
+        f"{fix} The check runs again after each push to this pull request, and once a day.",
+        PUBLISHER.guard_opportunity_sentence(guard_candidates),
     )
 
 

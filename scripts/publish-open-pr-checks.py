@@ -102,6 +102,16 @@ def github_api(repository: str, path: str, token: str, *, method: str = "GET", p
         raise RuntimeError(f"GitHub API {method} {path} failed: {error}") from error
 
 
+def failed_step(job: dict[str, object]) -> str:
+    """Name the first step that failed, so the comment can say what went wrong."""
+
+    steps = job.get("steps")
+    for step in steps if isinstance(steps, list) else []:
+        if isinstance(step, dict) and step.get("conclusion") == "failure" and isinstance(step.get("name"), str):
+            return f": {step['name']}"
+    return ""
+
+
 def scan_conclusions(repository: str, run_id: str, token: str) -> dict[int, list[str]]:
     """Return scanner job conclusions grouped by pull request number."""
 
@@ -124,7 +134,7 @@ def scan_conclusions(repository: str, run_id: str, token: str) -> dict[int, list
             match = SCAN_JOB_RE.search(name)
             if match:
                 number = match.group(1) or match.group(2)
-                conclusions.setdefault(int(number), []).append(conclusion)
+                conclusions.setdefault(int(number), []).append(conclusion + failed_step(job))
         if len(jobs) < 100:
             return conclusions
         page += 1
@@ -199,10 +209,10 @@ def one_paragraph(text: str) -> str:
     return " ".join(text.split())
 
 
-def with_marker(paragraph: str, note: str = "") -> str:
-    """Keep Markdown prose, and an optional second paragraph, ahead of the hidden marker."""
+def with_marker(*paragraphs: str) -> str:
+    """Keep Markdown paragraphs, without the empty ones, ahead of the hidden marker."""
 
-    parts = [one_paragraph(part) for part in (paragraph, note) if part]
+    parts = [one_paragraph(part) for part in paragraphs if part]
     return "\n\n".join(parts) + f" {COMMENT_MARKER}"
 
 
