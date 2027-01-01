@@ -42,6 +42,16 @@ def scan_problem(jobs: list[str]) -> str:
     return " ".join(problems) or SCAN_UNFINISHED
 
 
+def sentence(reason: str) -> str:
+    """Write one reason as a sentence. A project name or code at the start stays as it is."""
+
+    reason = reason.strip().rstrip(".;")
+    first = reason.split(" ", 1)[0]
+    if first.isalpha() and first.islower():
+        reason = reason[0].upper() + reason[1:]
+    return f"{reason}."
+
+
 def check_summary(result: dict[str, object], scanner_jobs: dict[int, list[str]]) -> tuple[str, str, str]:
     number = result.get("pr_number")
     state = result.get("state")
@@ -101,7 +111,7 @@ def remediation_comment(
 
     reasons = result.get("failure_reasons")
     failure_lines = [item for item in reasons if isinstance(item, str)] if isinstance(reasons, list) else []
-    details = f"{'; '.join(failure_lines)}." if failure_lines else summary
+    details = " ".join(sentence(item) for item in failure_lines if item.strip()) or summary
     requirements = "https://github.com/hashgraph-online/awesome-codex-plugins/blob/main/CONTRIBUTING.md"
     if details == SCAN_UNFINISHED:
         fix = "**What to do:** Look at the run. If it does not point to your repository, wait for the next check."
