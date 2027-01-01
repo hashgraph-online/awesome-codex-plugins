@@ -4,6 +4,27 @@ Read this only for a change without `parallel start`. Reuse the selected backend
 For Cloud finish all assigned assertion reviews, sync, validate and combine
 review groups before `eval check --env cloud --plan-upload`. Follow the
 [batch instructions](commands.md) for quota and one approval per frozen plan.
+Read the preview's `cost` before asking. Report `max_new_jobs` by kind,
+`recover_jobs`, the concurrency limit (`jobs`), `peak_concurrent_calls`
+and `waves`. Cloud defaults to one worker. For independent packages,
+preview with an explicit `--jobs N` to see how much can overlap and keep
+that value for execution. Shared resources can force calls to run alone.
+Two stability attempts run sequentially inside one worker. Each new
+attempt needs a separate VM receipt. For example, 12 new packages with
+one positive fixture and one empty probe each require 24 jobs.
+
+`cost.input_bytes.total` counts the uncompressed portable inputs for
+every new job, including each copy of the application and each fixture
+adapter. `repeated_application` counts copies beyond the first of each
+file with identical path, permissions and contents. It is already included.
+`cost.build_context` breaks application bytes into project files and
+generated build inputs, such as the Dockerfile. Cloud rewrites
+Compose and adds archive metadata before compression. Recovery of an
+accepted job adds no upload. `worker_timeout_budget_minutes` sums the
+longest worker timeout in each wave. Describe it as a timeout budget.
+Actual duration depends on provisioning and execution, with additional
+time for local preparation, admission, shutdown and checking evidence.
+
 For local proof use `--env docker`. Never substitute local
 proofs, a runtime probe or Cloud readiness for a Cloud package proof.
 Follow the next allowed

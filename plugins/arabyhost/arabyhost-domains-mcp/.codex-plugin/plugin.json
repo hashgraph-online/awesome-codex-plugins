@@ -1,0 +1,36 @@
+{
+  "name": "arabyhost-domains",
+  "version": "1.1.0",
+  "description": "Check if a domain name is available and what it costs in Egyptian pounds, Saudi riyals or US dollars, from inside your AI assistant. Read only, no key.",
+  "author": {
+    "name": "ArabyHost",
+    "email": "support@arabyhost.com",
+    "url": "https://arabyhost.com/en/"
+  },
+  "homepage": "https://arabyhost.com/en/domain-registration/",
+  "repository": "https://github.com/arabyhost/arabyhost-domains-mcp",
+  "license": "MIT",
+  "keywords": [
+    "domains",
+    "domain-names",
+    "domain-search",
+    "web-hosting",
+    "egypt",
+    "arabic",
+    "mcp"
+  ],
+  "interface": {
+    "displayName": "ArabyHost Domains",
+    "shortDescription": "Find a free domain and its price",
+    "longDescription": "Check whether a domain name is free and what it costs to register, renew or transfer, in Egyptian pounds, Saudi riyals or US dollars. Read only: no account, no key, and it cannot buy anything.",
+    "developerName": "ArabyHost",
+    "category": "Productivity",
+    "websiteURL": "https://arabyhost.com/en/guides/search-domain-with-ai/",
+    "privacyPolicyURL": "https://arabyhost.com/en/legal/privacy/",
+    "termsOfServiceURL": "https://arabyhost.com/en/legal/terms/",
+    "composerIcon": "./assets/logo.png",
+    "logo": "./assets/logo.png"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

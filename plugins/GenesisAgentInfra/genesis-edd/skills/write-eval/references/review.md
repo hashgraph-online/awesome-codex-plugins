@@ -123,6 +123,14 @@ fills its group's `.genesis/edd/<change>/review/<n>.json`, a template
 Otherwise write it from the file `eval review <change> --template <file>`
 writes (outside the project). Keep each digest as the template gives it.
 
+If two scenarios in a package use the same THEN or AND text, the template
+includes `requirement` and `scenario` on those lines. Preserve both fields
+and review each scenario separately, even when the expected result is the
+same. For older grouped reviews missing these fields, run `eval plan` again,
+have an independent reviewer answer the affected lines and run
+`eval review <change> --combine`. Check that each answer names its own
+scenario before requesting an upload preview.
+
 ```json
 {
   "schema_version": "1.0",

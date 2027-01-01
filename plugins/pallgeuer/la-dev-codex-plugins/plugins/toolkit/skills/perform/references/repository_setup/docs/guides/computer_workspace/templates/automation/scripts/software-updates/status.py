@@ -12,7 +12,7 @@ import stat
 import sys
 
 CONFIG = pathlib.Path("config/software-updates.json")
-INVENTORY = pathlib.Path("tasks/software-updates.json")
+INVENTORY = pathlib.Path("tasks/software/software-updates.json")
 STAMP = pathlib.Path(".local/state/agents-software-updates/aptup-completed")
 CATEGORIES = ("Pending now", "After reboot, sleep/resume or fresh login", "Deferred", "Future", "Recurring")
 FOLLOW_UPS = dict(zip(("pending", "transition", "deferred", "future", "unknown"), CATEGORIES))
@@ -196,7 +196,10 @@ def main():
     try:
         result = report(args.repo, parse_date(args.as_of) if args.as_of else datetime.date.today())
     except (OSError, TypeError, ValueError, OverflowError) as error:
-        print("Software updates: inventory or policy unavailable ({})".format(type(error).__name__), file=sys.stderr)
+        if isinstance(error, FileNotFoundError) and error.filename == str(args.repo / INVENTORY):
+            print("Software updates: expected inventory at {}".format(INVENTORY), file=sys.stderr)
+        else:
+            print("Software updates: inventory or policy unavailable ({})".format(type(error).__name__), file=sys.stderr)
         return 2
     if args.json:
         print(json.dumps(result, ensure_ascii=True))

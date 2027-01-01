@@ -6,7 +6,7 @@
 // v0.1-20 (user 2026-09-26) — the host's own language setting counts too (Codex: adapters/codex/language.ts). Order: a
 // panel's report while that setting is the one it was seen with, else the setting, else the last report, else the
 // system language.
-// v0.11: split from language.ts (docs/v0.11/plan.md); the host's setting comes in as `uiLocale`.
+// v0.11: split from language.ts (docs/history/v0.11/plan.md); the host's setting comes in as `uiLocale`.
 // Input: language tags (BCP 47 or POSIX, e.g. "zh-CN", "zh_TW.UTF-8", "en-US"), the environment, the data directory.
 // Output: "zh" | "en"; <data dir>/language.json = { "lang": "zh", "source": "codex" | "system", "at": "…", "codexLocale": "zh-CN" | null }.
 

@@ -45,10 +45,11 @@ Agent Harness Skills 的目标不是增加仪式感，而是把这些关键约�
 
 ## 包含的 Skills
 
-套件主动保持精简：4 个核心 skill，加 1 个按需使用的治理 skill。
+套件主动保持精简：4 个核心 skill，加 2 个按需使用的治理和复审 skill。
 
 - `repo-harness-assessment`：评估仓库 agent/harness 成熟度，统一 agent 入口，映射现有角色并找出最小补强路径。
 - `repo-contracts-and-boundaries`：把架构、schema、结构质量、baseline/allowlist 变成机械检查和渐进债务收敛。
+- `review-loop` 对复杂变更进行独立复审、逐项核验证据，并判断何时停止。
 - `validation-harness-design`：设计验证入口、test matrix、JSON/JUnit 输出和 CI 门禁。
 - `runtime-evidence-and-tracing`：设计 run id、request id、artifact bundle、运行 trace 和故障证据闭环。
 - `work-state-and-delivery`：按需协调设计文档、工作状态、exec plan、交付记录、验收标准、artifact 和仓库级 commit coupling 策略。
@@ -62,6 +63,14 @@ Agent Harness Skills 的目标不是增加仪式感，而是把这些关键约�
 - `references/harness-profiles.json`：machine-readable repository archetypes、role mapping 和 role-to-skill routing，覆盖 library、service、monorepo、CLI/tooling、docs-only、regulated/high-audit repository。
 - `templates/`：中立 starter templates，覆盖 entrypoint、validation matrix、delivery record、work-state surface、runtime evidence summary 和 quality report。
 - `Detected Mapping`：每个 skill 输出都应先列出当前仓库已有的等价 artifact，再推荐新增文件。
+
+## 专项核验
+
+专项工具随现有技能分发，使用 Python 3.11 或更新版本。[指令评测](skills/repo-harness-assessment/references/skill-evaluation.md)生成三组盲测任务并对独立结果计分。[变更与验收](skills/validation-harness-design/references/impact-and-upkeep.md)追踪下游依赖，检查验收入口和基线漂移。[重复错误](skills/repo-contracts-and-boundaries/references/recurring-errors.md)把稳定的文本违规模式转成可回放的检查。工具不会自行调用模型、启动应用或创建定时任务。
+
+[独立评审](skills/review-loop/references/panel.md)支持多方案盲评，并对照原版和候选版本复跑反例。[并行分工与交接](skills/work-state-and-delivery/references/batch.md)按依赖和写入范围分配任务，记录每次决定及证据。夜间任务可以在截止时间和尝试次数内恢复，完成后交给人复核。
+
+[形式化验证](skills/repo-contracts-and-boundaries/references/formal.md)用 TLC 和 Lean 4 核对并发重试模型。[历史经验](skills/repo-harness-assessment/references/lessons.md)从选定记录提炼可复核的经验。[跨模型分工](skills/work-state-and-delivery/references/dispatch.md)按数据权限、可用容量和预算分配任务。[本地合并](skills/work-state-and-delivery/references/merge.md)限于经明确授权的专用裸仓库，默认预演，只有显式执行才会快进目标分支。
 
 ## 适用场景
 

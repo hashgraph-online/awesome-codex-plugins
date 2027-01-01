@@ -1,0 +1,35 @@
+{
+  "property": "one_success_per_date",
+  "initial": "Waiting",
+  "states": {
+    "Waiting": {
+      "early": ["Waiting", "before_schedule"],
+      "due": ["Done", "checked"],
+      "fail": ["Retry", "failed"],
+      "next_month": ["January", "checked"]
+    },
+    "Retry": {
+      "due": ["Done", "checked"],
+      "fail": ["Retry", "failed"],
+      "next_month": ["January", "checked"]
+    },
+    "Done": {
+      "due": ["Done", "already_checked"],
+      "fail": ["Done", "already_checked"],
+      "next_month": ["January", "checked"]
+    },
+    "January": {
+      "next_month": ["January", "already_checked"]
+    }
+  },
+  "formal": {
+    "tool": "scheduler_product",
+    "owner": "Stable updater maintainers",
+    "model": "examples/properties/checker.py",
+    "code": "scripts/forge/stable_update/update.py",
+    "mapping": "last represents last_success_date. The scheduled branch of _run_locked compares it to today's date. In this model both simulated hosts must succeed before _check_release writes it.",
+    "bounds": "Four chart states, three stored dates including absent, four events, all reachable pairs.",
+    "assumptions": "One installation, serial invocations, fixed local clock per event and a stable release.",
+    "exclusions": "Real host installation, networking, lock contention and operating system trigger delivery."
+  }
+}

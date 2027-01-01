@@ -42,7 +42,17 @@ const tentative = /未定稿|(?:暂|先|还|并)?(?:不|别|没).{0,3}(?:定稿|
 
 // A user's explicit boundary also applies to the upload itself. Such a
 // message must not be reduced to the positive choice in its second clause.
+// Explicit requests to forget previously reviewed material apply to both
+// desktop paths. A single retracted edit ("forget the QR code") does not
+// erase the whole design, and "I forget which one" is a recall question.
+export function forgetReview(prompt:string):boolean {
+  const text=prompt.normalize("NFKC").replace(/’/g,"'").toLowerCase();
+  return /(?:^|[,.!?。，！；;\n]\s*)(?:please |can you |could you |i want you to )?(?:forget|erase|remove from memory|stop remembering) (?:all (?:of )?)?(?:(?:these|those|my|the|our|previous|earlier|this|that|project|original|recent|uploaded) ){0,4}(?:pictures?|images?|uploads?|drawings?|drafts?|designs?|screenshots?|selections?|choices?|feedback|reviews?|entire discussion|conversation|chat)\b/.test(text) ||
+    /(?:图片|这组图|原图|稿件|反馈|选择|改稿记录|修改意见).{0,18}(?:都|全部)?(?:忘掉|别再记|不要再记|不要再保留)|(?:请|帮我|把|^|[，。,\s])(?:忘掉|忘记)(?:之前|上次|这些|那些|这组|这几张|所有|刚才|全部|我的|的){0,5}(?:图片|图稿|图|设计稿|选稿|改稿记录|反馈|修改意见)|(?:删除|清除)(?:所有|全部|这组|之前|上次|这次|的){0,4}(?:改稿|选稿|反馈|图片)(?:历史|记录|记忆)/.test(text);
+}
+
 export function privateOnly(prompt: string): boolean {
+  if (forgetReview(prompt) || /(?:以后|其他|下一次|之后|后面)(?:的)?(?:对话|会话).{0,12}(?:别|不要)(?:再)?(?:带|提|用|记|说)|(?:不再|不要|别).{0,8}(?:留存|带到其他|保留记录)|\b(?:do not|don['’]t|never|stop) (?:ever |keep on )?(?:keep|retain|save|reuse|remember|bring up|mention) (?:any |my |this |the |these |those |it\b).{0,64}\b(?:chat|conversation|session|image|design|feedback|draft|record|thread)s?\b/i.test(prompt)) return true;
   return /(?:不|别|禁止|严禁|切勿|停止|拒绝|取消).{0,24}(?:跨(?:端|助手|会话|模型)|共享|分享|同步|外传|转发|发给|传给|给.{0,8}(?:看|使用))|(?:仅限|只限|仅供|只在|留在).{0,8}(?:本地|当前|本|这[个次])(?:会话|对话|助手|模型|使用|里)?|\b(?:never|don't|don’t|do not|stop|no)\b.{0,30}\b(?:shar(?:e|ing)|forward|send|pass|sync|transfer|handoff|export)\b|\b(?:private|local only|this (?:session|chat|conversation) only|keep .{0,16} (?:here|local))\b/i.test(prompt);
 }
 

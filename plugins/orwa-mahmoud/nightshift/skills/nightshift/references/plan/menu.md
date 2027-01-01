@@ -18,17 +18,18 @@ day loses nothing and the question is not asked twice for the same plan:
 
 ## Evidence lines and shift-wide evidence
 
-Read `evidence/catalog.md` and suggest one `Evidence:` line per item, beside its `Verify:`.
+Read `evidence/catalog.md` and suggest one `Evidence:` line per item.
 List the entries with `ns catalog-index --catalog evidence` and read in full only the entries that
 fit the drafted items. Each line names its source. Where an owner's entry and a shipped entry both
 fit, suggest the owner's. When no entry fits an item, offer once to draft one from
 the template in force (`ns catalog-index --catalog evidence --template`). Show the draft, and write
-it only after the owner says yes, as a copy of that template named `<key>.md`, in this project's
-`.nightshift/catalogs/evidence/` or the user folder for every project, whichever the owner names. Then
+it only after the owner says yes, as a copy of that template named `<key>.md`, in the user folder
+for every project or in this project's `.nightshift/catalogs/evidence/`, whichever the owner names. Then
 ask once, for the whole plan rather than per item, which shift-wide settings to include: evidence
 every item should carry (`receipts.evidence.default`), a file map on every receipt
 (`receipts.evidence.fileMap`), an architecture diagram kept current
-(`receipts.evidence.architecture`). Each stays off unless the owner says yes. When evidence lines
+(`receipts.evidence.architecture`), a page of what ran beside each receipt
+(`receipts.evidence.commands`). Each stays off unless the owner says yes. When evidence lines
 were picked, also ask once for the whole plan, with the defaults shown: `receipts.evidence.check`
 (off), `receipts.evidence.review` (off), and `receipts.evidence.unavailable` (hold when check is
 block, otherwise note). The owner may set any of them on an item's `Evidence:` line, as
@@ -72,7 +73,7 @@ a data shape, a migration, or something every later item builds on. Then propose
 let the owner decide:
 
 - move it first, so everything after builds on it once it is known to hold, or
-- add a checkpoint item right after it, whose Verify proves the contract the rest depend on.
+- add a checkpoint item right after it, whose done proves the contract the rest depend on.
 
 Change the order or add the item only on the owner's yes. When no item stands out, say so in one
 line and change nothing.

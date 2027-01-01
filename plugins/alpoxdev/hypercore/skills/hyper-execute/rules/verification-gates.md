@@ -16,6 +16,8 @@ Every row passes all five inside its wave worktree before any checkbox flips.
 
 A gate that cannot run is `not-run`, never a pass. Record it with the reason and block the row.
 
+A command that fails and then passes with no change is flaky, not green: keep both outputs and hold the row at `needs-fix` until the cause is fixed. The exception is a first failure whose own output names an environment fault outside the change (network, registry, a missing service): record that fault with both outputs, and the later clean run counts.
+
 ## 2. Real-Surface QA Shapes
 
 The artifact must come from the surface the user will meet.
@@ -81,6 +83,7 @@ Rules:
 - The verifier must be independent: a fresh worker or a gate reviewer that did not implement or materially rewrite the row.
 - Give the verifier the plan row, its acceptance lines, and the artifacts themselves, never the worker's summary alone.
 - A claim of tests that were never run is `needs-fix` with `failure_class: product`, even when the diff looks correct.
+- A test, fixture, or check that the diff deletes, skips, or weakens without the row calling for it is `needs-fix`, even when everything is green.
 - A verifier that could not reproduce the result returns `needs-human-review` with its evidence list, not `confirmed`.
 - `confidence` is the verifier's own number and never substitutes for the artifact.
 
@@ -88,9 +91,10 @@ Rules:
 
 - Attempts are counted per row, across all its sub-tasks and re-splits, and timed from `checkpoint_opened_at`, which is set at the row's first dispatch.
 - A failure signature is the failing check plus its first error line, with volatile values stripped: temp paths, timestamps, process ids, run ids, and durations.
-- Stop the row when any of these holds: the same signature repeats on consecutive attempts; the third attempt fails; four hours pass from the first dispatch; or a lane ends or the session resumes with no verdict and the four-hour bound has already passed.
+- A retry dispatch carries the previous verdict, its signature, and the evidence path.
+- Stop the row when any of these holds: the same signature repeats on consecutive attempts; the third attempt fails; four hours pass from the first dispatch; a lane ends or the session resumes with no verdict and the four-hour bound has already passed; or the evidence shows the acceptance cannot be met as written.
 - A harness failure - the runner, fixture, CI job, or environment failed before the product behavior was exercised - gets one repair dispatch inside the checkpoint, and that dispatch does not count as an attempt. If it recurs after the repair, stop as above, name the harness gap, and append the one harness-repair follow-up row described below.
-- On a stop: revert that row's unverified changes in the wave worktree, flip the row to `- [~]`, append `Unmet: <the gap, the last signature, the attempt count>`, cancel its lane, and continue with the remaining rows.
+- On a stop: revert that row's own unverified changes in the wave worktree, flip the row to `- [~]`, append `Unmet: <the gap, the last signature, the attempt count>`, cancel its lane, and continue with the remaining rows.
 - `- [~]` counts as closed for run completion and never as a met dependency. The moment a row closes `[~]`, every open row that depends on it, directly or transitively, closes `[~]` immediately with `Unmet: dependency <n> blocked`, where `<n>` is the nearest blocked ancestor. Write one `row.blocked` ledger event per affected row, count no attempts for them, cancel their lanes, and continue with the independent rows.
 - Final verification rows are never dependents of a `[~]` row. They verify the landed work and report each `[~]` row as a known gap; that gap alone does not fail a final row.
 - A `[~]` row is never re-queued as a new row in this run, by the blast-radius rule or by a final-wave verdict. The harness-repair follow-up below is the only exception.

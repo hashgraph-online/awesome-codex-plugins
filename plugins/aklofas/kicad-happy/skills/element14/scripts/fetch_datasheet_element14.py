@@ -27,7 +27,9 @@ import argparse
 import json
 import os
 import sys
-import _core_path  # noqa: F401
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import _core_path  # noqa: F401, E402
 from distributor_core.download import try_alternative_sources, add_download_args, apply_download_args
 from distributor_core.verify import fetch_mismatch, refuse_fetch_hit, same_part, verify_datasheet
 from distributor_core.manifest import _friendly_filename

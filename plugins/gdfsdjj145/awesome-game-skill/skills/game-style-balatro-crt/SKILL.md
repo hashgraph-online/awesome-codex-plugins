@@ -1,5 +1,5 @@
 ---
-name: balatro-crt-arcade
+name: game-style-balatro-crt
 description: "Studio-grade Balatro-inspired CRT Neon Deck & Arcade art-direction skill for Web/WebGL2, Godot 4, and Unity URP. Ships real domain-warped casino plasma + CRT scanline + chromatic aberration shaders (.glsl, .gdshader, .hlsl), 3D tilted embossed card CSS tokens, cascading Chips x Mult scoring choreography, and anti-AI-slop guardrails."
 license: MIT (GameSkill Free Studio Masterpiece)
 metadata:

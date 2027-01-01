@@ -1,0 +1,23 @@
+{
+  "property": "single_delivery",
+  "initial": "Ready",
+  "states": {
+    "Ready": {
+      "send": ["Sent", "delivered"],
+      "fail": ["Ready", "retry"]
+    },
+    "Sent": {
+      "send": ["Sent", "duplicate"]
+    }
+  },
+  "formal": {
+    "tool": "lean",
+    "owner": "nicodeen example maintainers",
+    "model": "Delivery.lean",
+    "code": "delivery.py",
+    "mapping": "deliver mirrors delivery.py. false is Ready and true is Sent. The deliveries function counts delivered outcomes.",
+    "bounds": "One item, every finite list of send and fail actions, including fail after Sent.",
+    "assumptions": "Serial calls starting unsent. Failure happens before delivery. The flag survives every call.",
+    "exclusions": "Concurrency, crashes, transport effects, persistence and guarantees of eventual delivery."
+  }
+}

@@ -7,10 +7,13 @@
 //   setup --issuer <url> [--gateway <url>] [--provisioner <url>] [--env <name>] [--profile <name>] [--app-url <url>]
 //   request [--why <text>] [--note <text>] [--enroll-code <code>] [--capabilities <a,b>] [--open]
 //                                                                ask for a grant; prints the check code and the link
-//   wait [--timeout <seconds>]                                   until the owner decided
+//   wait [<approval link> | <deploy or pool change id> | <capability>] [--timeout <seconds>]
+//                                                                until the owner decided (default: the grant request);
+//                                                                run in the background, its end tells the agent
 //   ensure [--wait <seconds>] [--why <text>]                     a live grant: reuse, renew, collect or ask
 //   why <text>                                                   say why this environment asks (also for what waits)
 //   need <capability> --why <text> [--wait <seconds>]            a capability, approved for this environment
+//        [--title <text>] [--max-usd <n> [--estimate-usd <n>] [--services <a,b>]]   the task, and what it will spend where
 //   status                                                       the deployment, the grant, what waits
 //   gateway [check]                                              the gateway's base URLs for this grant
 //   env [--export] [--format shell|dotenv|json] [--write <file>] [--service <name>]
@@ -37,7 +40,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { qrSvg, qrText } from "./qr.mjs";
 
-export const VERSION = "0.4.0";
+export const VERSION = "0.5.3";
 const APP_SOURCE = "https://github.com/chekusu/shipkey-ios";
 const DOCS = "https://github.com/chekusu/shipkey/blob/main/docs/gateway.md";
 const PLUGIN_REPO = "chekusu/shipkey-agent-plugin";
@@ -264,6 +267,25 @@ function whyFor(flags) {
   return text ? text.slice(0, 500) : null;
 }
 
+/** What the request will spend, for the owner to read as an amount: --max-usd, --estimate-usd, --services. */
+function spendFor(flags) {
+  if (flags["max-usd"] === undefined) {
+    if (flags["estimate-usd"] !== undefined || flags.services !== undefined) throw new Failure("usage", "--estimate-usd and --services go with --max-usd <the most this will spend>", 2);
+    return null;
+  }
+  const amount = (name) => {
+    const text = String(flags[name]).replace(/^\$/, "");
+    if (!/^\d+(\.\d+)?$/.test(text)) throw new Failure("usage", `--${name} takes an amount in US dollars, like 8 or 0.05`, 2);
+    return Number(text);
+  };
+  const services = String(flags.services ?? "").split(",").map((name) => name.trim().toLowerCase()).filter(Boolean);
+  return {
+    limitUsd: amount("max-usd"),
+    ...(flags["estimate-usd"] !== undefined ? { estimateUsd: amount("estimate-usd") } : {}),
+    ...(services.length ? { services } : {})
+  };
+}
+
 /** The environment key the owner got at approval: SHIPKEY_ENV_KEY, or the file SHIPKEY_ENV_KEY_FILE names. */
 function environmentKey() {
   if (process.env.SHIPKEY_ENV_KEY) return process.env.SHIPKEY_ENV_KEY.trim();
@@ -324,7 +346,7 @@ function approvalLink(cfg, pending) {
   return linkFor(cfg.issuer, "grant", pending.code);
 }
 
-async function ask(cfg, { note, why, capabilities, capability, enrollCode, renewWith, store = "pending.json" } = {}) {
+async function ask(cfg, { note, why, title, spend, capabilities, capability, enrollCode, renewWith, store = "pending.json" } = {}) {
   const headers = {};
   const envKey = environmentKey();
   if (envKey) headers["x-cloud-env-key"] = envKey;
@@ -339,6 +361,8 @@ async function ask(cfg, { note, why, capabilities, capability, enrollCode, renew
       env,
       note: String(note ?? "").slice(0, 200),
       ...(why ? { why } : {}),
+      ...(title ? { title: String(title).slice(0, 80) } : {}),
+      ...(spend ? { spend } : {}),
       ...(capability ? { capability } : cfg.profile ? { profile: cfg.profile } : {}),
       ...(!capability && capabilities?.length ? { capabilities } : {})
     }
@@ -438,6 +462,9 @@ function present(cfg, link, flags, lines) {
   ];
   return { text: text.join("\n"), opensIn: how, opened };
 }
+
+/** How the agent learns the answer without the person coming back to say so. */
+const waitHint = (what = "") => `Then run \`wait${what ? ` ${what}` : ""} --timeout 86400\` as a background task, if you can run one that wakes you when it ends: it ends when they decided. Do not ask the person to tell you that they approved. Without background tasks, run \`wait${what ? ` ${what}` : ""}\` and run it again while it exits 2.`;
 
 function say(flags, value, text) {
   process.stdout.write(flags.json ? `${JSON.stringify(value, null, 2)}\n` : `${text}\n`);
@@ -693,7 +720,7 @@ const poolCommands = {
       "Give the person this link. They check the change and the code, and approve with their passkey:"
     ]);
     say(flags, { status: "pending", id: made.id, code, change: made.change, link, notified: Boolean(notified), opensIn: shown.opensIn, opened: shown.opened },
-      `${shown.text}\n\nThen run \`pool wait ${made.id}\`. Nothing changes until the person approves.`);
+      `${shown.text}\n\n${waitHint(made.id)} Nothing changes until the person approves.`);
     return 2;
   },
 
@@ -792,12 +819,14 @@ This environment gets API keys through shipkey: the owner approves each request 
 ask the person for a key, and never look for one elsewhere.
 
 - \`shipkey-agent ensure --why "<what you are doing>"\`: exit 0 means a live grant. Exit 2 printed a check code and a
-  link: give both to the person exactly as printed, then run \`shipkey-agent wait\`.
+  link: give both to the person exactly as printed, then run \`shipkey-agent wait --timeout 86400\` in the background: it
+  ends when they decided, so you go on by yourself. Never ask them to come back and tell you.
 - Run what needs keys through it: \`shipkey-agent exec -- <command>\` (the SDKs' base URLs and keys are set for that
   command only). \`shipkey-agent gateway\` lists what the grant can call.
 - The task needs something the grant leaves out: \`shipkey-agent need <capability> --why "<why now>"\`, give the person
-  the link, then \`shipkey-agent exec --cap <capability> -- <command>\`.
-- A log says "Waiting for a passkey approval": \`shipkey-agent link "<the line>"\`, give the person the link, and wait.
+  the link, \`shipkey-agent wait <capability>\` in the background, then \`shipkey-agent exec --cap <capability> -- <command>\`.
+- A log says "Waiting for a passkey approval": \`shipkey-agent link "<the line>"\`, give the person the link, and run
+  \`shipkey-agent wait <the link>\` in the background. When it is approved and the run already timed out, run it again.
   Never deploy another way.
 - Only the person approves. A rejected or lapsed request is an answer: ask again only when they say so.`;
 
@@ -984,7 +1013,38 @@ const commands = {
     return showPending(cfg, pending, flags, reused);
   },
 
-  async wait(flags) {
+  async wait(flags, args) {
+    // What to wait for, by its shape: a deploy approval, a pool change, a capability asked for here; else the grant.
+    const what = args.join(" ").trim();
+    const timeout = flags.timeout ?? "300";
+    if (/(^|[^a-z0-9-])ca-[0-9a-f]{24}(?![0-9a-f])/.test(what)) return commands.deploy({ ...flags, wait: timeout }, args);
+    const link = findLink(what, { loopback: true });
+    const code = link?.kind === "grant" ? link.value : /[A-Z]/.test(what) ? checkCode(what) : null;   // a capability's name is lowercase
+    if (code) {
+      // The link a request here was given: which one it is, by its check code.
+      const cfg = config();
+      const plain = (value) => checkCode(value)?.replace("-", "");
+      const same = (item) => plain(item?.code) === plain(code);
+      if (same(waitingFor(cfg))) return commands.wait(flags, []);
+      const asked = capabilityFiles(cfg).waiting.find(same);
+      if (asked) return commands.wait(flags, [asked.name]);
+      const change = read("pool-change.json");
+      if (change?.issuer === cfg.issuer && same(change)) return poolCommands.wait(cfg, flags, [change.id]);
+      throw new Failure("nothing_waits", `No request made here waits with the check code ${code} (\`status\` says what is held and what waits).`);
+    }
+    if (/^pc-[a-z0-9]+$/.test(what)) return poolCommands.wait(config(), flags, args);
+    if (what) {
+      const name = capabilityName(what, "wait [<approval link> | <deploy or pool change id> | <capability>] [--timeout <seconds>]");
+      const cfg = config();
+      const where = capFiles(name);
+      const held = [read(where.grant), grantFor(cfg)?.capabilities?.held?.includes(name) ? grantFor(cfg) : null].some((item) => sameIssuer(cfg, item) && live(item));
+      // `need` asks when nothing waits; waiting never does.
+      if (!held && !sameIssuer(cfg, read(where.pending))) throw new Failure("nothing_waits", `Nothing waits for the capability ${name} here. Ask for it: need ${name} --why "<why now>"`);
+      if (held) return commands.need(flags, [name]);
+      const seconds = Number(timeout);
+      const result = await waitFor(cfg, Number.isFinite(seconds) ? seconds : 300, { pending: read(where.pending), store: where.pending, into: where.grant });
+      return result.state === "ended" ? report(cfg, result, flags) : commands.need(flags, [name]);
+    }
     const cfg = config();
     const seconds = Number(flags.timeout ?? 300);
     const result = await waitFor(cfg, Number.isFinite(seconds) ? seconds : 300);
@@ -1180,7 +1240,7 @@ const commands = {
 
   async need(flags, args) {
     const cfg = config();
-    const usage = 'need <capability> --why "<why this task needs it now>" [--wait <seconds>]';
+    const usage = 'need <capability> --why "<why this task needs it now>" [--title "<the task>"] [--max-usd <n> --services <a,b>] [--wait <seconds>]';
     const name = capabilityName(args[0], usage);
     const grant = grantFor(cfg);
     const mine = live(grant) ? grant : null;
@@ -1207,7 +1267,7 @@ const commands = {
       if (!mine && !environmentKey()) {
         throw new Failure("no_grant", "A capability is asked for by an environment the owner knows: get the grant first (`ensure`), then ask again.", 3);
       }
-      const pending = await ask(cfg, { capability: name, why, note: flags.note ?? `capability ${name}`, renewWith: mine ?? undefined, store: where.pending });
+      const pending = await ask(cfg, { capability: name, why, title: flags.title, spend: spendFor(flags), note: flags.note ?? `capability ${name}`, renewWith: mine ?? undefined, store: where.pending });
       result = pending.status === "approved" ? await collect(cfg, { pending, store: where.pending, into: where.grant }) : { state: "pending", pending };
     }
     const seconds = Number(flags.wait ?? 0);
@@ -1227,7 +1287,7 @@ const commands = {
         "Give the person this link. They check the code and what the capability gives, and approve with their passkey:"
       ]);
       say(flags, { capability: name, status: "pending", id: pending.id, code: pending.code, link, opensIn: shown.opensIn, opened: shown.opened },
-        `${shown.text}\n\nThen run \`need ${name} --wait 300\`.`);
+        `${shown.text}\n\n${waitHint(name)}`);
       return 2;
     }
     return report(cfg, result, flags);
@@ -1282,10 +1342,10 @@ const commands = {
     }
     const words = {
       pending: "waits for the owner's passkey",
-      approved: "is approved; the workflow gets its token the next time it asks",
+      approved: `is approved until ${approval.expiresAt}; the workflow gets its token the next time it asks. If the run already stopped waiting, start it again before then${/^[\w.-]+\/[\w.-]+$/.test(approval.repository ?? "") && /^\d+$/.test(approval.runId ?? "") ? ` (gh run rerun ${approval.runId} --failed -R ${approval.repository})` : ""}, unless a newer commit replaced it`,
       used: "was approved and its token was handed out",
       rejected: "was rejected; this commit gets no token (a new commit asks again)",
-      lapsed: "lapsed without an answer; run the workflow again to ask again"
+      lapsed: approval.decidedAt ? "was approved, but no run used it in time; run the workflow again to ask again" : "lapsed without an answer; run the workflow again to ask again"
     };
     const lines = [
       `Deploy approval ${approval.id} ${words[approval.status] ?? `is ${approval.status}`}.`,
@@ -1294,7 +1354,7 @@ const commands = {
     let shown = null;
     if (approval.status === "pending") {
       const about = await http("GET", `${link.origin}/.well-known/shipkey.json`).catch(() => null);
-      shown = present({ issuer: link.api, apps: about?.status === 200 && Array.isArray(about.data?.apps) ? about.data.apps : [] }, link.url, flags, [...lines, "", "Tell the person a deploy waits for them, with this link. Do not look for another way to deploy."]);
+      shown = present({ issuer: link.api, apps: about?.status === 200 && Array.isArray(about.data?.apps) ? about.data.apps : [] }, link.url, flags, [...lines, "", "Tell the person a deploy waits for them, with this link. Do not look for another way to deploy.", waitHint(shellQuote(link.url))]);
     }
     say(flags, { ...approval, link: link.url, opensIn: shown?.opensIn ?? null }, shown?.text ?? lines.join("\n"));
     return approval.status === "pending" ? 2 : approval.status === "approved" || approval.status === "used" ? 0 : 1;
@@ -1439,7 +1499,7 @@ function showPendingText(cfg, pending, flags, reused) {
 
 function showPending(cfg, pending, flags, reused) {
   const shown = showPendingText(cfg, pending, flags, reused);
-  say(flags, { status: "pending", id: pending.id, env: pending.env, code: pending.code, link: shown.link, opensIn: shown.opensIn, opened: shown.opened }, `${shown.text}\n\nThen run \`wait\`. An unanswered request lapses (a new environment's after about 30 minutes).`);
+  say(flags, { status: "pending", id: pending.id, env: pending.env, code: pending.code, link: shown.link, opensIn: shown.opensIn, opened: shown.opened }, `${shown.text}\n\n${waitHint()} An unanswered request lapses (a new environment's after about 30 minutes).`);
   return 2;
 }
 
@@ -1490,10 +1550,12 @@ const USAGE = `shipkey-agent ${VERSION}: grants, approval links and the gateway 
   ensure [--wait <seconds>] [--why <text>] [--capabilities <a,b>]
                                  a live grant: reuse, renew, collect or ask (prints the approval link)
   request [--why <text>] [--note <text>]   ask for a grant
-  wait [--timeout <seconds>]     until the person decided
+  wait [<approval link> | <deploy or pool change id> | <capability>] [--timeout <seconds>]
+                                 until the person decided (default: the grant); run it in the background
   why <text>                     why this environment asks: sent with the next requests and added to what waits
-  need <capability> --why <text> [--wait <seconds>]
-                                 a capability the grant leaves out, approved for this environment
+  need <capability> --why <text> [--title <text>] [--max-usd <n>] [--estimate-usd <n>] [--services <a,b>] [--wait <seconds>]
+                                 a capability the grant leaves out, approved for this environment; one that spends
+                                 says how much at most, and where
   status                         the deployment, the grant, capabilities, what waits
   gateway [check]                the gateway's base URLs for this grant
   exec [--service <name>] [--cap <capability>] -- <command>

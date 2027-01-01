@@ -1,5 +1,5 @@
 // Purpose: what the core knows of a session's images, whatever the platform reads them from (v0.11: the shape both the
-// Codex and the Claude index had, moved here from thread-index.ts, docs/v0.11/plan.md). Ids follow the order the
+// Codex and the Claude index had, moved here from thread-index.ts, docs/history/v0.11/plan.md). Ids follow the order the
 // images first appeared in, and never change.
 // Input: a platform's index. Output: types, and whether an image is waiting for its feature line.
 
@@ -24,7 +24,7 @@ export type FetchedCopy = { key: string; of: string; turn: number | null };
 // such a stop.
 export type SessionIndex<I extends IndexedImage = IndexedImage> = { threadId: string; images: I[]; byKey: Map<string, I>; turns: number; turnNumbers: Map<string, number>; copies: Map<string, FetchedCopy>; notes: Map<string, Notes>; items?: Json[]; interrupted?: Set<number>; skipped?: Set<number> };
 
-// v0.10 (docs/v0.10/plan.md): an image of an interrupted turn without a feature line yet, with no turn finished since:
+// v0.10 (docs/history/v0.10/plan.md): an image of an interrupted turn without a feature line yet, with no turn finished since:
 // sent once more in the current turn, so the model can write its line (automatic selection would leave it out).
 export function awaitingLine(index: SessionIndex<IndexedImage>, image: IndexedImage, current: number): boolean {
   if (image.turn === null || image.turn >= current || index.notes.get(image.id)?.line || !index.interrupted?.has(image.turn)) return false;
@@ -47,13 +47,67 @@ export function missedLine(index: SessionIndex<IndexedImage>, image: IndexedImag
 // v0.12: at most this many images go out once more for their lines, the newest: a turn of screenshots may hold dozens.
 export const AWAITING_MAX = 5;
 
-// v0.12 (docs/v0.12/plan.md §4): a turn of computer use takes dozens of screenshots, each request of it carrying them
-// all. The images tools returned in the current turn (not files viewed with Read or view_image, not uploads, not
-// generated images) are left out too once there are many: the newest KEEP_IN_TURN stay originals, the older ones go in
-// batches of BATCH_IN_TURN, so the history changes, and the prompt cache breaks, once a batch, not at every step. Up to
-// KEEP_IN_TURN + BATCH_IN_TURN - 1 of them nothing changes. The model fetches one back with cam_view_image if it needs it.
+// Retire eligible tool results in complete batches. KEEP_IN_TURN is the usual minimum
+// to keep, not a cap. Whole tool groups can leave more originals in the request. A completed compaction
+// can retire an entire group after use. Uploads, viewed files and generated images are outside this rule.
 export const KEEP_IN_TURN = 5;
 export const BATCH_IN_TURN = 10;
+
+// A host compaction has already taken these originals out of the request.
+// Their lifetime need not extend to the next user prompt or screenshot wave.
+// Each adapter proves the reader, missing occurrence and last model action
+// using only the history visible to this request, in its own item coordinates.
+export function canArchiveCompacted(image: IndexedImage & { item: number }, current: number,
+  pinned: Record<string, unknown>, lastAction: number): boolean {
+  return image.compacted === true && image.turn === current && image.item < lastAction &&
+    image.replaceable && image.base64Chars > 0 && !!image.mime?.startsWith("image/") && !pinned[image.key];
+}
+
+// The image list must be actionable with just one ID. Optional arguments
+// such as Claude's PDF page selector are fine. Unknown schema constraints
+// could forbid the requested ID or require a different invocation.
+export function acceptsImageIds(schema: Json): boolean {
+  const ids = schema?.properties?.ids;
+  return schema?.type === "object" && Array.isArray(schema.required) &&
+    schema.required.length === 1 && schema.required[0] === "ids" &&
+    Object.keys(schema).every(k => ["type", "properties", "required", "additionalProperties", "description", "title"].includes(k)) &&
+    ids?.type === "array" && (ids.minItems == null || ids.minItems === 1) && ids.items?.type === "string" &&
+    Object.keys(ids).every(k => ["type", "minItems", "items", "description", "title"].includes(k)) &&
+    Object.keys(ids.items).every(k => ["type", "description", "title"].includes(k));
+}
+
+// When the ordinary window does not fit, rank whole actions by what would
+// remain visible. The adapter verifies availability and measures each actual
+// request. A note only affects priority and cannot authorize a removal.
+const warning = /警告|报错|错误|异常|失败|冲突|超时|拒绝|\b(?:warn(?:ing)?|error|exception|fail(?:ure|ed)?|conflict|timeout|denied)\b/i;
+export function recentImageCuts<T extends { images: readonly IndexedImage[] }>(
+  window: readonly T[], eligible: readonly T[], notes: ReadonlyMap<string, Notes>, omitted: ReadonlySet<string>,
+): T[][] {
+  const recent = window.slice(-KEEP_IN_TURN);
+  const candidates = recent.slice(0, -1).filter(g => eligible.includes(g));
+  const important = new Set<T>(), preceding = new Set<T>();
+  for (const [i, group] of recent.entries()) {
+    if (group.images.some(image => {
+      const note = notes.get(image.id);
+      return note?.ratings.length || (note?.line && !note.run && warning.test(note.line));
+    })) {
+      important.add(group);
+      if (i) preceding.add(recent[i - 1]);
+    }
+  }
+  // At most four candidates. Equal scores favor keeping newer actions.
+  const plans = [];
+  for (let mask = 1; mask < 2 ** candidates.length; mask++) {
+    const drop = candidates.filter((_, i) => mask & (1 << i));
+    const kept = recent.filter(g => !drop.includes(g));
+    const distinct = new Set(kept.flatMap(g => g.images.filter(im => !omitted.has(im.key))
+      .map(im => im.mime + ":" + im.contentId)));
+    plans.push({ drop, mask, important: drop.filter(g => important.has(g)).length,
+      preceding: drop.filter(g => preceding.has(g)).length, visible: distinct.size });
+  }
+  return plans.sort((a, b) => a.important - b.important || a.preceding - b.preceding ||
+    b.visible - a.visible || a.drop.length - b.drop.length || a.mask - b.mask).map(plan => plan.drop);
+}
 
 // Each true marks a model action. Positions are local to the request or the pre-compaction
 // record, never compared between them. Only build the groups in long turns.
@@ -85,24 +139,73 @@ function groupResults({ request, compacted }: ReturnType<ToolBatches>): Map<stri
   return groups;
 }
 
-export function inTurnOut(index: SessionIndex<IndexedImage>, current: number, pinned: Record<string, unknown>, batches?: ToolBatches): string[] {
-  const returned = index.images.filter((image) => image.turn === current && image.kind === "tool" && image.replaceable && !pinned[image.key]);
-  if (returned.length < KEEP_IN_TURN + BATCH_IN_TURN) return [];
-  const groups = batches && groupResults(batches());
-  const eligible = new Set(returned.map(image => image.key));
-  const keys = groups ? [...groups.keys()].filter(key => eligible.has(key)) : [...eligible];
+function eligibleTool(image: IndexedImage, pinned: Record<string, unknown>) {
+  return image.kind === "tool" && image.replaceable && !pinned[image.key];
+}
+
+function retiredCount(keys: string[], groups?: Map<string, Batch>, triggers?: Map<string, string>): number {
   // Advance by at least ten each time. Never cut through the results of one model action,
   // even if that means keeping more than five images or retiring more than ten at once.
   let out = 0;
   while (out + BATCH_IN_TURN <= keys.length - KEEP_IN_TURN) {
     let end = out + BATCH_IN_TURN;
+    // end is exclusive. Extend only the group containing the last image to omit.
     const group = groups?.get(keys[end - 1]);
     while (group && end < keys.length && groups?.get(keys[end]) === group) end++;
     // Only a completed compaction after a further model action can retire the active batch.
     if (end > keys.length - KEEP_IN_TURN && !group?.compactedAfterUse) break;
+    // The result containing the fifth retained image first made this whole batch
+    // eligible. Nothing written *after* that result belongs in its placeholders.
+    if (triggers && end <= keys.length - KEEP_IN_TURN) {
+      const trigger = keys[end + KEEP_IN_TURN - 1];
+      for (let i = out; i < end; i++) triggers.set(keys[i], trigger);
+    }
     out = end;
   }
-  return keys.slice(0, out);
+  return out;
+}
+
+// Complete requests without a native rollout supply their own verified
+// action groups. Keep the cutoff identical to the native adapters.
+export function retireScreenshots(actions: readonly string[][]): string[] {
+  const groups = new Map<string, Batch>();
+  for (const keys of actions) {
+    const batch = { compactedAfterUse: false };
+    for (const key of keys) {
+      if (groups.has(key)) return [];
+      groups.set(key, batch);
+    }
+  }
+  const keys = [...groups.keys()];
+  return keys.slice(0, retiredCount(keys, groups));
+}
+
+export function inTurnOut(index: SessionIndex<IndexedImage>, current: number, pinned: Record<string, unknown>, batches?: ToolBatches): string[] {
+  const returned = index.images.filter((image) => image.turn === current && eligibleTool(image, pinned));
+  if (returned.length < KEEP_IN_TURN + BATCH_IN_TURN) return [];
+  const groups = batches && groupResults(batches());
+  const eligible = new Set(returned.map(image => image.key));
+  const keys = groups ? [...groups.keys()].filter(key => eligible.has(key)) : [...eligible];
+  return keys.slice(0, retiredCount(keys, groups));
+}
+
+// Recover the first omission boundary for current and past turns in a single
+// traversal. The adapter resolves the triggering key to its own record position.
+// Only for rendering notes. Never use a reconstructed cutoff to omit an image.
+export function inTurnTriggers(index: SessionIndex, pinned: Record<string, unknown>, batches: ToolBatches): Map<string, string> {
+  const triggers = new Map<string, string>();
+  if (index.images.length < KEEP_IN_TURN + BATCH_IN_TURN) return triggers;
+  const groups = groupResults(batches());
+  const turns = new Map<number, string[]>();
+  for (const key of groups.keys()) {
+    const image = index.byKey.get(key);
+    if (!image || image.turn === null || !eligibleTool(image, pinned)) continue;
+    const keys = turns.get(image.turn) ?? [];
+    keys.push(key);
+    turns.set(image.turn, keys);
+  }
+  for (const keys of turns.values()) retiredCount(keys, groups, triggers);
+  return triggers;
 }
 
 // v0.3: what automatic selection leaves out of a request of turn `current`: the images of earlier turns that can become

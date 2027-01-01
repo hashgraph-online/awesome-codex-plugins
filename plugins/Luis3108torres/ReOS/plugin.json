@@ -1,0 +1,38 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "author": {
+    "name": "Luis Felipe FT"
+  },
+  "description": "Reconstrua a interface de iPhone em SwiftUI, compile e teste pelo Revyl e audite cada tela com dois subagentes. Confira o IPA com REA.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "capabilities": [
+          "Interactive"
+        ],
+        "category": "Developer Tools",
+        "defaultPrompt": "Use a skill reos para auditar um app iOS na versão atual da App Store e implementar os fluxos observáveis em SwiftUI com Liquid Glass nativo.",
+        "developerName": "Luis Felipe FT",
+        "displayName": "ReOS",
+        "longDescription": "Siga um roteiro único. Observe a interface pelo Espelhamento do iPhone, implemente em SwiftUI com Liquid Glass e use o Revyl para compilar e testar. Dois subagentes conferem UI e UX de cada estado. O REA inspeciona o IPA de entrega.",
+        "shortDescription": "Reconstrução e auditoria nativa de iPhone"
+      }
+    }
+  },
+  "keywords": [
+    "ios",
+    "swiftui",
+    "liquid-glass",
+    "app-store",
+    "xcode",
+    "mobile-qa",
+    "ipa",
+    "mach-o",
+    "rea",
+    "revyl",
+    "ui-testing",
+    "accessibility"
+  ],
+  "name": "reos",
+  "version": "2.2.1"
+}

@@ -41,7 +41,7 @@ value or supported input; build the result summary from those values afterward.
 ### Kling 4.5 Preview and 480p draft upgrade (`draft_to_final_video`)
 
 - On `text_to_video` and `image_to_video`, `kling-video-v4_5_preview` is available to both members and non-members whenever returned in live `who_am_i`. Live `who_am_i` governs each account's allowed values and defaults: members default to `1080p` + `30s` (`duration` `3`–`45`s in 1-second steps; `resolution` `1080p` or `480p` draft), while non-members default to `480p` + `10s`; `aspect_ratio` `auto` (default), `21:9`, `16:9`, `4:3`, `1:1`, `3:4`, `9:16`; `imageCount` `1`–`4` (default `1`; `>1` requires active VIP); and `prompt` up to `maxPromptTokens` (`16000`). When the user leaves `resolution` or `duration` unspecified on `kling-video-v4_5_preview`, preserve its live `who_am_i` defaults (`1080p` + `30s` for members, `480p` + `10s` for non-members)—do not force `1080p` or `30s` onto non-members whose live `who_am_i` defaults/caps are `480p` / `10s`, do not override a member's `30s` default with the `5s`/`10s` heuristic, and do not downgrade a member's `1080p` default to `480p` unless explicitly requested.
-- On `image_to_video` with `kling-video-v4_5_preview`, `first_image` is **required**: it supports **first frame only (`first_image`)** or **first + last frames (`first_image` + `tail_image`)**; **tail-frame-only (`tail_image` without `first_image`) is NOT supported**; an explicit empty prompt `""` is allowed when `first_image` is provided. Always defer to live `who_am_i` (`description`, `inputs[].description`, `arguments[]`) for supported input combinations, audio/SFX behavior (including prompt-driven native audio when no separate toggle is declared), and any `skill_catalog` workflow pointers; if live `who_am_i` instructs calling `skill_catalog` for a specific workflow ID to handle a requested capability (such as multi-image reference or specialized flows), follow that workflow (passing top-level `workflowSource` when declared) instead of blocking or forcing another model/tool.
+- On `image_to_video` with `kling-video-v4_5_preview`, `first_image` is **required**: it supports **first frame only (`first_image`)** or **first + last frames (`first_image` + `tail_image`)**; **tail-frame-only (`tail_image` without `first_image`) is NOT supported**; an explicit empty prompt `""` is allowed when `first_image` is provided. Always defer to live `who_am_i` (`description`, `inputs[].description`, `arguments[]`) for supported input combinations, audio/SFX behavior (including prompt-driven native audio when no separate toggle is declared), and any `skill_catalog` workflow pointers; if live `who_am_i` instructs calling `skill_catalog` for a specific workflow ID to handle a requested capability (such as single-image non-first-frame character/style reference, multi-image reference, or specialized flows), follow that workflow (passing top-level `workflowSource` when declared) instead of blocking or forcing another model/tool.
 - `draft_to_final_video` upgrades a completed, non-expired `480p` draft (`canUpscaleFinal=true` in `query_tasks`) to `1080p` final using `model: "kling-video-v4_5_preview"` and `arguments: [{"name": "source_work", "value": "<latest workRef>"}]`. Omit `prompt` and `inputs`—the server restores the source draft's prompt, frames, and parameters automatically. Never pass a media URL or `generationId` as `source_work`.
 
 ### HDR video output
@@ -65,10 +65,14 @@ Apply only when using actual/required reference inputs or Elements. Read [asset 
 
 ## Sound and audio
 
-For required silence, select a pair with declared settings that turn off all
-applicable sound sources or an explicit silent-output guarantee. Missing audio
-fields leave sound behavior unknown. Omitting an optional music prompt alone
-gives no guarantee of silence.
+For silent or post-dubbed footage, when live `who_am_i` declares prompt-driven
+native audio with no separate toggle (such as `kling-video-v4_5_preview`), do
+**not** downgrade models solely for an `enable_audio=false` parameter—specify
+silent / no dialogue / no music in the prompt (or note post-production muting).
+Only require a pair with a declared sound-off toggle (`enable_audio=false`) when
+the user strictly demands a server-side audio-off switch. On models that declare
+audio switches, missing or omitted optional music prompts alone give no
+guarantee of silence.
 
 - Distinguish newly generated sound, preserved source-video audio, silence, dialogue, and narration. Map them only to declared controls and values; a tool-level audio description does not establish support for every model. When a model's live `who_am_i` (`description` or `arguments[]`) declares prompt-driven native audio/SFX behavior with no separate audio toggle, follow that live `who_am_i` declaration directly instead of inventing an undeclared toggle argument.
 - If the model makes `enable_audio` and `keepOriginalSound` mutually exclusive, never enable both. Only send either field if declared. Explain incompatible user requirements rather than hiding the conflict in the prompt.

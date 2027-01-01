@@ -1,7 +1,7 @@
 // Purpose: v0.4 — keep the thinking in a Claude Code request valid when the engine has changed the history before it.
 // Anthropic binds each thinking block to everything before it in the conversation (Fable 5.1, Opus 5.5, Sonnet 5.5,
 // Haiku 5.5); accounts created from 2026-08-31 refuse a request whose thinking no longer matches, older ones let it
-// through (docs/v0.4/plan.md §2). Thinking may be left out, as long as each block kept comes after exactly what it was
+// through (docs/history/v0.4/plan.md §2). Thinking may be left out, as long as each block kept comes after exactly what it was
 // made after. So once the engine has sent a session a changed history, it remembers what it sent for each history (as
 // hash chains), and keeps a thinking block only when what comes before it now is what was sent when it was made. A
 // block made after a history it has no entry for is left out: the record may be incomplete (a lost file, old entries).

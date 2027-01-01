@@ -10,7 +10,7 @@ working time and token usage.
 - **Execute:** work an agreed list, or give Hunt a goal and the hours. Ready-made shifts
   mean you don't need a backlog. Decisions are parked with a default so the work keeps going.
 - **Review:** read the morning receipt, follow each item to its receipt, then archive the shift.
-  Open items and unanswered decisions stay live for the next one.
+  Open decisions and findings go to the project for the next one.
 
 It installs as a native plugin, with no separate app, service, or API key, and runs on macOS, Linux,
 and Windows.
@@ -46,8 +46,8 @@ npx nightshift-agents@latest
 ```
 
 It installs the core for your computer, checked against the SHA-256 the plugin pins, and opens
-Nightshift's app; close the app if you only use the plugin. Until the core is installed, the
-plugin's commands say so and its hooks stay out of the way.
+Nightshift's app; close the app if you only use the plugin. Until the core is installed, each
+new session says so once, the plugin's commands say so too, and its hooks stay out of the way.
 
 ## First shift
 
@@ -64,6 +64,8 @@ plugin's commands say so and its hooks stay out of the way.
 - [Shift modes and ready-made shifts](https://github.com/orwa-mahmoud/nightshift/blob/main/docs/shift-modes.md).
 - [Evidence](https://github.com/orwa-mahmoud/nightshift/blob/main/docs/evidence.md) and [item budgets](https://github.com/orwa-mahmoud/nightshift/blob/main/docs/item-budgets.md).
 - [Receipts and token usage](https://github.com/orwa-mahmoud/nightshift/blob/main/docs/receipts.md) and [Archive and continue](https://github.com/orwa-mahmoud/nightshift/blob/main/docs/archive.md).
+- [A shift from plan to archive](https://github.com/orwa-mahmoud/nightshift/blob/main/docs/shift-lifecycle.md) and [agents and competitions](https://github.com/orwa-mahmoud/nightshift/blob/main/docs/agents.md).
+- [Migrate an existing project](https://github.com/orwa-mahmoud/nightshift/blob/main/docs/migrate.md).
 - [Documentation](https://github.com/orwa-mahmoud/nightshift/blob/main/docs/README.md) and [website](https://nightshift.orwamahmoud.com/).
 
 Security reporting: [SECURITY.md](SECURITY.md#security-policy). License: [LICENSE](LICENSE).

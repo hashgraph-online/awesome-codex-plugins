@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "agentplan": {
+      "command": "agentplan",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}

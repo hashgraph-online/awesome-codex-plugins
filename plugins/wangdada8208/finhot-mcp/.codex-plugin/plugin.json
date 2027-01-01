@@ -1,0 +1,32 @@
+{
+  "name": "finhot",
+  "version": "1.0.6",
+  "description": "Free, anonymous, read-only bilingual financial intelligence MCP server and REST API.",
+  "author": {
+    "name": "wangdada8208",
+    "url": "https://github.com/wangdada8208"
+  },
+  "homepage": "https://finhot.wangdada8208.xyz/en/agent",
+  "repository": "https://github.com/wangdada8208/finhot-mcp",
+  "license": "MIT",
+  "keywords": [
+    "finance",
+    "financial-intelligence",
+    "mcp",
+    "rest-api",
+    "market-data",
+    "china-markets"
+  ],
+  "interface": {
+    "displayName": "FinHot MCP",
+    "shortDescription": "Free, anonymous, read-only bilingual financial news and event intelligence MCP server.",
+    "longDescription": "Connect AI assistants to FinHot's free, keyless, read-only Streamable HTTP MCP server (/api/mcp) for bilingual (EN/ZH) China and global financial news, trending event timelines, keyword search, and daily/weekly/monthly briefings.",
+    "developerName": "wangdada8208",
+    "category": "Research",
+    "websiteURL": "https://finhot.wangdada8208.xyz/en/agent",
+    "composerIcon": "./assets/icon-400.png",
+    "logo": "./assets/icon-400.png"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

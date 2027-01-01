@@ -1,0 +1,50 @@
+{
+  "name": "neant-tv-mcp-skill",
+  "version": "2.2.0",
+  "description": "Official Neant TV Streamable HTTP MCP server (https://neant.tv/mcp, 14 tools) and Agent Skill for synchronized Watch Together rooms (up to 5,000 viewers with RNNoise AI voice), hidden-gem live stream discovery, 8-language Secret Santa, zero-install 3D browser lobbies, and optional OAuth 2.1 Smart TV casting.",
+  "author": {
+    "name": "Geoffrey Knobloch (Neant TV)",
+    "url": "https://github.com/GeoffreyKnobloch"
+  },
+  "homepage": "https://neant.tv/mcp",
+  "documentationUrl": "https://neant.tv/mcp",
+  "icon": "./assets/logo.svg",
+  "repository": "https://github.com/GeoffreyKnobloch/neant-tv-mcp-skill",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "neant-tv",
+    "watch-together",
+    "twitch",
+    "youtube",
+    "secret-santa",
+    "webgpu",
+    "codex"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Neant TV MCP",
+    "shortDescription": "Watch Together rooms, hidden-gem Twitch/YouTube streams, Secret Santa & 3D lobbies",
+    "longDescription": "Connect Codex to Neant TV's public Streamable HTTP MCP server (https://neant.tv/mcp) with 11 zero-auth tools and 3 optional OAuth 2.1 tools for synchronized Watch Together broadcasts, live creator discovery, 8-language Secret Santa draws, zero-install 3D browser game lobbies, and Smart TV casting.",
+    "developerName": "Neant TV",
+    "category": "Tools & Integrations",
+    "capabilities": [
+      "Interactive",
+      "Read"
+    ],
+    "websiteURL": "https://neant.tv/mcp",
+    "privacyPolicyURL": "https://neant.tv/privacy",
+    "termsOfServiceURL": "https://neant.tv/terms",
+    "defaultPrompt": [
+      "Find hidden-gem live streams on Neant TV right now",
+      "Create a Watch Together room on Neant TV for a YouTube video",
+      "Launch a zero-install Car Soccer 3D lobby on Neant TV"
+    ],
+    "brandColor": "#070709",
+    "composerIcon": "./assets/logo.svg",
+    "logo": "./assets/logo.svg",
+    "screenshots": [
+      "./assets/preview.jpg"
+    ]
+  }
+}

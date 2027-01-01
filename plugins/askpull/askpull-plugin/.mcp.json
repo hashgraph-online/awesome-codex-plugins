@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "askpull": {
+      "type": "http",
+      "url": "https://mcp.askpull.app/mcp"
+    }
+  }
+}

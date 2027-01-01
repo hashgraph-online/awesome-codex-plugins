@@ -1,0 +1,54 @@
+# Weekly dependency-update PRs: GitHub Actions pins, NuGet packages and Docker base images.
+# SHA-pinned action versions (see .github/workflows/) are kept current by the
+# github-actions ecosystem; the SECURITY.md pinning promise depends on this file.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # codeql-action/init and codeql-action/analyze must run at the same version or analyze
+      # aborts on a config-version mismatch. Dependabot treats each entry point as its own
+      # dependency, so ungrouped it opens one PR per path and each lands a version skew that
+      # fails CodeQL. Grouping them means one PR that moves every entry point together.
+      codeql-action:
+        patterns:
+          - github/codeql-action*
+
+  - package-ecosystem: nuget
+    # These two directories are independent update surfaces, but their lock files are not:
+    # Dependabot regenerates packages.lock.json only for the directory it edits, and the test
+    # project reaches src's packages through a ProjectReference. So a bump in src/ leaves the
+    # test project's lock file stale, which a locked restore rejects. The Restore step in
+    # .github/workflows/ci.yml re-evaluates on Dependabot PRs to cover that.
+    directories:
+      - /src/Zphil.ReSharperCli
+      - /tests/Zphil.ReSharperCli.Tests
+    schedule:
+      interval: weekly
+    # On net10.0 these packages take System.Text.Json and its siblings from the shared framework, which
+    # the user's runtime updates patch. Their next major brings those libraries as packages whose higher
+    # assembly versions outrank the framework's, so the tool would ship copies that only a release of its
+    # own can patch. Each major moves with the target framework, never as a routine bump.
+    ignore:
+      - dependency-name: Microsoft.Extensions.Hosting
+        update-types: ["version-update:semver-major"]
+      - dependency-name: Serilog.Extensions.Hosting
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: docker
+    # The Dockerfile's two base images are pinned by digest, and a digest goes stale silently:
+    # nothing about the image says its base has been patched since. This entry is what keeps the
+    # pin current, so removing it leaves the image frozen on an unpatched base.
+    directory: /
+    schedule:
+      interval: weekly
+    # The build stage copies global.json, which pins the 10.0 SDK band that an sdk:11.0 image does
+    # not carry, and the package targets net10.0. A new major of either image is a retarget, made
+    # together with those two, never a routine bump.
+    ignore:
+      - dependency-name: dotnet/sdk
+        update-types: ["version-update:semver-major"]
+      - dependency-name: dotnet/runtime
+        update-types: ["version-update:semver-major"]

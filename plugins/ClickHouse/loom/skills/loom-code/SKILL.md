@@ -11,23 +11,13 @@ description: >
 If the startup primer says LOCAL-FIRST, use local grep/Read; the code guard
 stands down. Use Loom only when asked about upstream, naming the indexed commit.
 
-The thought "let me grep for that" or "let me read a few files" is the cue:
-pick a row below; `loom_code_grep` covers exact literals too. A `loom_code_search`
-that abstains on everything means the repository is not indexed: work locally.
+Before grep or Read, choose the tool below. Follow this routing even without hooks.
 
-Loom indexes this codebase (symbols, call graph,
-tests, PR history), served as MCP tools. Choose the operation that answers the question; do not call tools just to
-show use. Static callers and impact can be lower bounds. Follow this routing even
-without hooks. A hook may supply evidence or redirect a local lookup; reuse that
-evidence when it answers the question.
-
-If a hook or the current prompt already supplied sufficient evidence, use it
-without repeating the lookup. Skip code retrieval for memory-only questions,
-ordinary chat and self-contained tasks. Use memory tools for saved decisions.
-If the needed code tool is deferred, use client tool discovery (ToolSearch in
-Claude Code). A definition does not supply its callers. Retrieve the missing
-evidence, then stop. Quoting an identifier or error in a code question does not
-make it a literal-search request.
+If a hook or the current prompt answers the question, reuse it. Skip code retrieval for
+chat, memory-only questions and self-contained tasks. Use memory tools for saved decisions.
+Find deferred tools with the client's tool search. Get only missing evidence, then stop.
+A definition alone cannot establish callers. A quoted identifier or error need not mean
+literal search.
 
 ## The tools (MCP names)
 
@@ -36,7 +26,7 @@ make it a literal-search request.
 | where is X defined / its signature and doc | `loom_code_symbol` (`name`) |
 | what could changing X affect | `loom_code_impact` (`name`, or the current diff) |
 | who calls X | `loom_code_symbol`: its `lead` counts the callers and lists the first three; `loom_code_callers` for all or more hops |
-| a concept with no greppable keyword ("where do we retry s3 uploads") | `loom_code_search` |
+| a concept ("where do we retry uploads") | `loom_code_search` with `query`. Use only listed `bodies` values. For one namespace with no cursor, use `paths` for file names only or `preview` for up to three verified lines per file. Use `auto` for source or paging. |
 | an exact literal or error string | `loom_code_grep` (each hit with its enclosing symbol) |
 | what is in a file | `loom_code_outline` (`path`) — then read one span |
 | the function around a `path:line` | `loom_code_symbol` with `name="src/F.cpp:123"`, or `loom_code_enclosing` |
@@ -50,16 +40,21 @@ make it a literal-search request.
 | catch me up on an area | `code.catch_up` through `loom_op` (`prefix`, `path` or `symbol`); `remember: true` only if the person asks to mark it read |
 | the person asks to see their runs or the questions waiting for them | no tool: point them to the Runs page of the Loom dashboard, or `loom runs` / `loom questions` in their own terminal |
 
-Pass `namespace` when the session primer names it. The MCP code tools infer
-`org` from the token. Grep UNCOMMITTED or unindexed files; abstention permits local fallback.
+Pass `namespace` when the session primer names it. `org` comes from the token.
+Grep UNCOMMITTED or unindexed files.
 
 ## Reading a result
 
-- `abstain: true` is an answer ("nothing relevant"); do not retry with
-  synonyms more than once — grep instead.
+- Treat paths as candidates. Report `partial` results and high `retrieval_risk`.
+- `abstain: true` is an answer ("nothing relevant"); do not retry with synonyms more than once —
+  grep instead. On `abstain_code` `unknown_namespace`, send one of the names in `did_you_mean`.
+- An answer that says the repository is not indexed (`repo_not_indexed`) holds for
+  every Loom code tool: use grep and Read for the rest of the session.
 - `as_of` names the indexed commit. Line numbers are that commit's; when the
-  session primer says your checkout is behind, report them as the index's.
+  session primer says your checkout is behind, report them as the index's. A
+  `Loom:` line after an answer names files you changed.
 - Caller and impact counts are floors: static evidence may miss dynamic calls.
+  `registrations` says where a function without callers is registered; it is not dead code.
   A structural claim ("nothing calls X") needs `loom_code_callers`
   evidence, not a hunch.
 
@@ -71,12 +66,12 @@ Pass `namespace` when the session primer names it. The MCP code tools infer
   (Claude Code needs no `run_id`; under Codex pass the run id from the session's context).
 - A Loom overlap warning is advisory. Keep going unless your edit changes the named symbol's
   signature or how this file calls it; then tell your person first, naming the other run only
-  when the warning names it. A warning marked "details hidden" names no run: never guess one.
-- With no person attending (a headless run), make only the change that keeps that signature,
-  and name the overlap in your final summary; ask with `question.ask` only if you cannot.
+  when the warning does. One marked "details hidden" names no run: never guess one.
+- With no person attending (a headless or orchestrated run), make only the change that keeps that
+  signature, and name the overlap in your final summary; ask with `question.ask` only if you cannot.
 - A decision you cannot make alone: when your person is in this conversation, ask them here.
-  Use `question.ask` only when no person is attending (a headless or orchestrated run) or when
-  your person asks you to queue the question, and never answer a question meant for your person.
+  Use `question.ask` only when no person is attending or when your person asks you to queue the
+  question, and never answer a question meant for your person.
 
 ## Stop rules
 

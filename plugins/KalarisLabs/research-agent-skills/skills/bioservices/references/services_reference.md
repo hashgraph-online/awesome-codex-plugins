@@ -1,6 +1,6 @@
 # BioServices: Complete Services Reference
 
-This document provides a comprehensive reference for all major services available in BioServices, including key methods, parameters, and use cases. Targets **bioservices 1.16.0** ([Read the Docs](https://bioservices.readthedocs.io/), [GitHub](https://github.com/cokelaer/bioservices)).
+This document provides a comprehensive reference for all major services available in BioServices, including key methods, parameters, and use cases. Targets **bioservices 1.16.1** ([Read the Docs](https://bioservices.readthedocs.io/), [GitHub](https://github.com/cokelaer/bioservices)).
 
 ## Protein & Gene Resources
 
@@ -16,15 +16,15 @@ u = UniProt(verbose=False)
 
 **Key Methods:**
 
-- `search(query, frmt="tab", columns=None, limit=None, sort=None, compress=False, include=False, **kwargs)`
+- `search(query, frmt="tsv", columns=None, include_isoforms=False, sort="score", compress=False, limit=None, size=25, database="uniprotkb", progress=False)`
   - Search UniProt with flexible query syntax
-  - `frmt`: "tab", "fasta", "xml", "rdf", "gff", "txt"
-  - `columns`: Comma-separated list (e.g., "id,genes,organism,length")
-  - Returns: String in requested format
+  - `frmt`: "tsv", "xlsx", "fasta", "gff", "json"
+  - `columns`: Comma-separated list (e.g., "accession,gene_names,organism_name,length")
+  - Returns: String in requested format (list of pages for `xlsx`, dict for `json`)
 
-- `retrieve(uniprot_id, frmt="txt")`
+- `retrieve(uniprot_id, frmt="json", database="uniprot", include=False)`
   - Retrieve specific UniProt entry
-  - `frmt`: "txt", "fasta", "xml", "rdf", "gff"
+  - `frmt`: "txt", "xml", "rdf", "gff", "fasta", "json" (for `database="uniprot"`)
   - Returns: Entry data in requested format
 
 - `mapping(fr="UniProtKB_AC-ID", to="KEGG", query="P43403")`
@@ -37,9 +37,9 @@ u = UniProt(verbose=False)
   - Convenience method for ID-based searches
   - Returns: Tab-separated values
 
-**Common columns:** id, entry name, genes, organism, protein names, length, sequence, go-id, ec, pathway, interactor
+**Common columns:** accession, id, gene_names, organism_name, protein_name, length, sequence, go_id, ec, cc_pathway, cc_interaction
 
-**UniProt API note (≥1.10):** UniProt updated its REST API in June 2022. User-facing methods are largely unchanged, but tabular `columns` names may differ from older examples. If column parsing fails, check upstream `_legacy_names` in the UniProt module docs.
+**UniProt API note (≥1.10):** UniProt updated its REST API in June 2022. `frmt="tab"` is no longer accepted by `search()` (use `frmt="tsv"`), and tabular `columns` use the new names (for example `accession` instead of `id`, `id` instead of `entry name`, `gene_names` instead of `genes`, `organism_name` instead of `organism`, `protein_name` instead of `protein names`). If migrating old column names, check upstream `_legacy_names` in `UniProt`.
 
 **Use cases:**
 - Protein sequence retrieval for BLAST
@@ -215,7 +215,7 @@ u = UniChem()
 ```
 
 **Key Methods:**
-- `get_compound_id_from_kegg(kegg_id)`: KEGG → ChEMBL
+- `get_compounds(compound, source_type)`: find a compound by ChEBI ID (`"chebi"`), InChIKey, ... and read the IDs in `res["compounds"][0]["sources"]` (use the ChEBI ID, not the KEGG ID, to reach ChEMBL)
 - `get_all_compound_ids(src_compound_id, src_id)`: Get all IDs
 - `get_src_compound_ids(src_compound_id, from_src_id, to_src_id)`: Convert IDs
 
@@ -619,7 +619,7 @@ service.DELAY = 1     # Delay between requests (if supported)
 ### Output Formats
 
 Common format parameters:
-- `frmt`: "xml", "json", "tab", "txt", "fasta"
+- `frmt`: "xml", "json", "tsv", "txt", "fasta" (service-dependent)
 - `format`: Service-specific variants
 
 ### Caching

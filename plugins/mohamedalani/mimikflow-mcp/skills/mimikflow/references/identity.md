@@ -18,7 +18,8 @@ messages. Invented texts give messages that lie. So: ask.
   three times.
 - Keep every fact the user gives, verbatim when it is a figure or a name.
   Never add a figure, a client, a result or an anecdote they did not give.
-- Then write each text, show it, adjust, save on their yes.
+- Then write each text, show it, adjust, save on their yes. One text at a
+  time: four long texts in one message get a tired "ok", not a real reading.
 
 ## The questions
 

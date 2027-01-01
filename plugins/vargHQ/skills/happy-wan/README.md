@@ -10,7 +10,7 @@ Guide to Alibaba's HappyWan video model on varg (happy_wan and happy_wan_prime):
 ```bash
 npx skills add vargHQ/skills --skill happy-wan                # Claude Code, Codex, Cursor, Grok, Gemini CLI, OpenCode…
 gh skill install vargHQ/skills happy-wan --agent github-copilot --scope user
-# or all 85 skills as a Claude Code plugin:
+# or all 91 skills as a Claude Code plugin:
 claude plugin marketplace add vargHQ/skills
 claude plugin install varg@varg
 ```
@@ -44,4 +44,4 @@ claude plugin install varg@varg
 </tr>
 </table>
 
-More: [all 85 skills](../README.md#all-85-skills) · [this skill on varg how to](https://varg.ai/how-to/skills/happy-wan) · [varg.ai](https://varg.ai)
+More: [all 91 skills](../README.md#all-91-skills) · [this skill on varg how to](https://varg.ai/how-to/skills/happy-wan) · [varg.ai](https://varg.ai)

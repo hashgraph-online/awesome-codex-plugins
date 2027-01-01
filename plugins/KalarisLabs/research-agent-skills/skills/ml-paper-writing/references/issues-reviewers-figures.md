@@ -81,7 +81,7 @@ Baseline & 85.2 & 45ms \\
 - **Vector graphics** (PDF, EPS) for all plots and diagrams
 - **Raster** (PNG 600 DPI) only for photographs
 - Use **colorblind-safe palettes** (Okabe-Ito or Paul Tol)
-- Verify **grayscale readability** (8% of men have color vision deficiency)
+- Verify **grayscale readability** (some readers have color vision deficiency)
 - **No title inside figure**—the caption serves this function
 - **Self-contained captions**—reader should understand without main text
 

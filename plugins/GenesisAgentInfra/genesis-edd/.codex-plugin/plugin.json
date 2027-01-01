@@ -1,7 +1,7 @@
 {
   "name": "genesis-edd",
-  "version": "0.25.0",
-  "description": "Turn a feature request into a testable spec, build and evaluate a candidate, and use recorded evidence to review or repair it",
+  "version": "0.29.0",
+  "description": "Develop and verify a feature, assess the current application or supply mock services for existing tests",
   "author": {
     "name": "Genesis Agent Infra",
     "url": "https://github.com/GenesisAgentInfra"
@@ -20,8 +20,8 @@
   "hooks": "./hooks/codex.json",
   "interface": {
     "displayName": "Genesis EDD",
-    "shortDescription": "Build and evaluate from a shared spec",
-    "longDescription": "Confirm a spec, run implementation and eval authoring independently for a new project, and review the tested candidate. For an existing change, compare a baseline with the updated code.",
+    "shortDescription": "Develop, evaluate or supply mock services",
+    "longDescription": "Describe the result you need. Verify a fix with before and after evidence, assess current behavior without edits or connect an existing test package to mock services.",
     "developerName": "Genesis Agent Infra",
     "category": "Developer Tools",
     "capabilities": [
@@ -30,9 +30,9 @@
       "Write"
     ],
     "defaultPrompt": [
-      "Help me write the spec and acceptance scenarios for this feature.",
-      "Write evals for the exported spec.",
-      "Implement and write evals in parallel for this new project, then run them on the candidate."
+      "Fix the issue and show me the test results before and after the change.",
+      "Evaluate this application for release without changing its code.",
+      "Supply the missing service for my existing tests and keep the verifier unchanged."
     ],
     "composerIcon": "./assets/readme/favicon.svg",
     "logo": "./.claude-plugin/icon.png",

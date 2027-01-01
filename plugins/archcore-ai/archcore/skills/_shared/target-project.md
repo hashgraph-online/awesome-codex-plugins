@@ -1,6 +1,6 @@
 # Target Project — One Project per Path in the Request
 
-Plugin runtime asset. Loaded by `plan`, `document`, and `review` during context
+Plugin runtime asset. Loaded by `plan` and `review` during context
 resolution. It implements behaviors 49–52 and Failure Behavior 2 of
 `command-surface-v2.spec` and the `project` argument of
 `call-root-resolution.spec`.

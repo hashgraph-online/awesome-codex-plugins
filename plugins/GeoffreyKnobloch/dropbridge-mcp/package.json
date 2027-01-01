@@ -1,0 +1,59 @@
+{
+  "name": "dropbridge-mcp",
+  "mcpName": "io.github.GeoffreyKnobloch/dropbridge-mcp",
+  "version": "1.1.1",
+  "description": "DropBridge MCP by Neant TV — Zero-dependency, sandbox-jailed MCP server for reliable browser file uploads, native file-chooser interception & drag-and-drop over official CDP (works alongside Chrome DevTools MCP & Playwright).",
+  "type": "module",
+  "license": "MIT",
+  "author": {
+    "name": "Neant TV",
+    "url": "https://neant.tv"
+  },
+  "homepage": "https://neant.tv/tools/dropbridge-mcp",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GeoffreyKnobloch/dropbridge-mcp.git"
+  },
+  "bugs": {
+    "url": "https://github.com/GeoffreyKnobloch/dropbridge-mcp/issues"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "chrome-devtools",
+    "cdp",
+    "file-upload",
+    "drag-and-drop",
+    "browser-automation",
+    "ai-agent",
+    "antigravity",
+    "claude-code",
+    "neant-tv"
+  ],
+  "bin": {
+    "dropbridge-mcp": "bin/dropbridge-mcp.mjs"
+  },
+  "main": "./src/index.mjs",
+  "exports": {
+    ".": "./src/index.mjs",
+    "./config": "./src/config.mjs",
+    "./security": "./src/security.mjs",
+    "./media-probe": "./src/media-probe.mjs",
+    "./cdp-client": "./src/cdp-client.mjs",
+    "./tools": "./src/tools.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node ./bin/dropbridge-mcp.mjs",
+    "test": "node --test ./test/*.test.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "README.md",
+    "LICENSE",
+    "manifest.json"
+  ]
+}

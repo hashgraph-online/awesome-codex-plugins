@@ -62,7 +62,7 @@ Example: `python3 scripts/robinhood_early_buyers.py 0xb862389bf1ad271c70edbc2249
 - `summaryLine`: one sentence built from the numbers: how many of the first N still hold, sold part, sold all, are
   bots; how many made their first buy in a shared block, what those wallets made, the one wallet that made most of it
   when there is one, a block after a quiet stretch, and the 200,000-trade cap. Say it as written.
-- `summary`: `firstBuyersRead`, `holding`, `soldSome`, `soldAll`, `sold`, `bots`, `inProfit`, `atLoss`,
+- `summary`: `firstBuyersRead`, `holding`, `soldSome`, `soldAll`, `movedOut`, `sold`, `bots`, `inProfit`, `atLoss`,
   `sameBlockGroups`, `sameBlockWallets`, the dollars they bought and sold, realized, paper and total PnL (bots left out
   of every dollar total: `dollarsCover`).
 - `sameBlockGroups`: per block with 2 or more first buys from the list: `block`, `time`, `wallets`, `firstBlockSeen`
@@ -72,7 +72,7 @@ Example: `python3 scripts/robinhood_early_buyers.py 0xb862389bf1ad271c70edbc2249
 - `tax` (only when the token takes a cut): `fullExitPct`, the share sold at which Chord counts a wallet as "sold all",
   and a `meaning` sentence to repeat once.
 - `buyers` (the first `shown` rows): `order`, wallet, `firstBuy` (UTC), `block`, `firstBuyUsd`, `status` (holding, sold
-  some, sold all, bot), `boughtUsd`, `soldUsd`, buys, sells, `soldPct`, `realizedUsd`, `paperUsd`, `pnlUsd`, `sameBlock`
+  some, sold all, moved out = sold none but the wallet no longer holds it, bot), `boughtUsd`, `soldUsd`, buys, sells, `soldPct`, `realizedUsd`, `paperUsd`, `pnlUsd`, `sameBlock`
   (how many listed wallets first bought in that block, 0 = alone), `lastTrade`, Blockscout link. A `bot` row (more than
   150 trades of the token: only its first 151 are read) has no PnL and no dollar totals, and a `botNote` says why.
 - `priceUsd`, `updatedAt`, `billableCalls`, `notes`.
@@ -106,7 +106,7 @@ Example: `python3 scripts/robinhood_early_buyers.py 0xb862389bf1ad271c70edbc2249
 ## Cost
 
 One billable call per run. The token list (when `TOKEN` is a symbol) and Robinhood's stock-token list are free.
-`billableCalls` says how many it used. 300 calls a month are free; then $0.006 a call from your ChordSI credit. If the
+`billableCalls` says how many it used. 10,000 calls a month are free; then $0.0003 a call from your ChordSI credit. If the
 script exits with code 4, show the person the message: their credit is empty or a limit was reached, and
 chordsi.xyz/me is where they top up.
 

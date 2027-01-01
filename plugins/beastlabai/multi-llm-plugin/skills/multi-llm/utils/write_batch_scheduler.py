@@ -60,6 +60,14 @@ test that patches one here.
 
 from __future__ import annotations
 
+from .state_contract import StateContractError
+from . import task_decisions as _decisions
+from . import state_file as _publication
+
+from .callbacks import late as _late_callback
+from .task_types import WriteEvidence
+from .write_verdict import classified_write
+
 import copy
 import json
 import os
@@ -134,6 +142,7 @@ from .batch_reply import (
     WRITE_APPLIED,
     WRITE_CLEAN_FAILURE,
     WRITE_NO_OP,
+    WRITE_PARTIAL,
     WRITE_POLICY_VIOLATION,
     batch_check_findings,
     batch_check_note,
@@ -1023,11 +1032,13 @@ class WriteBatchScheduler:
         #: What the collaborators below may read about this run (WRITE-5):
         #: these same objects, never copies; `log` reaches `self.log` at each
         #: line (`_late`), so quieting it quiets them too.
+        self._stop: _write_stop.StopAccount
+        self._reports: _write_reports.WriteReports
         self._ctx = _write_context.RunContext(
             kind=self.kind, phase=self.phase, phase_dir=self.phase_dir,
             output_dir=self.output_dir, repo_root=self.repo_root,
             anchor=self.anchor, tasks=self.tasks, state=self.state,
-            policy=self.policy, audit=self.audit, log=self._late("log"),
+            policy=self.policy, audit=self.audit, log=_late_callback(lambda: self.log),
             summary_file=self.summary_file, dry_run=self.dry_run,
         )
         #: Serializes the per-dispatch bookkeeping (`_record_batch_effects`).
@@ -1046,7 +1057,7 @@ class WriteBatchScheduler:
         self._commit = _write_commit_leg.CommitGuardLeg(
             self._ctx,
             effects_lock=self._effects_lock,
-            refused=self._late("_refused"),
+            refused=_late_callback(lambda: self._refused),
         )
         # The apply guard's protected set joins the policy as an exact-path
         # deny layer: the pre-dispatch check and the post-run sweep below then
@@ -1080,21 +1091,21 @@ class WriteBatchScheduler:
             scope_policy=self.scope_policy,
             scope_baseline_id=self.scope_baseline_id,
             told_checks=self._told_checks,
-            scoped_check=self._late("_scoped_check_for"),
+            scoped_check=_late_callback(lambda: self._scoped_check_for),
             told_scoped=self._told_scoped,
         )
         try:
             self._prompts.pinned_phase_dir()
         except OSError:
             pass  # named on the first prompt kept, with that task's id
-        self.invoker = "executor" if options.dispatcher is None else str(options.dispatcher.invoker)
+        self.invoker = "executor" if options.dispatcher is None else str(getattr(options.dispatcher, "invoker"))
         #: What implement's checks hold back and whether a resumed one runs
         #: again (`write_check_holds.CheckHolds`), stateless: a hold is
         #: recorded on the result.
         self._checks = _write_check_holds.CheckHolds(
             self._ctx,
             invoker=self.invoker,
-            task_by_id=self._late("_task_by_id"),
+            task_by_id=_late_callback(lambda: self._task_by_id),
         )
         #: `driver.verify_command`'s runner (`write_verify.VerifyCommand`).
         self._verify_command = _write_verify.VerifyCommand(self._ctx)
@@ -1105,10 +1116,10 @@ class WriteBatchScheduler:
             self._ctx,
             effects_lock=self._effects_lock,
             finalize=self.finalize,
-            task_by_id=self._late("_task_by_id"),
-            unverified_text=self._late("_unverified_text"),
-            set_stop_headline=self._late("_stop.set_stop_headline"),
-            run_verify_command=self._late("_verify_command.run"),
+            task_by_id=_late_callback(lambda: self._task_by_id),
+            unverified_text=_late_callback(lambda: self._unverified_text),
+            set_stop_headline=_late_callback(lambda: self._stop.set_stop_headline),
+            run_verify_command=_late_callback(lambda: self._verify_command.run),
         )
         #: How a stop is worded and recorded on the result
         #: (`write_stop.StopAccount`), stateless; its one `state.json` write
@@ -1117,23 +1128,23 @@ class WriteBatchScheduler:
             self._ctx,
             effects_lock=self._effects_lock,
             user_commands=self.user_commands,
-            task_by_id=self._late("_task_by_id"),
-            dependents_of=self._late("_checks.dependents_of"),
-            keep_partial_clause=self._late("_keep_partial_clause"),
-            unapplied_words=self._late("_unapplied_words"),
-            restamp_check_trees=self._late("_checks.restamp_check_trees"),
-            tree_fingerprint=self._late("_checks.tree_fingerprint"),
-            started_a_runner=self._late("_started_a_runner"),
-            mirror_snapshot=self._late("_reports.mirror_snapshot"),
-            mirror_status=self._late("_reports.mirror_status"),
+            task_by_id=_late_callback(lambda: self._task_by_id),
+            dependents_of=_late_callback(lambda: self._checks.dependents_of),
+            keep_partial_clause=_late_callback(lambda: self._keep_partial_clause),
+            unapplied_words=_late_callback(lambda: self._unapplied_words),
+            restamp_check_trees=_late_callback(lambda: self._checks.restamp_check_trees),
+            tree_fingerprint=_late_callback(lambda: self._checks.tree_fingerprint),
+            started_a_runner=_late_callback(lambda: self._started_a_runner),
+            mirror_snapshot=_late_callback(lambda: self._reports.mirror_snapshot),
+            mirror_status=_late_callback(lambda: self._reports.mirror_status),
         )
         #: The run's `[ETA]` counts and lines (`write_eta.EtaLines`): the
         #: dispatch walk sets what it will count, the batch bookkeeping marks
         #: each task under `_effects_lock`, and every ending closes them once.
         self._eta = _write_eta.EtaLines(
             self._ctx,
-            ran_out_of_time=self._late("_stop.ran_out_of_time"),
-            started_a_runner=self._late("_started_a_runner"),
+            ran_out_of_time=_late_callback(lambda: self._stop.ran_out_of_time),
+            started_a_runner=_late_callback(lambda: self._started_a_runner),
         )
         #: What an earlier run of the phase left, as this resume reads it
         #: (`write_resume.ResumeEvidence`): done results, the inputs
@@ -1144,7 +1155,7 @@ class WriteBatchScheduler:
             resume=self.resume,
             partial_skips=self.partial_skips,
             eta=self._eta,
-            commit_guard=self._late("_commit.guard"),
+            commit_guard=_late_callback(lambda: self._commit.guard),
         )
         #: Task ids for which a terminal (`completed`) audit line has been
         #: written, so `_audit_terminal` can close out a dispatch that never
@@ -1184,7 +1195,7 @@ class WriteBatchScheduler:
             executor_dispatch=self._executor_dispatch,
             grant=self._grant,
             evidence=self._evidence,
-            runner_for=self._late("_runner_for"),
+            runner_for=_late_callback(lambda: self._runner_for),
         )
         #: What reading each reply's ``listed`` against ``_told_checks`` gave.
         self._listed_outcomes: Dict[str, Any] = {}
@@ -1210,14 +1221,14 @@ class WriteBatchScheduler:
             eta=self._eta,
             runner_versions=self._runner_versions,
             dispatch_rungs=self._dispatch_rungs,
-            resume_answered_ids=self._late("_evidence.resume_answered_ids"),
-            resume_kept_rows=self._late("_evidence.resume_kept_rows"),
-            ceiling_record=self._late("_ceiling_record"),
-            check_findings_fate=self._late("_checks.check_findings_fate"),
-            task_by_id=self._late("_task_by_id"),
-            started_a_runner=self._late("_started_a_runner"),
-            accounting=self._late("_stop.accounting"),
-            manual_gates=self._late("_stop.manual_gates"),
+            resume_answered_ids=_late_callback(lambda: self._evidence.resume_answered_ids),
+            resume_kept_rows=_late_callback(lambda: self._evidence.resume_kept_rows),
+            ceiling_record=_late_callback(lambda: self._ceiling_record),
+            check_findings_fate=_late_callback(lambda: self._checks.check_findings_fate),
+            task_by_id=_late_callback(lambda: self._task_by_id),
+            started_a_runner=_late_callback(lambda: self._started_a_runner),
+            accounting=_late_callback(lambda: self._stop.accounting),
+            manual_gates=_late_callback(lambda: self._stop.manual_gates),
         )
         #: `--dry-run-subagents`' report (`write_dry_run.DryRunReport`).
         self._dry_run_report = _write_dry_run.DryRunReport(
@@ -1225,9 +1236,9 @@ class WriteBatchScheduler:
             host_max=self.host_max,
             grant=self._grant,
             prompts=self._prompts,
-            batch_runners_and_ceiling=self._late("_batch_runners_and_ceiling"),
-            render_argv=self._late("_render_argv"),
-            ceiling_record=self._late("_ceiling_record"),
+            batch_runners_and_ceiling=_late_callback(lambda: self._batch_runners_and_ceiling),
+            render_argv=_late_callback(lambda: self._render_argv),
+            ceiling_record=_late_callback(lambda: self._ceiling_record),
         )
 
     def _late(self, name: str) -> Callable[..., Any]:
@@ -1536,8 +1547,36 @@ class WriteBatchScheduler:
         """
         jail_lines_before = self._jail_line_count()
         try:
+            if self.state.state_file is not None:
+                _publication.require_reconciled_work(self.state.state_file)
             result = self._run()
             self._evidence.report_resume_tally(result)
+            return result
+        except StateContractError as exc:
+            result = self._eta.run_result or SchedulerResult(kind=self.kind, phase=self.phase)
+            result.exit_code = EXIT_NEEDS_HUMAN
+            result.finalized = False
+            result.messages.append(str(exc))
+            result.unverified = str(exc)
+            result.stop = {"kind": "publication-refused", "headline": str(exc)}
+            if self.state.state_file is not None and self._eta.run_result is not None:
+                try:
+                    path = _publication.retain_rejected_work(self.state.state_file, {
+                        "phase": self.phase, "error": str(exc),
+                        "candidate_state": exc.candidate if exc.candidate is not None else self.state.state,
+                        "outcomes": [{**o.to_dict(), "files_touched": list(o.files_touched),
+                                      "check_findings": o.check_findings,
+                                      "batch_check": o.batch_check,
+                                      "batch_check_accepted": o.batch_check_accepted,
+                                      "batch_check_repeats": o.batch_check_repeats,
+                                      "batch_check_note": o.batch_check_note} for o in result.outcomes],
+                    })
+                    result.messages.append(f"Batch evidence retained at {path}; reconcile before redispatch.")
+                except StateContractError as recovery_error:
+                    result.messages.append(str(recovery_error))
+                    result.stop["headline"] = str(recovery_error)
+                    result.unverified = str(recovery_error)
+            self._eta.close(result)
             return result
         except WriteSafetyError as exc:
             # A batch can replace the phase path after dispatch. Trusted
@@ -1638,6 +1677,7 @@ class WriteBatchScheduler:
             )
             for task_id, reason in accepted.items():
                 result.human_plan.accepted.setdefault(task_id, reason)
+                result.human_plan.facts.setdefault(task_id, _decisions.read(self.state, task_id))
             for task_id in completed_manual:
                 if task_id not in result.human_plan.completed:
                     result.human_plan.completed.append(task_id)
@@ -1728,11 +1768,10 @@ class WriteBatchScheduler:
                 # applied something: it is that run's account (D3n), and an
                 # empty one for a refusal on the first dispatch would claim a
                 # run that never started.
+                def refusal_message(exc: ExecutorError = exc, index: int = batch_index) -> List[str]:
+                    return self._stop.refusal_message(exc, index, result)
                 self._end_run(
-                    result,
-                    lambda exc=exc, batch_index=batch_index: (
-                        self._stop.refusal_message(exc, batch_index, result)
-                    ),
+                    result, refusal_message,
                     stopped=True,
                     summary=PARTIAL_SUMMARY_LINE if result.outcomes else None,
                 )
@@ -1764,11 +1803,10 @@ class WriteBatchScheduler:
                 # unreachable and `--resume` would have no account of what the
                 # stopped run applied. The phase is still NOT completed and the
                 # plan-side reference is still NOT inserted.
+                def stop_message(index: int = batch_index, ended: List[TaskOutcome] = outcomes) -> List[str]:
+                    return self._stop.stop_message(index, ended, result)
                 return self._end_run(
-                    result,
-                    lambda batch_index=batch_index, outcomes=outcomes: (
-                        self._stop.stop_message(batch_index, outcomes, result)
-                    ),
+                    result, stop_message,
                     stopped=True, summary=PARTIAL_SUMMARY_LINE,
                 )
 
@@ -1948,7 +1986,7 @@ class WriteBatchScheduler:
                         or task.get("executor_role") == "human"
                     ):
                         continue
-                    holder = _check_records.upstream_held_check(graph, task_id, on_record - rerun)
+                    holder = _check_records.upstream_held_check(graph, task_id, sorted(on_record - rerun))
                     if holder:
                         left[task_id] = _metrics.left_out_check(holder)
                         continue
@@ -2032,8 +2070,8 @@ class WriteBatchScheduler:
             for left, right, shared in clashes:
                 self.log(
                     f"[write-subagents] batch {batch_index}: {left} and {right} "
-                    f"both declare {', '.join(shared)} — refusing to co-schedule "
-                    f"them; they run sequentially instead (D3h)."
+                    f"write the same file(s) ({', '.join(shared)}) — refusing to "
+                    f"co-schedule them; they run sequentially instead (D3h)."
                 )
         outcomes: List[TaskOutcome] = []
         # `outcomes` is the task file's order (what the report and the stop
@@ -2150,7 +2188,7 @@ class WriteBatchScheduler:
                 resumed_reason = (
                     "not run again: nothing changed since its check "
                     "reported problems" if kept_findings else
-                    f"resumed from {Path(outcome.output_path).name}"
+                    f"resumed from {Path(outcome.output_path or '').name}"
                 )
                 # Its status and items again; its verdict stays as the
                 # earlier run recorded it.
@@ -2424,6 +2462,7 @@ class WriteBatchScheduler:
         self, outcome: TaskOutcome, task: Dict[str, Any]
     ) -> None:
         """Record the one decision a resume skip makes, naming what it trusted."""
+        assert outcome.output_path is not None
         try:
             data = json.loads(
                 Path(outcome.output_path).read_text(encoding="utf-8")
@@ -2834,7 +2873,7 @@ class WriteBatchScheduler:
                 # Kept before any of its paths is resolved.
                 self._grant.jail_denials[task_id] = denials.to_dict()
                 facts = replace(facts, jail=self._grant.jail_facts(task_id, denials, facts))
-                note = jail_note(facts.jail) if guard(facts) is None else None
+                note = jail_note(facts.jail) if facts.jail is not None and guard(facts) is None else None
                 if note:
                     self._grant.jail_notes[task_id] = note
         reply_check: Optional[_batch_reply.CheckReply] = None
@@ -2871,9 +2910,9 @@ class WriteBatchScheduler:
                 task_id, report, commit_apply, watched_guard,
             )
             restore = PolicyRestore.from_report(report, {
-                getattr(commit_apply, name, None)
-                for name in ("RESTORED_FROM_COPY", "DELETED_ABSENT_BEFORE")
-            } - {None})
+                value for name in ("RESTORED_FROM_COPY", "DELETED_ABSENT_BEFORE")
+                if isinstance(value := getattr(commit_apply, name, None), str)
+            })
         elif verdict.rule is VerdictRule.REPLACED_TARGET:
             self._grant.record_replaced_target(outcome)
         elif verdict.rule is VerdictRule.JAIL_FAILED:
@@ -2887,8 +2926,11 @@ class WriteBatchScheduler:
             outcome.runner_notes = clip("; ".join(reply_check.findings), 600)
         # The verdict is on the outcome before anything below can fail: a
         # restored violation is never left unclassified by its audit line.
-        outcome.status = verdict.status
-        outcome.write_outcome = verdict.write_outcome
+        outcome.record_write(classified_write(verdict, WriteEvidence(
+            files_touched=tuple(outcome.files_touched),
+            expected_ids=tuple(outcome.expected_ids or ()),
+            verified=verdict.rule is VerdictRule.VERIFIED,
+        )))
         if verdict.applied_without_changes:
             outcome.applied_without_changes = True
         if verdict.unapplied_ids:
@@ -3245,9 +3287,9 @@ class WriteBatchScheduler:
         # The items, so a set-aside snapshot's record is findable by them
         # once its positional id belongs to another batch; a terminal record
         # (no `_classify`) reads them off the snapshot the dispatch took.
+        taken_snapshot = self._snapshots.taken.get(outcome.task_id)
         expected_ids = outcome.expected_ids or (
-            (self._snapshots.taken.get(outcome.task_id).expected_ids or [])
-            if self._snapshots.taken.get(outcome.task_id) is not None else []
+            (taken_snapshot.expected_ids or []) if taken_snapshot is not None else []
         )
         self.audit.completed(
             task_id=outcome.task_id, kind=self.kind, attempt=attempt,
@@ -3436,6 +3478,15 @@ class WriteBatchScheduler:
         return BatchFacts(
             task_id=task_id, kind=self.kind, status=status, reason=reason,
             leg=PROCESSED_LEG_EXECUTOR,
+            decision=(
+                _decisions.Decision("none", "system") if kept else
+                _decisions.Decision("half-applied", "system") if outcome.write_outcome == WRITE_PARTIAL else
+                _decisions.Decision("unlanded", "system") if outcome.applied_without_changes else
+                _decisions.Decision("refused-before-dispatch", "system", outside_scope=any(
+                    hit.outside for hit in (self._eta.run_result.refusals.policy_hits.get(task_id, [])
+                                           if self._eta.run_result is not None else [])))
+                if not dispatched and status == "failed" else _decisions.Decision("none", "system")
+            ),
             processed_phase=os.path.basename(os.path.normpath(self.phase_dir)),
             check_findings=outcome.check_findings,
             batch_check=outcome.batch_check,
@@ -3581,16 +3632,23 @@ class WriteBatchScheduler:
                     f"{len(outcome.skipped_items)} item(s) not applied"
                 )
             # The record `util batch-done` writes on the native leg.
-            record = self._write_record(task, self._batch_facts(
+            batch_record = self._write_record(task, self._batch_facts(
                 task, outcome, status, reason, dispatched=dispatched, kept=kept))
-            if record.repeats_moved:
-                self._move_repeats_of(task_id, record.repeats_moved, result)
+            if batch_record.repeats_moved:
+                self._move_repeats_of(task_id, batch_record.repeats_moved, result)
             # A completed batch re-pins its
             # fix files to the bytes it left (no-op without a guard).
             self._commit.repin(task, outcome)
             # Persists the metric recorded just above too: it is a mutation
             # of this object's dict now, not a second writer's file (F4).
-            self.state.save()
+            try:
+                self.state.save()
+            except StateContractError:
+                # _dispatch returns before the loop appends this outcome.
+                # Keep the finished batch in the recovery account on this exit.
+                if not any(existing is outcome for existing in result.outcomes):
+                    result.outcomes.append(outcome)
+                raise
 
             # One line per batch, on the happy path (F7). Every other `self.log`
             # in the loop is exceptional, so a 25-minute five-batch run left an
@@ -3765,6 +3823,7 @@ class WriteBatchScheduler:
         result.exit_code = EXIT_NEEDS_HUMAN
         self._mark_implement_started()
         self._stop.record_manual_gate(result, gates)
+        assert result.stop is not None
         gating = list(result.stop.get("manual_task_ids") or [])
         held = list(result.stop.get("held_task_ids") or [])
         return self._end_run(

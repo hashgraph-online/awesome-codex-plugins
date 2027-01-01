@@ -1,6 +1,6 @@
 ---
 name: okdata-viral-post-breakdown
-description: "Why did this post take off? Gets one post's title, text and engagement and, where the platform has transcripts, what the video says, as one row your AI can take apart. Use when the user asks this about Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, Weibo, TikTok, X (Twitter), YouTube, Instagram, Reddit, Kuaishou, Zhihu, WeChat Channels, Facebook, LinkedIn, Threads, Toutiao, Xigua Video, Bluesky, Youku, Pipixia (皮皮虾), Dongchedi (懂车帝), Autohome (汽车之家), Yiche (易车), Baijiahao (百家号), Dailymotion, Substack, Naver. 这条为什么能火？取一条内容的标题、正文和互动数据；平台有字幕的，再取视频里说了什么，合成一行交给你的 AI 拆解。"
+description: "Why did this post take off? Gets one post's title, text and engagement and, where the platform has transcripts, what the video says, as one row your AI can take apart. Use when the user asks this about Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, Weibo, TikTok, X (Twitter), YouTube, Instagram, Reddit, Kuaishou, Zhihu, WeChat Channels, Facebook, LinkedIn, Threads, Toutiao, Xigua Video, Bluesky, Youku, Pipixia (皮皮虾), iQiyi, NodeSeek, Dianping (大众点评), Juejin (稀土掘金), Dongchedi (懂车帝), Autohome (汽车之家), Yiche (易车), Baijiahao (百家号), Dailymotion, Medium, Substack, Naver, Wikipedia, Truth Social, Snapchat, Kick, PTT, Craigslist, Odysee, Rumble, Gab. 这条为什么能火？取一条内容的标题、正文和互动数据；平台有字幕的，再取视频里说了什么，合成一行交给你的 AI 拆解。"
 license: MIT
 ---
 
@@ -10,7 +10,7 @@ license: MIT
 
 Gets one post's title, text and engagement and, where the platform has transcripts, what the video says, as one row your AI can take apart.
 
-Runs on 28 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, Weibo, TikTok, X (Twitter), YouTube, Instagram, Reddit, Kuaishou, Zhihu, WeChat Channels, Facebook, LinkedIn, Threads, Toutiao, Xigua Video, Bluesky, Youku, Pipixia (皮皮虾), Dongchedi (懂车帝), Autohome (汽车之家), Yiche (易车), Baijiahao (百家号), Dailymotion, Substack, Naver. Example: 2 calls on YouTube, at most $0.0075.
+Runs on 42 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, Weibo, TikTok, X (Twitter), YouTube, Instagram, Reddit, Kuaishou, Zhihu, WeChat Channels, Facebook, LinkedIn, Threads, Toutiao, Xigua Video, Bluesky, Youku, Pipixia (皮皮虾), iQiyi, NodeSeek, Dianping (大众点评), Juejin (稀土掘金), Dongchedi (懂车帝), Autohome (汽车之家), Yiche (易车), Baijiahao (百家号), Dailymotion, Medium, Substack, Naver, Wikipedia, Truth Social, Snapchat, Kick, PTT, Craigslist, Odysee, Rumble, Gab. Example: 2 calls on YouTube, at most $0.01.
 
 ## Inputs
 
@@ -37,7 +37,7 @@ Runs on 28 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, B
 | Douyin | comments | `douyin.list.video_comments` | $0.0025 per call · about 20 comments per page | `id` |
 | Xiaohongshu (RedNote) | post | `xiaohongshu.get.note` | $0.045 per call | `id` or `url` |
 | Xiaohongshu (RedNote) | transcript | `xiaohongshu.get.video_transcript` | $0.095 per call | `id` or `url` |
-| Xiaohongshu (RedNote) | comments | `xiaohongshu.list.note_comments` | $0.045 per call · about 10 comments per page | `id` |
+| Xiaohongshu (RedNote) | comments | `xiaohongshu.list.note_comments` | $0.06 per call · about 10 comments per page | `id` |
 | WeChat Official Accounts | post | `wechat_mp.get.article` | $0.022 per call | `url` |
 | WeChat Official Accounts | comments | `wechat_mp.list.article_comments` | $0.035 per call · about 20 comments per page | `url` |
 | Bilibili | post | `bilibili.get.video` | $0.0025 per call | `id` or `url` |
@@ -51,7 +51,7 @@ Runs on 28 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, B
 | TikTok | comments | `tiktok.list.video_comments` | $0.0025 per call · about 50 comments per page | `id` |
 | X (Twitter) | post | `x.get.post` | $0.0025 per call | `id` or `url` |
 | X (Twitter) | transcript | `x.get.post_transcript` | $0.06 per call | `id` or `url` |
-| YouTube | post | `youtube.get.video` | $0.0025 per call | `id` or `url` |
+| YouTube | post | `youtube.get.video` | $0.005 per call | `id` or `url` |
 | YouTube | transcript | `youtube.get.video_transcript` | $0.005 per call | `id` |
 | YouTube | comments | `youtube.list.video_comments` | $0.0025 per call · about 20 comments per page | `id` |
 | Instagram | post | `instagram.get.post` | $0.005 per call | `id` or `url` |
@@ -64,10 +64,13 @@ Runs on 28 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, B
 | Kuaishou | transcript | `kuaishou.get.video_transcript` | $0.06 per call | `id` or `url` |
 | Kuaishou | comments | `kuaishou.list.video_comments` | $0.0025 per call · about 20 comments per page | `id` or `url` |
 | Zhihu | post | `zhihu.get.article` | $0.0025 per call | `id` or `url` |
+| Zhihu | comments | `zhihu.list.article_comments` | $0.0025 per call · about 20 comments per page | `id` |
 | WeChat Channels | post | `wechat_channels.get.video` | $0.022 per call | `id` or `url` |
+| WeChat Channels | transcript | `wechat_channels.get.video_transcript` | $0.19 per call | `url` |
 | WeChat Channels | comments | `wechat_channels.list.video_comments` | $0.022 per call · about 25 comments per page | `id` |
 | Facebook | post | `facebook.get.post` | $0.005 per call | `url` |
 | Facebook | transcript | `facebook.videos.transcript.get` | $0.005 per call | `id` or `url` |
+| Facebook | comments | `facebook.list.post_comments` | $0.075 per call · about 10 comments per page | `id` |
 | LinkedIn | post | `linkedin.get.post` | $0.022 per call | `id` or `url` |
 | LinkedIn | transcript | `linkedin.get.post_transcript` | $0.005 per call | `id` or `url` |
 | LinkedIn | comments | `linkedin.list.post_comments` | $0.12 per call · about 10 comments per page | `id` or `url` |
@@ -84,14 +87,32 @@ Runs on 28 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, B
 | Youku | post | `youku.videos.get` | $0.035 per call | `id` |
 | Pipixia (皮皮虾) | post | `pipixia.posts.get` | $0.0025 per call | `id` |
 | Pipixia (皮皮虾) | comments | `pipixia.posts.comments.list` | $0.0025 per call · about 20 comments per page | `id` |
+| iQiyi | post | `iqiyi.get.video` | $0.0035 per call | `url` |
+| NodeSeek | post | `nodeseek.get.post` | $0.0025 per call | `url` |
+| NodeSeek | comments | `nodeseek.list.post_comments` | $0.0025 per call · about 10 comments per page | `url` |
+| Dianping (大众点评) | post | `dianping.get.note` | $0.035 per call | `id` or `url` |
+| Juejin (稀土掘金) | post | `juejin.get.article` | $0.035 per call | `id` or `url` |
+| Juejin (稀土掘金) | comments | `juejin.list.article_comments` | $0.035 per call · about 10 comments per page | `id` or `url` |
 | Dongchedi (懂车帝) | post | `dongchedi.posts.get` | $0.028 per call | `id` |
 | Autohome (汽车之家) | post | `autohome.articles.get` | $0.028 per call | `id` |
 | Yiche (易车) | post | `yiche.articles.get` | $0.028 per call | `id` |
 | Baijiahao (百家号) | post | `baijiahao.videos.get` | $0.028 per call | `id` |
 | Dailymotion | post | `dailymotion.videos.get` | $0.0035 per call | `url` |
+| Medium | post | `medium.get.post` | $0.0035 per call | `url` |
 | Substack | post | `substack.posts.get` | $0.0035 per call | `url` |
 | Naver | post | `naver.posts.get` | $0.0035 per call | `url` |
 | Naver | comments | `naver.posts.comments.list` | $0.06 per call · about 20 comments per page | `url` |
+| Wikipedia | post | `wikipedia.get.article` | $0.0025 per call | `url` |
+| Truth Social | post | `truthsocial.get.post` | $0.0035 per call | `url` |
+| Snapchat | post | `snapchat.get.video` | $0.0035 per call | `url` |
+| Kick | post | `kick.get.video` | $0.005 per call | `url` |
+| PTT | post | `ptt.get.post` | $0.0025 per call | `url` |
+| PTT | comments | `ptt.list.post_comments` | $0.0025 per call · about 50 comments per page | `url` |
+| Craigslist | post | `craigslist.get.post` | $0.0025 per call | `url` |
+| Odysee | post | `odysee.get.video` | $0.0025 per call | `url` |
+| Rumble | post | `rumble.get.video` | $0.0035 per call | `url` |
+| Rumble | comments | `rumble.list.video_comments` | $0.0035 per call · about 25 comments per page | `url` |
+| Gab | post | `gab.get.post` | $0.0035 per call | `url` |
 
 ## How to call it
 
@@ -104,7 +125,7 @@ Runs on 28 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, B
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`youtube.get.video`, $0.0025 per call):
+Use `describe` when unsure of a parameter. A `call` looks like this (`youtube.get.video`, $0.005 per call):
 
 ```json
 {
@@ -138,4 +159,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 More: https://okdata.online/skills/viral/?src=skill-okdata-viral-post-breakdown · 中文：https://okdata.online/zh/skills/viral/?src=skill-okdata-viral-post-breakdown
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

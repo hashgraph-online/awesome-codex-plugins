@@ -194,8 +194,9 @@ Manage branch protection rules (restrictions) for a Bitbucket Data Center
 repository. Supports listing existing restrictions, adding new ones, and
 removing them by ID.
 
-Restriction types include no-creates, no-deletes, fast-forward-only, and
-require-approvals. Restrictions can target specific users or groups.
+Restriction types are read-only, no-deletes, fast-forward-only,
+pull-request-only and, since Data Center 9.4, no-creates. A restriction applies
+to everyone except the users and groups that you exempt.
 
 This command group currently supports Data Center contexts only.
 
@@ -209,8 +210,8 @@ bkt branch protect <command> [flags]
 # List all branch restrictions
   bkt branch protect list
 
-  # Prevent direct pushes to main
-  bkt branch protect add main --type fast-forward-only
+  # Allow changes to main only through pull requests
+  bkt branch protect add main --type pull-request-only
 
   # Remove a restriction by ID
   bkt branch protect remove 42
@@ -227,13 +228,17 @@ bkt branch protect <command> [flags]
 Add a branch restriction to a Bitbucket Data Center repository.
 
 Available restriction types:
-  no-creates          Prevent creating branches matching the pattern
-  no-deletes          Prevent deleting branches matching the pattern
-  fast-forward-only   Only allow fast-forward merges (no force pushes)
-  require-approvals   Require pull request approval before merging
+  read-only           Prevent all changes to the branch
+  no-deletes          Prevent deleting the branch
+  fast-forward-only   Prevent rewriting history (force pushes)
+  pull-request-only   Prevent changes without a pull request
+  no-creates          Prevent creating the branch (Data Center 9.4 or later)
 
-Restrictions can be scoped to specific users or groups with the --user and
---group flags, which are repeatable.
+require-approvals is an old name for pull-request-only. The rule does not
+require approvals; Data Center has a separate merge check for that.
+
+A restriction applies to everyone. The repeatable --user and --group flags
+exempt users and groups: the restriction does not apply to them.
 
 This command currently supports Data Center contexts only.
 
@@ -247,11 +252,11 @@ bkt branch protect add <branch> [flags]
 
 | Flag | Short | Description |
 |---|---|---|
-| `--group` |  | Group names to apply the restriction to (repeatable) |
+| `--group` |  | Group that is exempt from the restriction (repeatable) |
 | `--project` |  | Bitbucket project key override |
 | `--repo` |  | Repository slug override |
-| `--type` |  | Restriction type (no-creates, no-deletes, fast-forward-only, require-approvals) |
-| `--user` |  | Usernames to apply the restriction to (repeatable) |
+| `--type` |  | Restriction type, required (read-only, no-deletes, fast-forward-only, pull-request-only, no-creates) |
+| `--user` |  | Username that is exempt from the restriction (repeatable) |
 
 ### Inherited Flags
 
@@ -267,17 +272,17 @@ bkt branch protect add <branch> [flags]
 ### Examples
 
 ```bash
-# Prevent force pushes to main
+# Prevent force pushes to main for everyone
   bkt branch protect add main --type fast-forward-only
 
-  # Require PR approvals on release branches
-  bkt branch protect add release/v2 --type require-approvals
+  # Allow changes to a release branch only through pull requests
+  bkt branch protect add release/v2 --type pull-request-only
 
-  # Block branch deletion for specific users
+  # Let only alice and bob delete main
   bkt branch protect add main --type no-deletes --user alice --user bob
 
-  # Restrict a branch for a group
-  bkt branch protect add develop --type no-creates --group developers
+  # Let only one group change a branch
+  bkt branch protect add develop --type read-only --group release-managers
 ```
 
 ## bkt branch protect list
