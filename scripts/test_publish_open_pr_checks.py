@@ -26,6 +26,13 @@ SPEC.loader.exec_module(PUBLISHER)
 
 
 class CentralizedPublisherTests(unittest.TestCase):
+    def test_each_reason_is_a_sentence_and_names_keep_their_spelling(self) -> None:
+        comment = PUBLISHER.remediation_comment(
+            {"state": "failure", "failure_reasons": ["the entry has no link", "sample-org/sample-plugin: is listed twice."]},
+            "failure", "Catalog validation failed", "unused", "https://example.com/run",
+        )
+        self.assertIn("**Check failed.** The entry has no link. sample-org/sample-plugin: is listed twice. [See", comment)
+
     def test_centralized_scans_use_the_inclusive_75_point_minimum(self) -> None:
         root = SCRIPTS.parent
         for workflow in ("sweep-open-prs.yml", "validate-contribution.yml"):
@@ -152,7 +159,7 @@ class CentralizedPublisherTests(unittest.TestCase):
         self.assertEqual(2, len(comment.split("\n\n")))
         self.assertTrue(comment.endswith(" " + PUBLISHER.PUBLISHER.COMMENT_MARKER))
         self.assertFalse(comment.startswith("<!--"))
-        self.assertIn("README entry is not alphabetical; Missing repository metadata.", comment)
+        self.assertIn("README entry is not alphabetical. Missing repository metadata.", comment)
 
     def test_base_publisher_keeps_scanner_failure_separate_from_catalog_failure(self) -> None:
         base = PUBLISHER.PUBLISHER
