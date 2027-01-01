@@ -1,12 +1,15 @@
 """State manager for persisting implementation state across sessions."""
 
+from . import task_decisions as _task_decisions
+from .state_contract import StateContractError, TASK_RECORD_MAPS, TASK_RECORD_LISTS
+
+import copy
 import hashlib
 import json
 import logging
 import os
 import re
 import unicodedata
-import warnings
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
@@ -14,7 +17,6 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 from .clock import parse_local
 from .git_utils import GitError, get_branch_name, get_project_root_from_dir, head_or_empty_tree
 from .judge_vocab import upgrade_legacy
-from .schema_validator import validate_state_file
 from . import state_file as _state_file
 from . import task_ledger as _task_ledger
 from .unattended import NeedsHuman
@@ -219,6 +221,40 @@ def mark_phase_completed_in_state(state: Dict[str, Any], phase: str) -> None:
     _pop_phase_started(state, phase)
 
 
+def skip_superseded_in_state(state: Dict[str, Any], phase: str) -> bool:
+    """Whether *phase*'s skip is older than its recorded completion.
+
+    A completion leaves an older skip on file as history, so once that
+    completion goes stale or is dropped the skip must not count again: it was
+    about an earlier cycle. Strictly older, and only when both dates parse:
+    the absence of a date is not staleness.
+    See docs/development/workflows.md#full-workflow-state-machine.
+    """
+    skipped = state.get("phases_skipped")
+    completed = state.get("phases_completed")
+    record = skipped.get(phase) if isinstance(skipped, dict) else None
+    if not isinstance(record, dict) or not isinstance(completed, dict):
+        return False
+    skipped_at = _parse_completion_time(record.get("skipped_at"))
+    completed_at = _parse_completion_time(completed.get(phase))
+    return (skipped_at is not None and completed_at is not None
+            and skipped_at < completed_at)
+
+
+def reopen_phase_in_state(state: Dict[str, Any], phase: str) -> bool:
+    """:meth:`StateManager.reopen_phase`'s mutation on a raw state dict.
+
+    A skip the completion superseded goes with it: the completion is the only
+    evidence that the skip is over. Returns whether there was a completion.
+    """
+    completed = state.get("phases_completed")
+    if not isinstance(completed, dict):
+        return False
+    if skip_superseded_in_state(state, phase):
+        del state["phases_skipped"][phase]
+    return completed.pop(phase, None) is not None
+
+
 def _pop_phase_started(state: Dict[str, Any], phase: str) -> None:
     """Drop *phase*'s started record, and the map once it is empty.
 
@@ -244,20 +280,12 @@ _COMPLETED_MANUAL_REASON = _task_ledger.COMPLETED_MANUAL_REASON
 
 def _answer_produced(action: str, status: str, reason: Optional[str]) -> bool:
     """Whether *status*/*reason* is what the answer *action* itself writes."""
-    if action == "done":
-        text = str(reason or "")
-        return status == "completed" and (
-            text.startswith(_ACCEPTED_REASON_PREFIX)
-            or text == _COMPLETED_MANUAL_REASON
-        )
-    if action == "skip":
-        return status == "skipped"
-    return False
+    return _task_decisions.answer_produced(action, status, reason)
 
 
 def _consume_answer(
     state: Dict[str, Any], task_id: str, previous: Optional[str],
-    status: str, reason: Optional[str],
+    status: str, reason: Optional[str], decision: Optional[_task_decisions.Decision] = None,
 ) -> None:
     """Drop *task_id*'s recorded ``--human-task`` answer once its task moved on.
 
@@ -279,7 +307,7 @@ def _consume_answer(
         return
     if status == "pending" and previous in (None, "pending"):
         return
-    if _answer_produced(str(recorded.get(task_id) or ""), status, reason):
+    if _task_decisions.answer_produced(str(recorded.get(task_id) or ""), status, reason, decision):
         return
     kept = {key: value for key, value in recorded.items() if key != task_id}
     if kept:
@@ -289,7 +317,8 @@ def _consume_answer(
 
 
 def update_task_status_in_state(
-    state: Dict[str, Any], task_id: str, status: str, reason: Optional[str] = None
+    state: Dict[str, Any], task_id: str, status: str, reason: Optional[str] = None,
+    *, decision: Optional[_task_decisions.Decision] = None,
 ) -> None:
     """``StateManager.update_task_status``'s mutation on a raw state dict.
 
@@ -300,10 +329,12 @@ def update_task_status_in_state(
     here, which is what lets it retire a ``--human-task`` answer the task
     has moved past (:func:`_consume_answer`).
     """
+    if decision is not None and not _task_decisions.compatible(status, decision):
+        raise ValueError(f"Decision {decision.code} contradicts task status {status}")
     if "task_status" not in state:
         state["task_status"] = {}
     previous = state["task_status"].get(task_id)
-    _consume_answer(state, task_id, previous, status, reason)
+    _consume_answer(state, task_id, previous, status, reason, decision)
     state["task_status"][task_id] = status
     if reason is not None:
         if "task_status_reasons" not in state:
@@ -315,6 +346,18 @@ def update_task_status_in_state(
         # and later run to completion kept the old reason, and a resume read
         # it back as an accepted failure.
         state["task_status_reasons"].pop(task_id, None)
+
+    facts = decision or _task_decisions.legacy(status, reason)
+    table = state.get(_task_decisions.FACTS_KEY)
+    table = dict(table) if isinstance(table, dict) else {}
+    if facts.code == "none" and _task_decisions.legacy(status, reason).code == "none":
+        table.pop(task_id, None)
+    else:
+        table[task_id] = _task_decisions.record(state, task_id, facts)
+    if table:
+        state[_task_decisions.FACTS_KEY] = table
+    else:
+        state.pop(_task_decisions.FACTS_KEY, None)
 
 
 #: ``state.json``'s map of what an implement check task found:
@@ -472,6 +515,9 @@ def _set_task_entry(
     with the journaled record of the same task
     (docs/development/write-scheduler.md, "How a save knows its own changes").
     """
+    facts_table = state.get(_task_decisions.FACTS_KEY)
+    stored = facts_table.get(task_id) if isinstance(facts_table, dict) else None
+    fresh = isinstance(stored, dict) and stored.get("binding") == _task_decisions.binding(state, task_id)
     recorded = state.get(key)
     current = dict(recorded) if isinstance(recorded, dict) else {}
     if value:
@@ -482,6 +528,8 @@ def _set_task_entry(
         state[key] = current
     else:
         state.pop(key, None)
+    if fresh and key == "task_check_trees":
+        stored["binding"] = _task_decisions.binding(state, task_id)
 
 
 def _set_task_member(
@@ -694,6 +742,7 @@ def set_task_check_tree_in_state(
 #: verdict never shows on the rerun. A new per-task key goes here or in the
 #: test's not-a-verdict list (``tests/test_task_verdict_keys.py``).
 TASK_VERDICT_KEYS: Tuple[str, ...] = (
+    _task_decisions.FACTS_KEY,
     TASK_CHECK_FINDINGS_KEY,
     TASK_CHECK_TREES_KEY,
     TASK_BATCH_CHECK_KEY,
@@ -1307,17 +1356,8 @@ _SCOPE_POLICY_RUNS_KEY = "scope_policy_runs"
 #: ``--human-task`` answer and dependency override written with it, and an
 #: apply-code-fixes batch's check report. :meth:`StateManager.save` merges a
 #: task's record as one unit.
-_TASK_RECORD_MAPS: Tuple[str, ...] = (
-    "task_status", "task_status_reasons", TASK_CHECK_FINDINGS_KEY,
-    TASK_BATCH_CHECK_KEY, TASK_OWN_TEXT_KEY, TASK_OWN_CHECK_NOTE_KEY,
-    TASK_BATCH_CHECK_ACCEPTED_KEY, TASK_BATCH_CHECK_REPEATS_KEY,
-    TASK_CHECK_TREES_KEY, TASK_RESET_AT_KEY, HUMAN_TASK_DECISIONS_KEY,
-    "dependency_overrides", _APPLY_FIX_BATCH_CHECKS_KEY,
-)
-
-#: The per-task lists (sorted task ids) whose membership is part of a task's
-#: record.
-_TASK_RECORD_LISTS: Tuple[str, ...] = (TASK_OWN_CHECK_RAN_KEY,)
+_TASK_RECORD_MAPS = TASK_RECORD_MAPS
+_TASK_RECORD_LISTS = TASK_RECORD_LISTS
 
 #: The per-phase maps one phase's record spans (a start, a completion, a skip).
 _PHASE_RECORD_MAPS: Tuple[str, ...] = (
@@ -1405,7 +1445,7 @@ def _put(document: Dict[str, Any], key: str, value: Any) -> None:
         document[key] = value
 
 
-def _adopt(container: Dict[str, Any], key: str, value: Any) -> None:
+def _adopt(container: Dict[str, Any], key: str, value: Any, shared: Optional[set] = None) -> None:
     """Set ``container[key]`` to *value* (drop it for :data:`_ABSENT`).
 
     A map or list already there is updated in place, so a reference a caller
@@ -1417,21 +1457,46 @@ def _adopt(container: Dict[str, Any], key: str, value: Any) -> None:
     current = container.get(key, _ABSENT)
     if current is value:
         return
-    if isinstance(current, dict) and isinstance(value, dict):
-        current.clear()
-        current.update(value)
+    if shared is not None and id(current) in shared:
+        # JSON has no aliases: a held shared object cannot represent two
+        # independently updated paths. Detach it without corrupting either.
+        container[key] = copy.deepcopy(value)
+    elif isinstance(current, dict) and isinstance(value, dict):
+        _adopt_document(current, value, shared)
     elif isinstance(current, list) and isinstance(value, list):
-        current[:] = value
+        if len(current) != len(value):
+            # Position no longer identifies a held row after insertion/removal.
+            current[:] = value
+            return
+        for index in range(min(len(current), len(value))):
+            holder = {"item": current[index]}
+            _adopt(holder, "item", value[index], shared)
+            current[index] = holder["item"]
+        current[len(value):] = []
+        current.extend(value[len(current):])
     else:
         container[key] = value
 
 
-def _adopt_document(target: Dict[str, Any], document: Dict[str, Any]) -> None:
+def _adopt_document(target: Dict[str, Any], document: Dict[str, Any], shared: Optional[set] = None) -> None:
     """Make *target* hold *document*'s top-level values, in place (:func:`_adopt`)."""
+    if shared is None:
+        seen: set = set()
+        shared = set()
+        def inspect(value: Any) -> None:
+            if not isinstance(value, (dict, list)):
+                return
+            if id(value) in seen:
+                shared.add(id(value))
+                return
+            seen.add(id(value))
+            for child in (value.values() if isinstance(value, dict) else value):
+                inspect(child)
+        inspect(target)
     for key in [key for key in target if key not in document]:
         del target[key]
     for key, value in document.items():
-        _adopt(target, key, value)
+        _adopt(target, key, value, shared)
 
 
 def _place(
@@ -1891,11 +1956,6 @@ class StateManager:
             logger.warning(f"Failed to migrate state from {old_state_file}: {e}")
             # Don't delete old file on failure - let user investigate
 
-    def _compute_plan_path_hash(self) -> str:
-        """Compute hash of plan PATH for state file naming (stable across content edits)."""
-        path_str = str(self.plan_path)
-        return hashlib.sha256(path_str.encode()).hexdigest()[:16]
-
     def _compute_plan_hash(self) -> str:
         """Compute hash of plan content for change detection."""
         return compute_plan_hash(self.plan_path)
@@ -2046,31 +2106,13 @@ class StateManager:
                     if f.read() != read_text:
                         return
                 self._write_atomic(document)
-        except OSError as exc:
+        except (OSError, StateContractError) as exc:
             # The in-memory upgrade still holds, and every Python reader maps
             # the old names; the host's raw read is the only one that misses.
             logger.warning(
                 "Could not write the judge-name upgrade back to %s: %s",
                 self.state_file, exc,
             )
-
-    def _validate_state(self, state: Dict[str, Any]) -> tuple[bool, List[str]]:
-        """
-        Validate state against schema.
-
-        Args:
-            state: State dictionary to validate
-
-        Returns:
-            Tuple of (is_valid, error_messages)
-        """
-        try:
-            is_valid, errors = validate_state_file(state)
-            return is_valid, errors
-        except Exception as e:
-            # If schema validation fails, log but allow save
-            # (schema might not exist yet or validation might be unavailable)
-            return True, [str(e)]
 
     def save(self) -> None:
         """Merge this manager's changes into ``state.json`` and write it.
@@ -2155,7 +2197,7 @@ class StateManager:
         # Imported here to keep full_workflow_orchestrator, which loads this module, light.
         from .metrics import state_file_lock
 
-        candidate = dict(self.state)
+        candidate = copy.deepcopy(self.state)
         # The lock lives beside the file; a folder that does not exist yet
         # has nothing to lock, so it is made first.
         self.state_file.parent.mkdir(parents=True, exist_ok=True)
@@ -2180,10 +2222,6 @@ class StateManager:
         self._remember_baseline(written)
         self._touched = set()
 
-        is_valid, errors = self._validate_state(self.state)
-        if not is_valid:
-            # Log validation errors; the save has gone ahead
-            warnings.warn(f"State validation warnings: {errors}")
         if refused:
             # Everything else this manager changed is written; only the
             # completion was left out (docs/development/checks.md#scoped-batch-checks).
@@ -2207,6 +2245,8 @@ class StateManager:
         """
         try:
             return _state_file.write_document(self.state_file, document)
+        except StateContractError:
+            raise
         except Exception as e:
             raise IOError(f"Failed to save state: {e}") from e
 
@@ -2364,7 +2404,8 @@ class StateManager:
 
         return _metrics.record_metric_in_state(self.state, phase, label, **kwargs)
 
-    def update_task_status(self, task_id: str, status: str, reason: Optional[str] = None) -> None:
+    def update_task_status(self, task_id: str, status: str, reason: Optional[str] = None,
+                           *, decision: Optional[_task_decisions.Decision] = None) -> None:
         """Update status of a task.
 
         Args:
@@ -2372,7 +2413,7 @@ class StateManager:
             status: New status value
             reason: Optional reason for the status change (e.g., why a task was skipped)
         """
-        update_task_status_in_state(self.state, task_id, status, reason)
+        update_task_status_in_state(self.state, task_id, status, reason, decision=decision)
         self._touch("task", task_id)
 
     def get_task_status(self, task_id: str) -> Optional[str]:
@@ -2493,9 +2534,8 @@ class StateManager:
         """The skipped task *task_id*'s recorded skip reason names
         (:attr:`_DEPENDS_ON_SKIPPED`), or ``None``: one link of the skip
         chain ``task_ledger`` walks."""
-        reasons = self.state.get("task_status_reasons") or {}
-        match = self._DEPENDS_ON_SKIPPED.match(str(reasons.get(task_id) or ""))
-        return match.group(1) if match else None
+        decision = _task_decisions.read(self.state, task_id)
+        return decision.blocked_on if decision.code == "dependent-skip" else None
 
     def _deferred_to_user(self, task_id: str) -> bool:
         """Whether *task_id*'s skip leaves the task for the user to do.
@@ -2507,9 +2547,8 @@ class StateManager:
         recognise — none recorded, a state written before reasons were —
         stays owed, as every skip used to be.
         """
-        reasons = self.state.get("task_status_reasons") or {}
         return not _task_ledger.chain_declined(
-            task_id, self._skip_parent, lambda current: reasons.get(current))
+            task_id, self._skip_parent, lambda current: _task_decisions.read(self.state, current))
 
     def deferral_root(self, task_id: str) -> Optional[str]:
         """The task a dependent skipped with a deferral waits on: the end of
@@ -2921,8 +2960,9 @@ class StateManager:
         self._touch("phase", phase)
 
     def reopen_phase(self, phase: str) -> bool:
-        """Drop *phase*'s completion, so the phase reads as owing work again
-        (``--force``, a review round handed out for validation again).
+        """Drop *phase*'s completion, and a skip older than it, so the phase
+        reads as owing work again (``--force``, a review round handed out for
+        validation again). A skip recorded after the completion stands.
 
         Journaled as a write of the phase's record: the next :meth:`save`
         keeps the phase as this manager has it, so a completion another
@@ -2930,22 +2970,30 @@ class StateManager:
         every other phase's record is the file's. Returns whether this
         manager's view had a completion to drop; the caller saves.
         """
-        completed = self.state.get("phases_completed")
-        removed = isinstance(completed, dict) and completed.pop(phase, None) is not None
+        removed = reopen_phase_in_state(self.state, phase)
         self._touch("phase", phase)
         return removed
 
     def is_phase_skipped(self, phase: str) -> bool:
         """
-        Check if a workflow phase was explicitly skipped.
+        Check if a workflow phase is still explicitly skipped.
+
+        A started retry supersedes the historical skip, just as it
+        supersedes an earlier completion, and so does a newer completion,
+        even one that has gone stale (:func:`skip_superseded_in_state`). A
+        later explicit skip is newer than both and becomes effective again.
+        See docs/development/workflows.md#full-workflow-state-machine.
 
         Args:
             phase: Phase name to check
 
         Returns:
-            True if the phase has been marked as skipped
+            True if the phase has been marked skipped and neither restarted
+            nor completed since
         """
-        return phase in self.state.get("phases_skipped", {})
+        return (phase in self.state.get("phases_skipped", {})
+                and not self.is_phase_started(phase)
+                and not skip_superseded_in_state(self.state, phase))
 
     def get_phase_skip_reason(self, phase: str) -> Optional[str]:
         """
@@ -3065,7 +3113,7 @@ class StateManager:
         file is replaced by one, which then carries the record.
         *refresh_plan_hash* re-stamps ``plan_hash`` in the same save, for a
         header the plugin rewrote (never a human ``plan_changed``).
-        *clear_phases* are popped from ``phases_completed`` in the same save:
+        *clear_phases* are reopened (:func:`reopen_phase_in_state`) in the same save:
         a restart's archived round (``["code-review"]``) stops reading as a
         completed review the moment it is recorded, whether or not the
         restarted phase ever runs.
@@ -3101,10 +3149,8 @@ class StateManager:
             if fields or isinstance(record, Mapping):
                 # A clear-only call (no fields) never invents an empty record.
                 self.state["commit_range"] = merged
-            phases = self.state.get("phases_completed")
-            if clear_phases and isinstance(phases, dict):
-                for phase in clear_phases:
-                    phases.pop(phase, None)
+            for phase in clear_phases:
+                reopen_phase_in_state(self.state, phase)
             if refresh_plan_hash:
                 self.refresh_plan_hash()
             self.save()

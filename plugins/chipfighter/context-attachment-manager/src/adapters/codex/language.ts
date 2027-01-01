@@ -1,7 +1,7 @@
 // Purpose: v0.1-20 — Codex's own language setting (user 2026-09-26), so the tab's title is right before any panel is
 // opened, and after the user changes Codex's language: the desktop app writes the interface language it uses for its
 // Computer Use helper to <CODEX_HOME>/computer-use/config.json. The language as Codex shows it is the core's choice
-// (core/language.ts) with that setting (v0.11: split from language.ts, docs/v0.11/plan.md).
+// (core/language.ts) with that setting (v0.11: split from language.ts, docs/history/v0.11/plan.md).
 // Input: Codex's computer-use/config.json (read only). Output: "zh" | "en".
 
 import { readFileSync } from "node:fs";

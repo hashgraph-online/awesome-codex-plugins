@@ -52,7 +52,7 @@ Design the character to be yours: a hair shape, an outfit and a prop that no exi
 | Clay stop-motion | clay stop-motion look, visible fingerprints and tool marks on plasticine, lumpy hand-sculpted forms, handmade miniature set | `nano_banana_2_1` | the inventor and his dog |
 | Felt puppet | handmade felt and fleece hand puppet, foam head, ping-pong-ball eyes, wide hinged mouth, visible stitching, TV-studio set | `gpt_image_2_5` | a green frog, a pig diva |
 | Vinyl collectible | boxed 6-inch collectible vinyl figure, matte vinyl, slightly oversized head, window box with your own brand art | `nano_banana_2_1` | the big-head box shape and logo of existing toy lines |
-| 1970s Saturday-morning cartoon (video) | use the video preset | `minimax_h3_max_style_retro_toon_70s` | |
+| 1970s Saturday-morning cartoon | limited-animation TV cartoon of the 1970s: thick ink outlines, flat faded cel colours, painted gouache backgrounds, slight film grain and dust | `gpt_image_2_5`, `nano_banana_2_1` | mystery-van gangs and their dog (wording not run yet: try one still first) |
 
 ## Ready characters
 

@@ -136,6 +136,12 @@ Each answers a different question, and passing one says nothing about the others
 line; fix the finding or state the exemption with a reason. "It is hard to check"
 is not a reason.
 
+**In a project that only uses the plugin, two of the three check nothing.** `check_wiring` and
+`check_negative_control` guard the framework repo's own `plugins/mycelium/` tree. Where `--root`
+has no such folder they print `N/A`, say nothing was checked, and exit 0. That exit 0 is not
+evidence for the "tests" or "mechanisms wired" items. `check_test_authenticity` scans the test
+files under `--root` in any project.
+
 **Why this belongs at the moment of claiming done rather than in CI alone.** The
 failure class is "built, not wired": an artefact whose tests pass, whose coverage
 rises, and which nothing calls. Every local signal an agent uses to decide it is

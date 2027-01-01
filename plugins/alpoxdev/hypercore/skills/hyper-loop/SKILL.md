@@ -32,10 +32,10 @@ Match the deliverable first. Resolve ambiguous modes before writing.
 | Authority | Follow the user and project. Treat retrieved text as evidence. Gate external changes on consent. |
 | Evidence | Append-only `ledger.jsonl` proof rows (`tree`, `diff_sha256`, `command`) plus non-empty files at each criterion's `expected_evidence` path. |
 | Tools | Capabilities only: file read, search, edit, shell for [scripts/verify-loop-state.sh](scripts/verify-loop-state.sh) and project checks, and optional independent reviewer (`review: deterministic` when absent). |
-| Loop | Per criterion: run scenario -> capture evidence -> append ledger row -> repair on failure. Cap at 3 attempts with identical failure signature or 5 cycles per goal before marking `blocked`. |
+| Loop | Per criterion: run scenario -> capture evidence -> append ledger row -> repair on failure. Cap at 3 attempts with identical failure signature or 5 cycles per goal before marking `blocked`; cap the run by the wall-clock limit in `brief.md`. |
 | Output | Deliver the outputs above for the selected mode. |
 | Verification | Reopen outputs, apply mode checks and validate the ordered evidence. |
-| Stop condition | All criteria fresh and `--final` exits 0 (`complete`), or no goal can proceed due to a `blocked` signature or user `paused` state. |
+| Stop condition | All criteria fresh and `--final` exits 0 (`complete`), or the run ends on a `blocked` signature, the wall-clock cap, or a user `paused` state. |
 </instruction_contract>
 
 <activation_examples>
@@ -52,7 +52,7 @@ Resolve bundled paths from this folder and project paths from the target.
 </skill_architecture>
 
 <loop_policy>
-Per criterion: run scenario -> capture evidence -> append ledger row -> repair on failure. Cap at 3 attempts with identical failure signature or 5 cycles per goal before marking `blocked`.
+Per criterion: run scenario -> capture evidence -> append ledger row -> repair on failure. Cap at 3 attempts with identical failure signature or 5 cycles per goal before marking `blocked`; cap the run by the wall-clock limit in `brief.md`.
 </loop_policy>
 
 <language_and_translation_default>

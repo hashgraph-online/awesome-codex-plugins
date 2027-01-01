@@ -30,7 +30,7 @@ import os
 import re
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from typing import Mapping, Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from . import check_records as _check_records
 from . import fresh_reset as _fresh_reset
@@ -461,7 +461,7 @@ class ResumeEvidence:
         ) + " It was not dispatched again."
         return outcome
 
-    def task_fingerprint(self, task: Dict[str, Any]) -> str:
+    def task_fingerprint(self, task: Mapping[str, Any]) -> str:
         """The D2g binding for one materialized write task, as one hash.
 
         Over the **materialized task**, deliberately not over its ``inputs``

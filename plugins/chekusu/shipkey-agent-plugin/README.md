@@ -53,7 +53,7 @@ can run it yourself:
 ```bash
 node shipkey-agent.mjs setup --issuer https://issuer.example.com     # finds the gateway when the issuer names it
 node shipkey-agent.mjs ensure --why "nightly eval run"                # check code, link, QR code; exit 2 while it waits
-node shipkey-agent.mjs wait
+node shipkey-agent.mjs wait --timeout 86400                           # in the background: it ends when you decided, so the agent goes on
 node shipkey-agent.mjs exec -- npm test                               # OPENAI_BASE_URL, OPENAI_API_KEY, … for this command
 node shipkey-agent.mjs link "Waiting for a passkey approval: https://issuer.example.com/deploy#ca-…"
 node shipkey-agent.mjs pool list                                      # key pools, from the deployment's provisioner

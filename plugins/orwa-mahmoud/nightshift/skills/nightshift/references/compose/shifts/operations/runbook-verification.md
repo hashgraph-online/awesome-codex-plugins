@@ -6,12 +6,15 @@ Use when the owner names a runbook or operational procedure and supplies logs, m
 or failure-surface evidence to verify it in a declared safe environment — not vendor shopping,
 not assumed production telemetry, and not destructive emergency steps.
 
+Supported when a named procedure and safe/disposable environment are declared. Typical hours: 1–3.
+
+## For the agent
+
 Write receipts from `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/receipts/cycle-specialist-evidence.md`.
 The model writes the receipt. Unparsed tool output is `unavailable`, never "no findings".
 
-Supported when a named procedure and safe/disposable environment are declared. Observability and
-diagnostics work as modes below before separate catalog entries. Requires repository mode. Never
-select this entry in artifact mode. Typical hours: 1–3.
+Observability and diagnostics work as modes below before separate catalog entries. Requires
+repository mode. Never select this entry in artifact mode.
 
 ## Observability/diagnostics mode
 

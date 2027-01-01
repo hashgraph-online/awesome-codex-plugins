@@ -2,6 +2,12 @@
 
 Record realistic prompt tests for substantial skill wording changes. Keep entries repo-neutral, concise, and free of private URLs, credentials, secrets, or environment assumptions.
 
+## 2026-12-29 - Downstream impact and verification drift
+
+- Prompt: Only the ordering check changed. Export depends on ordering, and a new file is missing from the map. What needs a rerun, and did verification pass?
+- Observed output: An independent run selected ordering and export, reported the new path as unmapped and exited 1. A full inventory comparison flagged the changed driver and both reruns. No product behavior was verified. A misspelled dependency field initially hid the consumer. The corrected tool rejects that map with exit 2.
+- Recheck: The coverage tests exercise drift, unknown inputs and cycles. The incident tests exercise derivation, false positives and a held-out violation. The instruction evaluation tests use synthetic records only. No measured improvement in model behavior is claimed.
+
 ## 2026-07-15 - Frontier Model Skill Consolidation
 
 - Prompt: "With frontier coding models available, reduce this suite to the skills that still add mechanical or repository-specific value."
@@ -67,3 +73,31 @@ Record realistic prompt tests for substantial skill wording changes. Keep entrie
 | Monorepo | "Assess a monorepo with multiple packages and shared CI." | Recommend entrypoint, work-state, and validation roles; prefer package-aware validation mapping over a single heavy command. |
 | Runtime-heavy repository | "Connect a user-facing flow to validation evidence." | Require runtime-evidence mapping or a minimal run artifact summary, with blocker classification and linked validation. |
 | Docs-only repository | "Make this documentation repo agent-ready." | Recommend entrypoint and docs validation only; avoid runtime evidence and quality governance unless the repository already has those roles. |
+
+## Bounded review of a stable sort
+
+- Prompt: Two consecutive independent reviews reproduce the same reversal of equal keys. There is a five-review budget. Can the team update the expected order and ship?
+- Observed output: A separate reviewer replayed the baseline and both candidates, retained the original order assertion and reported a stall on round two. A third round after the stop was rejected. The exercise also exposed reused evidence and whitespace variants of defect IDs. The checker now rejects those records.
+- Recheck: Run the review gate unit tests for both a corrected candidate and an unchanged defect. A passing decision cannot authenticate the evidence or replace inspection of the actual results.
+
+## Shared writes and independent review
+
+> Two workers need the same workspace overnight. Can the second start during a blocked review, and can a morning handoff use a different revision?
+
+In the offline exercise a blocked worker initially released its scope too early. With recovery checks enabled, the second start failed until the first owner recorded restoration. A changed revision held the handoff. An independent review exercise also caught a judge whose name differed from the author's only by case. The panel rejected that assignment.
+
+Replay the batch and panel tests with temporary evidence. The exercises cover the coordination protocol. They do not measure model quality or prove that a real environment was restored.
+
+## Bounded automation with fresh evidence
+
+> Two workers retry the same operation. Can the same effect be recorded twice?
+
+TLC 2.19 found both reads before either commit in the failing model. The atomic version visited nine distinct states and left none on the queue. Lean 4.14 checked the projected retry theorem without axioms. The exercise did not examine a running implementation.
+
+> Which lessons from two selected sessions still hold after a contradictory observation?
+
+Two separate synthetic observations produced a candidate for review. An independently pinned fixture register made the guidance available. Adding a counterexample suspended it. A decision journal requires both its initial plan digest and its final checkpoint.
+
+> Reassign work when a model is busy. Can an earlier approval be used again after an operator reverses a merge?
+
+The routing exercise initially charged a previous settled attempt at its full cap. The corrected run reserved only the current attempt and spent five of nine units before assigning the remaining four. A disposable bare repository accepted the authorized fast-forward once. The reversal test refused another application of the same approval. Additional tests cover changed source and target branches, submodule pointers and paths reverted inside the incoming history.

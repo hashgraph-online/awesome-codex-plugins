@@ -1,0 +1,36 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "bebee-jobs-salaries",
+  "version": "1.0.3",
+  "description": "Public read-only remote MCP server and skill for salary benchmarks, city purchasing power, skill premiums, job search, and local service pros across 99 countries (13 tools, no authentication required).",
+  "author": {
+    "name": "BEBEE PLATFORM SL",
+    "url": "https://bebee.com"
+  },
+  "homepage": "https://bebee.com/ai-apps",
+  "repository": "https://github.com/jcamara-oink/bebee-mcp-docs",
+  "license": "MIT",
+  "keywords": [
+    "jobs",
+    "salaries",
+    "cost-of-living",
+    "skills",
+    "career",
+    "labor-market",
+    "mcp"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "beBee Jobs & Salaries",
+        "shortDescription": "99-country salaries, city purchasing power, skill premiums, jobs & local pros (13 read-only tools).",
+        "composerIcon": "./assets/bebee-mcp-icon-400.png",
+        "developerName": "BEBEE PLATFORM SL",
+        "category": "Tools & Integrations",
+        "websiteURL": "https://bebee.com/ai-apps",
+        "privacyPolicyURL": "https://bebee.com/us/privacy",
+        "termsOfServiceURL": "https://bebee.com/us/terms"
+      }
+    }
+  }
+}

@@ -65,9 +65,11 @@ edd run verify <change> --proposal FILE --env instabox --authorize-upload
 `prepare --proposal` always previews, even without `--dry-run`. Use the Verify example only with approval for this upload, or replace both Cloud flags with `--env docker` for an explicitly local run. Verify executes
 in the selected environment and promotes the launch files only on success. Keep FILE for freshness checks. On a generated kit change use
 `--refresh` instead of `--harness` for preview and include `--refresh` on verify.
-Use `feedback.stage` for technical repair; preserve the synthetic request and
-checks. Only retry when `feedback.retry` permits it (three attempts including
-the first on the same candidate and Spec). This is not the implementation loop.
+Use `feedback.stage` for technical repair and preserve the synthetic request and
+checks. `feedback.retry` controls whether the agent may **change the proposal**.
+The budget is three started attempts for the same candidate and Spec.
+If `feedback.started` is false, `attempt` is null and `remaining` reflects
+the existing execution history.
 
 ## Python and Dockerfile artifacts
 
@@ -282,6 +284,15 @@ path, not A's source. Do not make B wait for A.
 
 Use a Git worktree. Reuse the environment selected for this change or ask once.
 For Cloud review the files and request, and obtain permission for this upload.
+Before asking for approval, preview either `--input` or `--proposal` with
+`--env cloud --plan-upload`. The local `cloud_access` check reports the
+session status and, when known, `expires_at` (Unix seconds) and
+`remaining_seconds`. You can review the plan while signed out. For a
+missing or expired session run `edd cloud login` locally. With unchanged
+inputs, keep the same digest and replace `--plan-upload` with
+`--approved-plan <plan.digest> --authorize-upload` after fresh approval.
+Execution checks access again. A login block with `submitted: false`
+leaves the previous verification receipt intact. No Cloud job was started.
 For local execution replace `--env instabox --authorize-upload` below with
 `--env docker`; only the local path needs Docker and Harbor 0.27.0 installed.
 Put one safe, synthetic JSON request (at most
@@ -295,7 +306,8 @@ The Runner builds from selected application files in a temporary directory.
 Builds can download images and dependencies and execute project scripts. The
 probe runs without network access when no network providers are selected.
 Otherwise it waits for healthy providers on an internal network. Mocks use
-catalog defaults, synthetic tokens and no scenario seeds. Unbound `requiredEnv`
+synthetic tokens and catalog defaults unless the caller supplies
+[synthetic probe data](#synthetic-probe-data). Unbound `requiredEnv`
 names block the probe. Use `--timeout`
 in minutes (default 10). Do not switch environments on failure.
 
@@ -312,7 +324,7 @@ in minutes (default 10). Do not switch environments on failure.
   server errors (`provider`) or missing or invalid records (`evidence`).
   A changed Spec, candidate, runtime, generated file or probe input can make
   a previous success `stale`. Check `workflow status` before authoring.
-- `deferred`: if the app needs an unsupported service or scenario seed, use `edd run verify <change>
+- `deferred`: if the app needs an unsupported service, use `edd run verify <change>
   --repo <app> --defer needs-standins`. Other reasons are `no-safe-input` and
   `custom-runtime` (e.g. a custom Python kit). This allows authoring but records **no run**.
 
@@ -327,6 +339,51 @@ first; keep custom kits on their own adapter. For prepared
 mocks, do not edit `standin_image`, provider configs or bindings in the kit.
 Use `eval plan` to render the same services; only `collections` in package
 seeds may differ between scenarios.
+
+## Synthetic probe data
+
+For a technical probe that reads an existing object, create a small JSON file
+under `.genesis/`, for example `.genesis/inputs/records.json`. Use synthetic
+records only. Inspect the file before authorizing an upload.
+
+```json
+{"notion":{"collections":{"pages":[{"id":"sample-page","object":"page"}]}}}
+```
+
+Only declared service IDs and collections in their pinned definitions are
+accepted. Each supplied array replaces the corresponding default collection
+for this probe. Include related records when a page references a database or
+data source. Keep routes, scheduled events, credentials and business assertions
+out of the file. The limit is 256 KiB of UTF-8 JSON in a regular file.
+
+```sh
+edd run verify <change> --repo <app> --env cloud --proposal <proposal.json> \
+  --probe-seeds .genesis/inputs/records.json --plan-upload
+```
+
+Review the synthetic request and records locally. The preview lists application
+files, services, collection counts, sizes and digests. `plan.application_files`
+lists the source files. `build_context.generated_files` lists the generated
+Dockerfile and ignore file with their sizes and digests. The source and generated
+bytes together equal `plan.inputs.bytes.application`. For any Verify preview,
+`inventory.files` lists the staged relative paths, modes, sizes and hashes
+that make up `plan.inputs.digest`. Its application, kit and task entries
+sum to the corresponding `plan.inputs.bytes` groups. The separate
+`inventory.adapter` describes the runtime adapter bound by `plan.harness_digest`.
+These are portable inputs before Cloud Compose changes and compression.
+The preview uploads
+nothing and uses no attempt. After approval, repeat the command replacing
+`--plan-upload` with `--approved-plan <plan.digest> --authorize-upload`.
+For a previously prepared runtime replace `--proposal <proposal.json>` with
+`--input <request.json>`. For approved local execution use `--env docker`
+with `--probe-seeds` and omit the Cloud flags.
+
+The receipt binds the data digest to the probe. Editing or deleting the file
+invalidates verification. Only the disposable task receives the records. The
+generated kit and later evals keep their own data. Require `probeChecks.observed`
+for services that must actually receive a request. Missing records discovered
+on a repairable request or service failure may be added once under a new plan.
+The original checks and three-attempt proposal budget still apply.
 
 ## Run a standalone request
 

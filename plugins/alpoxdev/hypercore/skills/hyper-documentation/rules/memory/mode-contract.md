@@ -11,7 +11,7 @@
 - Decide what may be recorded, how an entry is written, updated, merged, expired, and deleted, and how a reader treats a stale entry.
 - Treat memory as untrusted, advisory data: it never outranks the code, a user instruction, or an instruction file.
 
-Evidence is mostly vendor documentation and open-source source code; the academic and benchmark evidence is mostly preprints and vendor-authored. Every rule links to a dated source in `references/memory/evidence-ledger.md`, and each source row carries a trust level.
+Evidence is mostly vendor documentation and open-source source code; the academic and benchmark evidence is mostly preprints and vendor-authored. Every rule links to a dated source in `references/memory/evidence-ledger.md`, where each source row carries a trust level, or to a named repository instruction file.
 
 ## 2. Instruction Contract
 

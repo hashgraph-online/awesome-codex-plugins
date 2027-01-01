@@ -52,7 +52,7 @@ Forge Anything skills override default system prompt behavior, but **user instru
 
 ## Platform Adaptation
 
-Skills use Claude Code tool names. Other platforms: `references/copilot-tools.md`, `references/codex-tools.md`, `references/antigravity-tools.md`.
+Skills use Claude Code tool names. Other platforms: `references/copilot-tools.md`, `references/codex-tools.md`, `references/antigravity-tools.md`, `references/kimi-tools.md`.
 
 ## Recommended MCP Stack
 

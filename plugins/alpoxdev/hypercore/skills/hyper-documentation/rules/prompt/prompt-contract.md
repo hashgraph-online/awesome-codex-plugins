@@ -33,7 +33,7 @@ A source does not become trustworthy by being familiar. A repository `AGENTS.md`
 A reusable prompt is read many times, so the part that never changes goes first and the part that changes every turn goes last.
 
 - The contract (identity, scope, authority, evidence rules, output schema, verification) is the stable prefix. The date, the current task, the target environment, and per-turn inputs belong in the tail appended after it.
-- A stable prefix is not a stored prefix. On a chained conversation the runtime does not resend the earlier instructions: the OpenAI Responses API applies its `instructions` parameter to the current response only, and the instructions used on previous turns are not present in the context once state is chained. Anything that must survive every turn belongs in the project instruction files the runtime re-injects, not in a turn-1 message.
+- A stable prefix is not a stored prefix. The OpenAI Responses API applies its top-level `instructions` parameter to the current response only, while chaining by `previous_response_id` keeps the initial `developer` message. Newer OpenAI models also append top-level `instructions` after `input` and bill them uncached, so reusable developer guidance goes in the first `developer` message in `input` and `instructions` carries per-turn guidance. A rule that must survive every turn belongs in the project instruction files the runtime re-injects.
 - Compaction can drop what the tail depends on. A constraint stated once in the conversation may not survive a summary, so a rule that must outlive the summary belongs in a file the next step re-reads.
 - Place the cacheable boundary after the last block that is identical across requests. Where the provider bills writes, content after that boundary is processed at the normal input rate instead of being written to the cache.
 
@@ -49,7 +49,7 @@ When the prompt carries documents, code, or many materials, layout is part of th
 
 ## Reasoning Visibility
 
-Do not require hidden chain-of-thought, private reasoning transcripts, or internal scratchpad disclosure. Ask for concise public rationale, assumptions, decision criteria, and verification evidence.
+Do not require hidden chain-of-thought, private reasoning transcripts, or internal scratchpad disclosure. Ask for concise public rationale, assumptions, decision criteria, and verification evidence. Do not add "think step by step" as a default to a reasoning-model prompt, because it can hurt; state goal, constraints, success criteria, and the verification loop, and leave effort settings to the runtime.
 
 ## Prompt Shape
 
@@ -61,7 +61,7 @@ A prompt pack should contain identity, variables, context packet, examples, cons
 
 | Claim | Source | Checked |
 |---|---|---|
-| Contract fields, authoring order, authority levels, the dynamic tail, long-context ordering, and the prefill rule | `instructions/context-engineering/references/prompt-authoring.md` | 2026-11-03 |
+| Contract fields, authoring order, authority levels, the dynamic tail, long-context ordering, the prefill rule, the `instructions` behavior, and reasoning-model instructions | `instructions/context-engineering/references/prompt-authoring.md` | 2026-12-28 |
 | Stable prefix, cache boundary, and write-versus-read cost | `instructions/cache/CACHE.md` | 2026-11-03 |
 | Context size as a quality variable and the minimal-set sizing rule | `instructions/context-engineering/references/core-principles.md` | 2026-11-03 |
 | Long documents first, queries last, and prefilled responses returning a 400 error on Claude 4.6 and later | <https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices> | 2026-11-03 |

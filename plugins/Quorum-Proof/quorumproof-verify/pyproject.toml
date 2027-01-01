@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "quorumproof-verify"
-version = "0.1.0"
+version = "0.2.0"
 description = "Offline SHA-256 release manifest verifier, .NET vs SQL Server decimal rounding tie-out CLI, and QuorumProof bundle checker"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -28,6 +28,7 @@ classifiers = [
   "Environment :: Console",
   "Intended Audience :: Developers",
   "Intended Audience :: Financial and Insurance Industry",
+  "Operating System :: Microsoft :: Windows",
   "Operating System :: POSIX",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",

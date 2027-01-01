@@ -1,0 +1,91 @@
+#!/bin/sh
+# Starts Attachment Memory for the plugin, in Claude Code or Codex.
+#
+# The plugin itself holds no program file. The first time it runs, this
+# script downloads the one program file for this computer from the project's
+# GitHub releases, checks it against the SHA-256 written below (not one
+# fetched alongside the download), and keeps it in ~/.attachment-memory/bin.
+# After that it starts the kept copy and never uses the network again.
+set -u
+
+VERSION="0.4.0"
+REPO="hulagerushikesh/attachment-memory"
+
+fail() {
+	# A fault must never break a Claude Code session: for the automatic
+	# steps we go quiet; for the note tools we say what went wrong.
+	logdir="${AM_HOME:-$HOME/.attachment-memory}"
+	mkdir -p "$logdir" 2>/dev/null &&
+		printf '%s launcher: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$1" >>"$logdir/errors.log" 2>/dev/null
+	if [ "$MODE" = hook ]; then
+		exit 0
+	fi
+	echo "attachment-memory: $1" >&2
+	exit 1
+}
+
+MODE="${1:-}"
+
+case "$(uname -s)" in
+Darwin) os=darwin ;;
+Linux) os=linux ;;
+MINGW* | MSYS* | CYGWIN*) os=windows ;;
+*) fail "this system ($(uname -s)) has no ready-made program file" ;;
+esac
+case "$(uname -m)" in
+x86_64 | amd64) arch=amd64 ;;
+arm64 | aarch64) arch=arm64 ;;
+*) fail "this processor ($(uname -m)) has no ready-made program file" ;;
+esac
+ext=""
+[ "$os" = windows ] && ext=".exe"
+
+# The SHA-256 of each program file in this version's release. Written by
+# "make pin" from the release build, which is reproducible: the release
+# workflow rebuilds the files and refuses to publish if any differs.
+# BEGIN PINS
+case "$os/$arch" in
+darwin/amd64) want="4c8e4d5e36d00c7f233ff10343f53fa752b29ff2cf8471a750bc5c81508d3c59" ;;
+darwin/arm64) want="83808086841b86530fca8bb21e35981e201226e8a3927470abff059e85cdd871" ;;
+linux/amd64) want="b8aff32020ba7212d2af34f4e35142845723afea59de1bdd2a28d3bca15f911a" ;;
+linux/arm64) want="7a68610418fe7e253d213fce5772eafb83c99ca7dd61d2aba28f6accda1e2a24" ;;
+windows/amd64) want="e67fbb1b611663ea7994510b2129e143210d5c5a3f133729adcafc1d975e7d8f" ;;
+windows/arm64) want="c08982f11db3be029d48631af888d0f94655c3ad13f81420c13a12bbf6ed1ffc" ;;
+esac
+# END PINS
+
+# One shared place, so Claude Code and Codex use the same kept copy.
+dir="${AM_BIN_DIR:-${AM_HOME:-$HOME/.attachment-memory}/bin}"
+bin="$dir/attachment-memory-$VERSION$ext"
+
+if [ ! -x "$bin" ]; then
+	asset="attachment-memory_${VERSION}_${os}_${arch}${ext}"
+	base="https://github.com/$REPO/releases/download/v$VERSION"
+	mkdir -p "$dir" || fail "could not create $dir"
+	tmp="$dir/.download-$$"
+	trap 'rm -f "$tmp"' EXIT
+
+	fetch() {
+		if command -v curl >/dev/null 2>&1; then
+			curl -fsSL --retry 2 -o "$2" "$1"
+		elif command -v wget >/dev/null 2>&1; then
+			wget -q -O "$2" "$1"
+		else
+			return 1
+		fi
+	}
+	fetch "$base/$asset" "$tmp" || fail "could not download $base/$asset"
+	if command -v sha256sum >/dev/null 2>&1; then
+		got="$(sha256sum "$tmp" | awk '{ print $1 }')"
+	elif command -v shasum >/dev/null 2>&1; then
+		got="$(shasum -a 256 "$tmp" | awk '{ print $1 }')"
+	else
+		fail "no checksum tool (sha256sum or shasum) was found, so the download was not trusted"
+	fi
+	[ -n "$want" ] && [ "$want" = "$got" ] || fail "the download did not match its pinned checksum, so it was thrown away"
+
+	chmod 755 "$tmp" && mv -f "$tmp" "$bin" || fail "could not keep the program in $dir"
+	trap - EXIT
+fi
+
+exec "$bin" "$@"

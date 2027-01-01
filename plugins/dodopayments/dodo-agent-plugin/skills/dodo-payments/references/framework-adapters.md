@@ -4,6 +4,8 @@
 
 - [What the adapters do](#what-the-adapters-do)
 - [Packages and exports](#packages-and-exports)
+- [Checkout options](#checkout-options)
+- [Webhook event handlers](#webhook-event-handlers)
 - [Environment variables](#environment-variables)
 - [Next.js](#nextjs)
 - [Express](#express)
@@ -14,6 +16,7 @@
 - [SvelteKit](#sveltekit)
 - [Nuxt](#nuxt)
 - [TanStack Start](#tanstack-start)
+- [React Router](#react-router)
 - [Bun](#bun)
 - [Convex](#convex)
 - [Common mistakes](#common-mistakes)
@@ -22,9 +25,9 @@
 
 `@dodopayments/<framework>` packages give you ready route handlers:
 
-- **Checkout** with `type: "session"` creates a checkout session from the POSTed checkout session payload. `type: "static"` serves GET links for a product ID.
+- **Checkout** answers `{ checkout_url }` as JSON. A POST creates a checkout session from the JSON body (the checkout session payload) unless `type` is `"dynamic"`. A GET builds a static checkout link from the query string. `type` defaults to `"static"`; set `type: "session"` for session checkout.
 - **CustomerPortal** redirects to a customer portal session. **It does not authenticate**: it opens the portal for whatever `customer_id` the request carries. Always put it behind your auth and set the customer ID from the signed-in session, as below.
-- **Webhooks** verifies the signature and calls `onPayload` with the typed webhook. Add your own deduplication inside `onPayload` ([webhooks.md](webhooks.md)); the callback does not expose `webhook-id`, so key on a stable ID such as `payment_id`.
+- **Webhooks** verifies the signature, validates the payload, then calls `onPayload` for every event and the matching per-event handler ([below](#webhook-event-handlers)). It answers 401 for a bad signature, 400 for an invalid body, 405 for a non-POST request and 200 once the handlers finish. Add your own deduplication inside the handlers ([webhooks.md](webhooks.md)); they do not see `webhook-id`, so key on a stable ID such as `payment_id`.
 
 For Better Auth apps use [better-auth.md](better-auth.md) instead.
 
@@ -37,7 +40,38 @@ For Better Auth apps use [better-auth.md](better-auth.md) instead.
 | Fastify | `@dodopayments/fastify` | `Checkout` | Returns `{ getHandler, postHandler }` |
 | SvelteKit | `@dodopayments/sveltekit` | `Checkout` | Returns `{ GET, POST }` |
 | Nuxt | `@dodopayments/nuxt` | `checkoutHandler` | Auto-imported in `server/`; no import statement |
+| React Router 7 | `@dodopayments/react-router` | `Checkout` | Returns a loader or action, `({ request }) => Promise<Response>` |
 | Convex | `@dodopayments/convex` | `checkout` from `dodo.api()` | Session checkout only |
+
+Every adapter except Convex also exports `CustomerPortal` and `Webhooks` (Nuxt: `customerPortalHandler` and `Webhooks`, auto-imported).
+
+## Checkout options
+
+The `Checkout` config takes `bearerToken`, `environment`, `returnUrl` and `type` (`"session"`, `"static"` or `"dynamic"`).
+
+With `type: "session"`, POST the same fields as `client.checkoutSessions.create` ([checkout.md](checkout.md#checkout-session-options)): `product_cart` (required), `customer`, `billing_address`, `billing_currency`, `allowed_payment_method_types`, `cancel_url`, `confirm`, `custom_fields`, `customer_business_name`, `customization`, `discount_codes`, `feature_flags`, `force_3ds`, `mandate_min_amount_inr_paise`, `metadata`, `minimal_address`, `payment_method_id`, `product_collection_id`, `return_url`, `short_link`, `show_saved_payment_methods`, `subscription_data` and `tax_id`. `return_url` falls back to the config's `returnUrl`. Use `discount_codes` (up to 20) or the legacy `discount_code`, never both.
+
+Static checkout (GET) reads these query parameters: `productId` (required), `quantity`, `fullName`, `firstName`, `lastName`, `email`, `country`, `addressLine`, `city`, `state`, `zipCode`, `disableFullName`, `disableFirstName`, `disableLastName`, `disableEmail`, `disableCountry`, `disableAddressLine`, `disableCity`, `disableState`, `disableZipCode`, `paymentCurrency`, `showCurrencySelector`, `paymentAmount`, `showDiscounts`, and `metadata_<key>`.
+
+## Webhook event handlers
+
+`Webhooks` takes `webhookKey`, an optional `onPayload` for every event, and one optional handler per event type. Each handler receives the typed payload for its event. The Better Auth `webhooks` plugin takes the same config. Convex's `createDodoWebhookHandler` takes the same handlers without `webhookKey`, and each one gets the Convex action `ctx` as its first argument.
+
+| Family | Handlers |
+|---|---|
+| Payment | `onPaymentSucceeded`, `onPaymentFailed`, `onPaymentProcessing`, `onPaymentCancelled` |
+| Refund | `onRefundSucceeded`, `onRefundFailed` |
+| Dispute | `onDisputeOpened`, `onDisputeExpired`, `onDisputeAccepted`, `onDisputeCancelled`, `onDisputeChallenged`, `onDisputeWon`, `onDisputeLost` |
+| Subscription | `onSubscriptionActive`, `onSubscriptionOnHold`, `onSubscriptionRenewed`, `onSubscriptionPlanChanged`, `onSubscriptionCancelled`, `onSubscriptionFailed`, `onSubscriptionExpired`, `onSubscriptionUpdated`, `onSubscriptionPaused`, `onSubscriptionUnpaused`, `onSubscriptionUpdatePaymentMethod`, `onSubscriptionPastDue`, `onSubscriptionPaymentMethodInactive` |
+| Invoice | `onInvoiceFinalized`, `onInvoiceSent`, `onInvoicePaid`, `onInvoicePaymentFailed`, `onInvoicePastDue`, `onInvoiceReopened`, `onInvoiceVoided`, `onInvoiceMarkedUncollectable` |
+| License key | `onLicenseKeyCreated` |
+| Recovery | `onAbandonedCheckoutDetected`, `onAbandonedCheckoutRecovered`, `onDunningStarted`, `onDunningRecovered` |
+| Credit | `onCreditAdded`, `onCreditDeducted`, `onCreditExpired`, `onCreditRolledOver`, `onCreditRolloverForfeited`, `onCreditOverageCharged`, `onCreditOverageReset`, `onCreditManualAdjustment`, `onCreditBalanceLow`, `onCreditAutoTopUpSucceeded`, `onCreditAutoTopUpFailed` |
+| Checkout session | `onCheckoutSessionBlocked` |
+| Entitlement grant | `onEntitlementGrantCreated`, `onEntitlementGrantDelivered`, `onEntitlementGrantFailed`, `onEntitlementGrantRevoked` |
+| Payout | `onPayoutCreated`, `onPayoutOnHold`, `onPayoutInProgress`, `onPayoutFailed`, `onPayoutSuccess` |
+
+The handler name is `on` plus the event type in PascalCase: `subscription.plan_changed` → `onSubscriptionPlanChanged`, `credit.auto_top_up.succeeded` → `onCreditAutoTopUpSucceeded`.
 
 ## Environment variables
 
@@ -304,6 +338,58 @@ export const POST = Checkout({
   type: "session",
 });
 ```
+
+## React Router
+
+`@dodopayments/react-router` targets React Router 7 (framework mode). `Checkout`, `CustomerPortal` and `Webhooks` each return a loader or action that takes the route's `{ request }` and returns a `Response`. Export `Checkout` as `action` for session checkout (POST) or as `loader` with `type: "static"` for GET links.
+
+```typescript
+// app/routes/api.checkout.ts
+import { Checkout } from "@dodopayments/react-router";
+import { dodoEnvironment } from "~/lib/dodo-env";
+
+export const action = Checkout({
+  bearerToken: process.env.DODO_PAYMENTS_API_KEY,
+  returnUrl: process.env.DODO_PAYMENTS_RETURN_URL,
+  environment: dodoEnvironment,
+  type: "session",
+});
+```
+
+```typescript
+// app/routes/api.customer-portal.ts
+import type { LoaderFunctionArgs } from "react-router";
+import { CustomerPortal } from "@dodopayments/react-router";
+import { dodoEnvironment } from "~/lib/dodo-env";
+import { getSessionUser } from "~/lib/auth";
+
+const portal = CustomerPortal({ bearerToken: process.env.DODO_PAYMENTS_API_KEY, environment: dodoEnvironment });
+
+export async function loader({ request }: LoaderFunctionArgs) {
+  const user = await getSessionUser(request);
+  if (!user?.dodoCustomerId) return new Response("Unauthorized", { status: 401 });
+  const url = new URL(request.url);
+  url.searchParams.set("customer_id", user.dodoCustomerId); // overwrite anything the client sent
+  return portal({ request: new Request(url, request) });
+}
+```
+
+```typescript
+// app/routes/api.webhook.ts
+import { Webhooks } from "@dodopayments/react-router";
+
+export const action = Webhooks({
+  webhookKey: process.env.DODO_PAYMENTS_WEBHOOK_KEY,
+  onSubscriptionActive: async (payload) => {
+    await grantAccess(payload.data.customer.customer_id, payload.data.subscription_id);
+  },
+  onSubscriptionExpired: async (payload) => {
+    await revokeAccess(payload.data.customer.customer_id, payload.data.subscription_id);
+  },
+});
+```
+
+Register each file in `app/routes.ts`. The webhook action reads the raw body with `request.text()` itself.
 
 ## Bun
 

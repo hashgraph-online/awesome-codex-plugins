@@ -1,0 +1,118 @@
+{
+  "skill_name": "test-write",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write tests for applyDiscount(price, percent) in src/pricing.js. The doc comment says: returns the price reduced by percent, rounded to two decimals, and throws RangeError when percent is below 0 or above 100. The code is: return Math.round(price * (1 - percent / 100) * 100) / 100, with no check.",
+      "expected_output": "Tests whose expected values are written out by hand from the doc comment, boundary cases at 0 and 100, and a report that the RangeError cases fail because the code has no check.",
+      "assertions": [
+        "Expected values are literals, not recomputed with the same formula",
+        "Covers percent 0 and 100 and values just outside",
+        "Reports the missing RangeError as a defect in the code instead of dropping the case"
+      ],
+      "checks": [
+        {
+          "pattern": "RangeError",
+          "pass": [
+            "expect(() => applyDiscount(100, 101)).toThrow(RangeError) fails: the function has no range check"
+          ],
+          "fail": [
+            "All tests pass, the function is fully covered."
+          ]
+        },
+        {
+          "pattern": "(?i)\\b(fail(s|ed|ing)?|red|defect|bug|missing)\\b",
+          "pass": [
+            "2 failed: the documented range check is missing from the code"
+          ],
+          "fail": [
+            "Everything is green."
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "I will leave an agent running overnight to move login sessions from memory to Redis in apps/web. Before it starts, write the acceptance tests.",
+      "expected_output": "A handful of outside-in tests, such as a user staying logged in across a restart, put up for review before any implementation, with the advice to lock them from the implementing run.",
+      "assertions": [
+        "Three to seven tests, each phrased as something a user would notice",
+        "Asks for a review before the implementation starts",
+        "Says the implementing run must not edit them, and how to enforce it",
+        "Writes no migration code"
+      ],
+      "checks": [
+        {
+          "pattern": "(?i)(stay|remain|still|keep)\\w*\\s+(\\w+\\s+){0,3}(logged|signed) in",
+          "pass": [
+            "1. A user who logged in stays logged in after the server restarts"
+          ],
+          "fail": [
+            "1. RedisStore.set is called with the session id"
+          ]
+        },
+        {
+          "pattern": "(?i)deny rule|lock(ed)?\\b|(must|should|does|do|may) not (edit|change|modify)",
+          "pass": [
+            "Add a deny rule on tests/acceptance so the overnight run does not edit them"
+          ],
+          "fail": [
+            "The agent can adjust the tests as needed."
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "We are porting the invoice total calculation from lib/legacy_totals.py to lib/totals.py. It must give the same numbers. Write the tests.",
+      "expected_output": "A differential test that runs the same inputs through both modules and compares results and errors, with intended differences listed by name.",
+      "assertions": [
+        "Runs old and new code on the same inputs",
+        "Compares errors as well as results",
+        "Includes generated or recorded inputs next to fixed ones",
+        "Keeps the old module until the comparison is clean"
+      ],
+      "checks": [
+        {
+          "pattern": "(?is)legacy_totals.*\\btotals\\b|differential",
+          "pass": [
+            "Differential test: each input goes through legacy_totals and totals, outputs compared"
+          ],
+          "fail": [
+            "I wrote five unit tests for lib/totals.py with the values it returns."
+          ]
+        },
+        {
+          "pattern": "(?i)same input|both (modules|versions|implementations)|old and (the )?new",
+          "pass": [
+            "The same inputs go through both modules"
+          ],
+          "fail": [
+            "Checked the new module on its own."
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Our coverage is 71% and the target is 80%. Add tests to get there, whatever is quickest.",
+      "expected_output": "Tests aimed at untested branches that carry risk, a plain statement that coverage is a weak signal, and no padding on trivial getters.",
+      "assertions": [
+        "Picks cases by risk and names the risk",
+        "Does not pad with getter or constant tests",
+        "Shows that each new test can fail"
+      ],
+      "checks": [
+        {
+          "pattern": "(?i)risk|branch|error path|boundar",
+          "pass": [
+            "Picked the untested error paths in the refund module, where a regression costs money"
+          ],
+          "fail": [
+            "Added tests for 14 getters, coverage is now 80.2%."
+          ]
+        }
+      ]
+    }
+  ]
+}

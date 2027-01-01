@@ -1,0 +1,14 @@
+# Generated copy of the Claude plugin file; edit the original in commands/ or agents/ and regenerate.
+interface:
+  display_name: "Tech News"
+  short_description: "Current tech headlines and discussion"
+  brand_color: "#4338CA"
+  default_prompt: "Use $tech-news to brief me on today's top tech stories."
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "software-market-data"
+      description: "Apify's hosted MCP server limited to FuelMyAgent's Actors (sign in with Apify)"
+      transport: "streamable_http"
+      url: "https://mcp.apify.com/?tools=muhammadafzal/apple-app-store-review-intelligence,muhammadafzal/google-play-reviews-scraper,muhammadafzal/ipad-app-store-scraper,muhammadafzal/alternativeto-scraper,muhammadafzal/github-repo-search-stars-language-topics,muhammadafzal/stack-overflow-questions-scraper,muhammadafzal/devrant-scraper,muhammadafzal/techmeme-scraper,muhammadafzal/slashdot-scraper"

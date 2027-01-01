@@ -27,11 +27,17 @@ def main(argv=None):
     def command(context):
         catalog = context.load_catalog(args.cwd)
         summaries = catalog.list_actions(name=args.name)
-        if args.name is not None and not summaries and args.fallback:
+        blocked_actions = catalog.blocked_action_names()
+        if args.name is not None and not summaries and args.name not in blocked_actions and args.fallback:
             summaries = catalog.list_actions()
-        result = {"variants": [summary.to_dict() for summary in summaries]}
+        result = {"variants": [summary.to_dict() for summary in summaries], "blocked_actions": blocked_actions}
         if catalog.precedence_incomplete:
             error = PerformRequestError("fatal_catalog", "Catalog precedence is incomplete; fix the fatal discovery or file diagnostic before executing an action.")
+            return runtime_cli.CliOutcome(result=result, error=error)
+        try:
+            catalog.require_unblocked_selection(args.name)
+        except PerformRequestError as error:
+            result["variants"] = []
             return runtime_cli.CliOutcome(result=result, error=error)
         return runtime_cli.CliOutcome(result=result)
 

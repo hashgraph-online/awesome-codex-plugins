@@ -3,12 +3,12 @@
 Live diagnostic / enterprise benchmark room:
 - **Northern Clinics AB (Clinical Memory Proposal):** https://dealportrait.com/northern-clinics?utm_source=agent-skill&utm_medium=skill-ref&utm_campaign=audit-to-offer
 
-## Calibrated `<AuditScorecard />` Rubric
+## Evidence-Driven `<AuditScorecard />` Rubric
 
-A credible audit never marks everything "critical" (looks like fear-mongering) and never marks everything "strong" (gives no reason to act). Aim for:
-- **1 to 2 `critical` items (score 3-4 / 10):** High-leverage bottlenecks directly costing pipeline, capacity, or security approval.
-- **2 to 3 `warning` items (score 5-6 / 10):** Measurable friction with straightforward fixes.
-- **1 to 2 `strong` items (score 8-9 / 10):** Existing strengths your implementation preserves rather than breaking.
+Derive every rating strictly from verified, observable evidence. Never force quotas of `critical`, `warning`, or `strong` items, never exaggerate findings to create sales pressure, and never downplay genuine security, privacy, or reliability defects:
+- **`critical` (score 1-4 / 10):** Verified, high-impact defects or bottlenecks directly affecting pipeline, operational capacity, reliability, or security posture. If no critical issue is observed, report zero `critical` items transparently.
+- **`warning` (score 5-6 / 10):** Observable friction or technical debt with measurable impact and a concrete fix.
+- **`strong` (score 8-10 / 10):** Verified strengths that are working well and should be preserved rather than broken.
 
 Example structured item shape (compatible with DealPortrait `create_deck` `audit_items`):
 

@@ -38,11 +38,11 @@ Pass each block to `arcmira_execute_read` as one program (a block marked arcmira
 
 ```javascript
 const SHOWS = ["TBPN", "All-In Podcast"], IDS = [null, null];   // after an ask, put the picked option's channel_id in IDS and run again
+const resolved = await Promise.all(SHOWS.map((n, i) => IDS[i] ? null : arcmira.resolve(n, { type: "channel" })));
 const ids = [], names = [], assumed = [];
 for (const [i, n] of SHOWS.entries()) {
   if (IDS[i]) { ids.push(IDS[i]); names.push(n); assumed.push(null); continue; }
-  const r = await arcmira.resolve(n, { type: "channel" });
-  const e = r.best ?? r.suggested;
+  const r = resolved[i], e = r.best ?? r.suggested;
   if (!e) return { unresolved: n, ask: r.ask && { question: r.ask.question, options: r.ask.options.map(o => ({ ...o, channel_id: r.candidates.find(c => c.id === o.id)?.youtube_channel_id ?? null })) } };
   ids.push(e.youtube_channel_id);
   names.push(e.name);

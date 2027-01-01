@@ -10,7 +10,8 @@
         [--figures-dir DIR]
 
 The reading copy is the manuscript as a reader would get it: comments and revision marks out (as the referees'
-copy), and bracketed draft notes out too ([TODO ...], [WHY?], [AUTHORS: ...], [TO FILL: ...], [status ...]).
+copy), and bracketed draft notes out too ([TODO ...], [WHY?], [AUTHORS: ...], [TO FILL: ...], [status ...],
+[citation needed]).
 Everything removed is listed with its line in INTO/reading-copy.json, outside every seat's folder. Each seat gets
 INTO/SEAT/ (INTO/SEAT@CLI/ for each --model) with `manuscript.md` (or `.tex`) and `figures/`, and the brief
 INTO/briefs/SEAT.md: the "Prompt for a seat" of references/reader-panel.md with the seat's reader and reading
@@ -53,7 +54,7 @@ DEFAULT_SEATS = {
 }
 DRAFT_NOTE = re.compile(
     r"\[\s*(?:TODO|TBD|FIXME|XXX|WHY\b|NOTE\s*:|DRAFT\b|STATUS\b|AUTHORS?\s*:|TO FILL\s*:|Analysis needed\s*:|"
-    r"CHECK\b|CITE\s*NEEDED|REF\s*NEEDED)[^\[\]\n]*\]", re.IGNORECASE)
+    r"CHECK\b|CITE\s*NEEDED|REF\s*NEEDED|CITATIONS?\s*NEEDED|REF(?:ERENCE)?S?\s*\?)[^\[\]\n]*\]", re.IGNORECASE)
 HTML_COMMENT = re.compile(r"<!--.*?-->", re.S)
 LATEX_COMMENT = re.compile(r"(?<!\\)%[^\n]*")
 

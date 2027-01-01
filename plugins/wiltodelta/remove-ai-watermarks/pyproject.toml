@@ -4,8 +4,8 @@
 # on it, including the ComfyUI node package. The console script below carries
 # the same weight, since users have it on PATH.
 name = "remove-ai-watermarks"
-version = "0.94.4"
-description = "AI watermark remover for visible, invisible, and provenance marks in images, video, audio, and text"
+version = "0.94.11"
+description = "Inspect provenance, strip AI metadata, and remove AI watermarks from images, video, audio, text, and SVG"
 readme = "README.md"
 requires-python = ">=3.11,<3.15"
 license = {text = "Apache-2.0"}
@@ -29,6 +29,17 @@ keywords = [
     "stable-diffusion",
     "comfyui",
     "ai-detection",
+    "ai-image-detector",
+    "video-watermark",
+    "audio-watermark",
+    "text-watermark",
+    "svg",
+    "veo",
+    "sora",
+    "seedance",
+    "mcp-server",
+    "agent-skill",
+    "ai-humanizer",
 ]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -102,7 +113,8 @@ video = [
     "filelock>=3.20",
 ]
 # Known-message decoding for the pinned public VideoSeal and PixelSeal models.
-video-detect = ["remove-ai-watermarks[video]", "torch>=2.6"]
+# PyTorch 2.16 removed torch.jit.load for these graphs and torch.jit.script used by AudioSeal.
+video-detect = ["remove-ai-watermarks[video]", "torch>=2.6,<2.16"]
 # Audio sample processing stays independent of OpenCV and the ML stack.
 audio = [
     "numpy>=1.24.0; python_version < '3.13'",
@@ -114,6 +126,7 @@ audio = [
 audio-detect = [
     "remove-ai-watermarks[audio]",
     "audioseal==0.2.1",
+    "torch<2.16",
     "huggingface-hub>=0.20.0,<3",
 ]
 # Compatible public WavMark decoding, separate from production provider claims.
@@ -282,6 +295,8 @@ all = ["remove-ai-watermarks[video,video-detect,heif,detect,trustmark,text-resto
 remove-ai-watermarks = "remove_ai_watermarks.cli:main"
 
 [project.urls]
+Documentation = "https://github.com/wiltodelta/remove-ai-watermarks/blob/main/docs/cli.md"
+Installation = "https://github.com/wiltodelta/remove-ai-watermarks/blob/main/docs/installation.md"
 Homepage = "https://raiw.cc"
 Repository = "https://github.com/wiltodelta/remove-ai-watermarks"
 Author = "https://wiltodelta.com/"

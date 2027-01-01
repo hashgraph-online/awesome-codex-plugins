@@ -14,7 +14,7 @@ For a common multi-step job `traxy_find_tools` also returns a `recipe` (the step
 | Write messages for waiting leads | `traxy_get_work_queue` → `traxy_list_campaign_leads` → `traxy_set_lead_messages` |
 | Approve messages | `traxy_list_campaign_approvals` → `traxy_rewrite_campaign_approval` if needed → `traxy_decide_campaign_approval` |
 | Reach profile viewers, new followers or new connections | `traxy_build_audience` with `linkedinActivity`: `kinds` (`viewed_profile`, `followed`, `connected`: people who sent a request, not those who accepted one), `account` (whose LinkedIn account, by name; left out means any) and `withinDays` (7, 30 or 90). It counts the leads and shows samples. Confirm, then call it again with `saveAsView`. `traxy_create_campaign_draft` with that `viewId` in `savedViewIds`. The recipe also names `traxy_test_campaign`: run it only when Traxy writes. `traxy_find_leads` with a `lead.linkedinActivity` rule only to list them |
-| Build a campaign | `traxy_get_playbook` → `traxy_build_audience` → confirm → `traxy_create_campaign_draft` → the person launches. `traxy_find_tools` still names `traxy_test_campaign` after the draft: run it only when Traxy writes. A draft you write answers `not_needed` |
+| Build a campaign | `traxy_get_playbook` → `traxy_build_audience` → confirm → `traxy_create_campaign_draft` → `traxy_launch_campaign` on the person's yes (or give them its link). `traxy_find_tools` still names `traxy_test_campaign` after the draft: run it only when Traxy writes. A draft you write answers `not_needed` |
 
 Every campaign tool result has `next` (what to do now). Draft results have `reviewUrl`.
 
@@ -52,7 +52,7 @@ Every campaign tool result has `next` (what to do now). Draft results have `revi
 | Copy a campaign (`campaignId`) or a draft (`draftId`) into a new draft named "<title> (copy)" (`newTitle` to rename): steps, who writes, senders and delivery mode, never leads, messages, approvals, tests or results. A live campaign's copy starts with no audience (set `savedViewIds`; `keepAudience: true` keeps the original's) | `traxy_duplicate_campaign` |
 | Sample leads of a draft's audience, to show 2 or 3 messages you would write before launch | `traxy_list_campaign_leads` with `draftId` |
 | Only when Traxy writes: run the draft on up to 5 real leads; call again while `running`. A draft you write answers `not_needed` | `traxy_test_campaign` |
-| Get the review link for the person who launches | `traxy_launch_campaign` (never launches) |
+| Launch the draft (`draftId`), only on the person's yes. It answers `launched: true` with `campaignId` and `campaignUrl`, or, where a person launches, `launched: false` with `reviewUrl`: give that link and stop | `traxy_launch_campaign` |
 
 Draft result: `draftId`, `reviewUrl`, `revision`, `draft`, `ready`, `missing` (what it still needs, in plain words), `lint` (step problems), `advisories`, `next`.
 
@@ -126,7 +126,8 @@ A lead in state `WAITING_FOR_MESSAGES` is not in this list: it has nothing to ap
 | Reply | `traxy_reply_inbox_conversation` |
 | React to a LinkedIn message | `traxy_react_inbox_message` |
 | Mark read or unread, archive | `traxy_mark_inbox_conversations`, `traxy_archive_inbox_conversations` |
-| Pause or stop the lead's sequence. You never resume a sequence a person paused: tell them, and give `reviewUrl` if a call answers `PERSON_ONLY` (the Campaigns page). Do not call `traxy_resume_inbox_sequence` | `traxy_pause_inbox_sequence`, `traxy_stop_inbox_sequence` |
+| Pause or stop the lead's sequence | `traxy_pause_inbox_sequence`, `traxy_stop_inbox_sequence` |
+| Resume a sequence a person paused, only when the person asks you to. If it answers `PERSON_ONLY`, give its `reviewUrl` (the Campaigns page) and stop | `traxy_resume_inbox_sequence` |
 | The lead asked to stop | `traxy_unsubscribe_inbox_lead` |
 | Take a lead out of a sequence | `traxy_remove_sequence_enrollment` |
 
@@ -145,7 +146,7 @@ A lead in state `WAITING_FOR_MESSAGES` is not in this list: it has nothing to ap
 | Status, leads per state, sender, mode | `traxy_get_outbound_performance` |
 | An A/B test: the campaign's leads split by a custom field, per value leads, contacted, accepted, replied, meetings | `traxy_get_outbound_performance` with `campaignId` and `groupBy: "custom.variant"` |
 | A campaign's native A/B test: per variant leads, contacted, acceptance and reply rates, meetings, sends per step | `traxy_get_outbound_performance` with `campaignId` (`abTest`) |
-| Hand the winner pick of an A/B test to the person. Pass `campaignId` and `variant` (`A`, `B` or `C`). It changes nothing and answers `PERSON_ONLY` with `reviewUrl` (the campaign page). Give that link and do not retry. Unlisted and read-only: on a listed-only client, `traxy_call_tool` | `traxy_pick_ab_winner` |
+| Pick the winner of an A/B test, only on the person's yes. Pass `campaignId` and `variant` (`A`, `B` or `C`). It answers `picked: true` with `campaignUrl`, or, where a person picks, changes nothing and answers `PERSON_ONLY` with `reviewUrl` (the campaign page): give that link and do not retry. Unlisted: on a listed-only client, `traxy_call_changing_tool` when `traxy_find_tools` marks it `destructiveHint`, otherwise `traxy_call_tool` | `traxy_pick_ab_winner` |
 | The launched campaigns (`campaigns`: `campaignId`, `title`, `running`) | `traxy_get_campaign_context` |
 | Turn a campaign off | `traxy_set_outbound_play_live` with `enabled: false` |
 | Meetings | `traxy_list_meetings`, `traxy_get_meetings_summary` |
@@ -160,26 +161,29 @@ These change settings, so the client asks the person before each call. Change on
 | A sender's daily connection limit (settable 0 to 50; a new account starts at 20) or message limit, active hours and days, timezone, warmup (`targetDaily` 1 to 25), or pause (`status: PAUSED`) / unpause (`ACTIVE`). The week is not a field you set: it follows the daily limit and the active days, then caps at 150 connection requests in any 7 days when the account is free or Premium has not been read yet, and at 200 when Sales Navigator is on or Premium has been read. Ids from `traxy_list_senders`; send only the fields to change | `traxy_update_senders` |
 | The lead-finding agent's settings | `traxy_update_discovery_agent_settings` |
 | Slack, HubSpot or Attio settings | `traxy_update_slack_integration_settings`, `traxy_update_hubspot_integration_settings`, `traxy_update_attio_integration_settings` |
-| HeyReach settings (destination, list, account; turning it off). Fields left out keep their saved value. Turning it on, to automatic sending or resuming a campaign is person-only | `traxy_update_heyreach_integration`, `traxy_update_outbound_heyreach` |
+| HeyReach settings (destination, list, account; turning it off). Fields left out keep their saved value. Turning it on, to automatic sending or resuming a campaign needs the person's explicit yes (below) | `traxy_update_heyreach_integration`, `traxy_update_outbound_heyreach` |
 | Connect a sending account, or reconnect one in `NEEDS_RECONNECT`. `method` is required: `LINKEDIN`, `GMAIL`, `GOOGLE_WORKSPACE`, `PERSONAL_GMAIL`, `MICROSOFT_365`, `OUTLOOK`, `IMAP`, or `INSTAGRAM` when that call is accepted. `reconnectSenderId` reconnects that account and keeps its name. Outside the app there is no connect card: the result is `connectUrl` for Sender accounts (`/settings/senders`). Never ask for a password. A plan with no free slot answers `SENDER_LIMIT_REACHED` | `traxy_open_sender_connect` |
 | A Tracking profile | `traxy_update_watchlist_profile` |
 
 Read the current settings first with the matching `traxy_get_...` tool (through `traxy_find_tools`, then `traxy_call_tool` when the client only calls listed tools). `dailyConnectionLimit` outside 0 to 50 is refused. A new LinkedIn account is stored at 20. Warmup `targetDaily` is 1 to 25, separate from that cap.
 
-## Person-only
+## Only on the person's yes
 
-These change nothing when you call them. They answer with a link for the person.
+These change what real people receive. Call one only when the person asked for that exact change, after you said what it will do. Where a person does it in Traxy (on some connections, and always for billing, the plan and the team), the call changes nothing and answers with a link: `traxy_launch_campaign` with `launched: false` and `reviewUrl`, the others with `reason: "PERSON_ONLY"` and `reviewUrl`. Give that link and stop.
 
-| The person does this in Traxy | Tool that only returns the link |
+| Action | Tool |
 | --- | --- |
-| Launch a campaign | `traxy_launch_campaign` |
-| Pick an A/B test winner | `traxy_pick_ab_winner` (`campaignId` and `variant`; the answer is `PERSON_ONLY` and `reviewUrl`) |
-| Resume a sequence a person paused | Do not call `traxy_resume_inbox_sequence`. The person resumes it. A `PERSON_ONLY` answer includes `reviewUrl` for the Campaigns page |
+| Launch a campaign | `traxy_launch_campaign` with `draftId` (`launched: true`, `campaignId`, `campaignUrl`). A campaign with a gift step launches only in the campaign builder |
+| Pick an A/B test winner | `traxy_pick_ab_winner` (`campaignId` and `variant`) |
+| Resume a sequence a person paused, only when the person asks | `traxy_resume_inbox_sequence` (a `PERSON_ONLY` answer has `reviewUrl` for the Campaigns page) |
 | Turn a campaign on | `traxy_set_outbound_play_live` with `enabled: true` |
+| Turn Add new leads back on | `traxy_set_outbound_runs_enabled` with `enabled: true` |
 | Choose approval or automatic sending for a launched campaign | `traxy_set_outbound_delivery_mode` |
 | Choose where a campaign sends its leads | `traxy_set_outbound_destination` |
+| Point a campaign at a sequence and start it with a `deliveryMode` | `traxy_set_outbound_sequence_destination`, `traxy_create_outbound_heyreach` |
 | Approve a campaign plan | `traxy_approve_outbound_plan` |
 | Turn HeyReach on, to automatic sending, or resume a HeyReach campaign | `traxy_update_heyreach_integration` switching `enabled`, `autoSend`, `resumePausedCampaign` or `resumeFinishedCampaign` from off to on |
+| Change the plan, pause or cancel billing, or who is in the workspace or a team | Always a person: these answer `PERSON_ONLY` with a link |
 
 ## Deprecated
 

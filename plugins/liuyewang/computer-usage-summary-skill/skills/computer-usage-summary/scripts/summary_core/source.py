@@ -1,9 +1,10 @@
 """Local ActivityWatch API access."""
 
 import datetime as dt
+import http.client
 import json
+import re
 import urllib.parse
-import urllib.request
 
 from .intervals import parse_time
 
@@ -31,9 +32,26 @@ def _latest_bucket_id(buckets, bucket_type):
     return max(candidates, key=lambda item: _updated(item[1]))[0]
 
 
-def get_json(path, api=API):
-    with urllib.request.urlopen(f"{api}{path}", timeout=30) as response:
+def get_json(path, api=API, *, timeout=30):
+    """A direct loopback socket, no environment proxies or automatic redirects."""
+    if api != API or not (
+        path in ("/info", "/buckets/")
+        or re.fullmatch(r"/buckets/[A-Za-z0-9_.%~-]+/events[?]start=[0-9T%ABCDEF.-]+&end=[0-9T%ABCDEF.-]+", path)
+        and urllib.parse.unquote(path.split("/")[2]) not in (".", "..")
+        and not re.search(r"%2f|%5c|%25", path, re.IGNORECASE)
+    ):
+        raise ValueError("Unsupported ActivityWatch endpoint")
+    client = http.client.HTTPConnection("127.0.0.1", 5600, timeout=timeout)
+    try:
+        client.request("GET", "/api/0" + path)
+        response = client.getresponse()
+        if response.status != 200:
+            raise OSError("Local ActivityWatch request refused")
         return json.load(response)
+    except http.client.HTTPException:
+        raise OSError("Invalid local ActivityWatch response") from None
+    finally:
+        client.close()
 
 
 def _updated(meta):

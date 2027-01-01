@@ -74,6 +74,8 @@ def resolve_api_key(explicit: Optional[str] = None) -> Optional[str]:
     missing credential.
     """
     if explicit:
+        print("Warning: --api-key can be seen in shell history and process lists; "
+              "set OPENROUTER_API_KEY instead.", file=sys.stderr)
         return explicit
 
     from_env = os.environ.get("OPENROUTER_API_KEY", "").strip()
@@ -347,7 +349,7 @@ class OpenRouterImageClient:
 
     def __init__(self, api_key: Optional[str] = None, verbose: bool = False):
         """Resolve the API key (argument, environment, then .env) and set model slugs."""
-        self.api_key = resolve_api_key(api_key)
+        self.api_key = api_key or resolve_api_key()
 
         if not self.api_key:
             raise ValueError(

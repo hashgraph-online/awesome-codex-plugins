@@ -1,7 +1,12 @@
 ---
 name: instrument-app
-description: Adds LogBrew error tracking, structured logging, and tracing to an app, picks the right SDK or OpenTelemetry OTLP setup for the framework, and reads the first event back from LogBrew to verify delivery. Use when someone asks to set up LogBrew, install a LogBrew SDK, add error tracking with LogBrew, add logging or tracing with LogBrew, export OpenTelemetry OTLP telemetry to LogBrew, instrument an app with LogBrew, or check that events arrive in LogBrew. Also gives structured logging rules for LogBrew events. Not for setting up other observability tools. To debug an existing production error, use debug-production instead.
+description: Adds LogBrew error tracking, structured logging, distributed traces, and metrics to an app, picks the right SDK or OpenTelemetry OTLP setup for the framework, and reads the first event back from LogBrew to verify delivery. Use when someone asks to set up LogBrew, install a LogBrew SDK, add error tracking with LogBrew, add logging or tracing with LogBrew, collect metrics with LogBrew, export OpenTelemetry OTLP telemetry to LogBrew, instrument an app with LogBrew, or check that events arrive in LogBrew. Also gives structured logging rules for LogBrew events. Not for setting up other observability tools. To debug an existing production error, use debug-production instead.
 license: MIT
+compatibility: Works with any Agent Skills client; connects optionally to the hosted LogBrew MCP server (https://logbrew.co/mcp) or the logbrew CLI.
+metadata:
+  author: LogBrew
+  version: "0.3.26"
+  homepage: https://logbrew.co
 ---
 
 # Instrument an app
@@ -14,8 +19,9 @@ An accepted send is not proof; verify delivery in step 6.
   env files directly. Never ask a person to paste a key into the chat. Keys go
   in files with owner-only permissions or in the app's secret configuration.
 - Never use account access as SDK configuration. SDKs use a project ingest
-  key. Browser and mobile code use a key of kind `browser`, never a server
-  key or a read key.
+  key. Browser code uses a key of kind `browser`, and native mobile or game
+  apps use a key of kind `sdk` (or `browser` in React Native), never a
+  `server` key or a `read` key.
 - Keep 1 sender for each signal. If the app already sends errors or logs
   with another tool, ask the person before you add a second sender or
   remove the first.

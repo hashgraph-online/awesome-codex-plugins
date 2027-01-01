@@ -1,6 +1,6 @@
 ---
 name: architecture
-description: Use when the user asks to improve architecture, find refactoring opportunities, surface deepening opportunities, consolidate tightly-coupled modules, or make a codebase more testable and AI-navigable. Surfaces shallow modules and hypothetical seams using a precise vocabulary (Module / Interface / Implementation / Depth / Seam / Adapter / Leverage / Locality from LANGUAGE.md).
+description: Use when asked to improve architecture, refactor shallow modules, find deepening opportunities, consolidate coupled code, or make a codebase more testable and AI-navigable. Also updates GLOSSARY.md and ADRs.
 license: MIT
 metadata:
   user-invocable: 'true'

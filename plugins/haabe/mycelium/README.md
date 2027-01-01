@@ -37,7 +37,7 @@ it judges that the skill fits.
   days, to check that it still resolves.
 - `/mycelium:theory-fidelity` has your agent search the web and fetch pages to check sources.
 - `/mycelium:canvas-sync` runs `git pull` on your repository.
-- `/mycelium:setup` installs PyYAML from PyPI, if you accept.
+- `/mycelium:setup` installs PyYAML, jsonschema and referencing from PyPI, if you accept.
 - `/mycelium:migrate-from-legacy`, for a project with the old copied-in install, runs that install's
   own script, which can download Mycelium's files from GitHub with `npx degit`.
 
@@ -56,7 +56,7 @@ Mycelium's author runs none of these services and gets no copy of what is sent t
 - No agents, no MCP servers, no binaries.
 
 It does not edit your project's own files (CLAUDE.md, README.md, LICENSE). It writes its own files
-to a `.claude/` folder in your project, which the hooks create on first use. `/mycelium:setup` offers an
+to a `.claude/` folder in your project, which `/mycelium:start` or `/mycelium:setup` creates. `/mycelium:setup` offers an
 `AGENTS.md` at your project root. Everything it runs, reads, writes and connects to is stated in
 [`PRIVACY.md`](https://github.com/haabe/mycelium/blob/main/PRIVACY.md).
 

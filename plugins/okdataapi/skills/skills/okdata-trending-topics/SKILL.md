@@ -1,6 +1,6 @@
 ---
 name: okdata-trending-topics
-description: "What is trending right now? Reads the trending board of every platform you pick, one call each, as one table with a platform column: rank, topic and heat. Use when the user asks this about Douyin, Xiaohongshu (RedNote), Bilibili, Weibo, TikTok, X (Twitter), YouTube, Google, Reddit, Kuaishou, Zhihu, Threads, Toutiao, Baidu, Lemon8, Shopee, All platforms. 此刻各平台在热什么？读你选的每个平台的热榜，每个平台一次调用，排成一张带平台列的表：排名、话题和热度。"
+description: "What is trending right now? Reads the trending board of every platform you pick, one call each, as one table with a platform column: rank, topic and heat. Use when the user asks this about Douyin, Xiaohongshu (RedNote), Bilibili, Weibo, TikTok, YouTube, Google, Reddit, Kuaishou, Zhihu, Threads, Pinterest, Amazon, Taobao & Tmall, 1688, Xianyu (Goofish), JD.com, Toutiao, Baidu, App Store, Twitch, Lemon8, Pipixia (皮皮虾), iQiyi, Pinduoduo (拼多多), Zhuanzhuan (转转), Chinese news, Shopee, eBay, Google Play, Walmart, Naver, Alibaba.com, Tokopedia, Trendyol, Craigslist, All platforms. 此刻各平台在热什么？读你选的每个平台的热榜，每个平台一次调用，排成一张带平台列的表：排名、话题和热度。"
 license: MIT
 ---
 
@@ -10,7 +10,7 @@ license: MIT
 
 Reads the trending board of every platform you pick, one call each, as one table with a platform column: rank, topic and heat.
 
-Runs on 17 platforms: Douyin, Xiaohongshu (RedNote), Bilibili, Weibo, TikTok, X (Twitter), YouTube, Google, Reddit, Kuaishou, Zhihu, Threads, Toutiao, Baidu, Lemon8, Shopee, All platforms. Example: 3 calls on Douyin, Weibo, Bilibili, at most $0.0075.
+Runs on 37 platforms: Douyin, Xiaohongshu (RedNote), Bilibili, Weibo, TikTok, YouTube, Google, Reddit, Kuaishou, Zhihu, Threads, Pinterest, Amazon, Taobao & Tmall, 1688, Xianyu (Goofish), JD.com, Toutiao, Baidu, App Store, Twitch, Lemon8, Pipixia (皮皮虾), iQiyi, Pinduoduo (拼多多), Zhuanzhuan (转转), Chinese news, Shopee, eBay, Google Play, Walmart, Naver, Alibaba.com, Tokopedia, Trendyol, Craigslist, All platforms. Example: 3 calls on Douyin, Weibo, Bilibili, at most $0.0075.
 
 ## Inputs
 
@@ -34,18 +34,38 @@ Runs on 17 platforms: Douyin, Xiaohongshu (RedNote), Bilibili, Weibo, TikTok, X 
 | Xiaohongshu (RedNote) | trends | `xiaohongshu.list.trends` | $0.035 per call · about 20 board entries per page | nothing |
 | Bilibili | trends | `bilibili.list.trends` | $0.0025 per call · about 50 board entries per page | nothing |
 | Weibo | trends | `weibo.list.trends` | $0.0025 per call · about 50 board entries per page | nothing |
-| TikTok | trends | `tiktok.trends.hashtags.list` | $0.0025 per call · about 50 board entries per page | nothing |
-| X (Twitter) | trends | `x.list.trends` | $0.012 per call · about 30 board entries per page | nothing |
+| TikTok | trends | `tiktok.list.search_suggestions` | $0.0025 per call · about 10 board entries per page | `query` |
 | YouTube | trends | `youtube.suggestions.list` | $0.0025 per call · about 14 board entries per page | `query` |
 | Google | trends | `google.trends.trending.list` | $0.012 per call · about 100 board entries per page | `country` |
 | Reddit | trends | `reddit.list.trends` | $0.0025 per call · about 6 board entries per page | nothing |
 | Kuaishou | trends | `kuaishou.list.trends` | $0.0025 per call · about 51 board entries per page | nothing |
 | Zhihu | trends | `zhihu.list.trends` | $0.0025 per call · about 30 board entries per page | nothing |
 | Threads | trends | `threads.trends.list` | $0.0025 per call · about 15 board entries per page | nothing |
+| Pinterest | trends | `pinterest.trending.keywords` | $0.095 per call · about 50 board entries per page | nothing |
+| Amazon | trends | `amazon.list.search_suggestions` | $0.0025 per call · about 10 board entries per page | `query` |
+| Taobao & Tmall | trends | `taobao.list.trends` | $0.007 per call · about 10 board entries per page | nothing |
+| 1688 | trends | `alibaba_1688.list.trends` | $0.007 per call · about 10 board entries per page | nothing |
+| Xianyu (Goofish) | trends | `xianyu.list.trends` | $0.0025 per call · about 10 board entries per page | nothing |
+| JD.com | trends | `jd.list.trends` | $0.007 per call · about 14 board entries per page | nothing |
 | Toutiao | trends | `toutiao.trends.list` | $0.0025 per call · about 50 board entries per page | nothing |
 | Baidu | trends | `baidu.tieba.trends.list` | $0.035 per call · about 30 board entries per page | nothing |
+| App Store | trends | `app_store.list.search_suggestions` | $0.016 per call · about 10 board entries per page | `query` |
+| Twitch | trends | `twitch.trending.categories` | $0.0035 per call · about 10 board entries per page | nothing |
 | Lemon8 | trends | `lemon8.trends.list` | $0.0025 per call · about 10 board entries per page | nothing |
+| Pipixia (皮皮虾) | trends | `pipixia.list.trends` | $0.0025 per call · about 10 board entries per page | nothing |
+| iQiyi | trends | `iqiyi.list.trends` | $0.007 per call · about 20 board entries per page | nothing |
+| Pinduoduo (拼多多) | trends | `pinduoduo.list.trends` | $0.007 per call · about 20 board entries per page | nothing |
+| Zhuanzhuan (转转) | trends | `zhuanzhuan.list.trends` | $0.007 per call · about 20 board entries per page | nothing |
+| Chinese news | trends | `news.trending.tencent_hot_searches` | $0.0025 per call · about 40 board entries per page | nothing |
 | Shopee | trends | `shopee.trends.list` | $0.0025 per call · about 35 board entries per page | nothing |
+| eBay | trends | `ebay.list.search_suggestions` | $0.007 per call · about 10 board entries per page | `query` |
+| Google Play | trends | `google_play.list.search_suggestions` | $0.016 per call · about 5 board entries per page | `query` |
+| Walmart | trends | `walmart.list.search_suggestions` | $0.0025 per call · about 10 board entries per page | `query` |
+| Naver | trends | `naver.list.search_suggestions` | $0.0035 per call · about 10 board entries per page | `query` |
+| Alibaba.com | trends | `alibaba_intl.list.trends` | $0.007 per call · about 18 board entries per page | nothing |
+| Tokopedia | trends | `tokopedia.list.search_suggestions` | $0.007 per call · about 10 board entries per page | `query` |
+| Trendyol | trends | `trendyol.trending.keywords` | $0.007 per call · about 10 board entries per page | nothing |
+| Craigslist | trends | `craigslist.list.search_suggestions` | $0.0025 per call · about 12 board entries per page | `query` |
 | All platforms | trends | `all.trends.list` | $0.035 per call · about 400 board entries per page | nothing |
 
 ## How to call it
@@ -91,4 +111,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 More: https://okdata.online/skills/trends/?src=skill-okdata-trending-topics · 中文：https://okdata.online/zh/skills/trends/?src=skill-okdata-trending-topics
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

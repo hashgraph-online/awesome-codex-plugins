@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -17,6 +18,8 @@ from pathlib import Path
 _SKILL_ROOT = str(Path(__file__).resolve().parent.parent)
 if _SKILL_ROOT not in sys.path:
     sys.path.insert(0, _SKILL_ROOT)
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from datasheet_types.cache_reader import read_json_object, sanitize_mpn  # noqa: E402
 from distributor_core.manifest import write_json_atomic  # noqa: E402

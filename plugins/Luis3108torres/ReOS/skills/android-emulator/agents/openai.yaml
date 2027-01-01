@@ -1,0 +1,6 @@
+interface:
+  display_name: "Android Emulator"
+  short_description: "Teste isolado em emulador Android autorizado"
+  default_prompt: "Para reconstrução de iPhone, siga $reos. Com $android-emulator, teste o fluxo Android solicitado de forma isolada."
+policy:
+  allow_implicit_invocation: false

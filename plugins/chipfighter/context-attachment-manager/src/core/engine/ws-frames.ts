@@ -44,6 +44,7 @@ export class WsDecoder {
   private dictionary?: Buffer;
   private closed = false;
   private busy = false;
+  private openingLimit?: number;
 
   constructor(opts: Options) {
     if (!Number.isSafeInteger(opts.maxBytes) || opts.maxBytes < 1) throw new Error("invalid WebSocket message limit");
@@ -69,7 +70,8 @@ export class WsDecoder {
       length = Number(value);
     }
     const message = opcode ? { opcode, compressed, bytes: 0, blocks: [], used: 0, size: 0 } : this.pending!;
-    if (length > this.opts.maxBytes - message.size) throw new Error("WebSocket message too large");
+    const limit = message.opcode === 1 ? this.openingLimit ?? this.opts.maxBytes : this.opts.maxBytes;
+    if (length > limit - message.size) throw new Error("WebSocket message too large");
     message.bytes += this.need + length;
     if (!control) this.pending = fin ? undefined : message;
     return { message, fin, length, read: 0 };
@@ -106,6 +108,8 @@ export class WsDecoder {
   private complete(m: Pending, asyncLarge: true): WsMessage | Promise<WsMessage>;
   private complete(m: Pending, asyncLarge = false): WsMessage | Promise<WsMessage> {
     const { opcode, compressed, bytes, blocks, size } = m;
+    const maxOutputLength = opcode === 1 ? this.openingLimit ?? this.opts.maxBytes : this.opts.maxBytes;
+    if (opcode < 8) this.openingLimit = undefined;
     if (blocks.length) blocks[blocks.length - 1] = blocks.at(-1)!.subarray(0, m.used);
     const done = (data: Buffer) => {
       validate(opcode, data);
@@ -116,7 +120,7 @@ export class WsDecoder {
     blocks.push(TRAILER);
     const raw = Buffer.concat(blocks, size + TRAILER.length);
     blocks.length = 0;
-    const options = { info: true, dictionary: this.dictionary, windowBits: this.bits, maxOutputLength: this.opts.maxBytes };
+    const options = { info: true, dictionary: this.dictionary, windowBits: this.bits, maxOutputLength };
     const inflated = (value: unknown) => {
       const result = value as { buffer: Buffer; engine: { bytesWritten: number } };
       const used = result.engine.bytesWritten;
@@ -149,12 +153,23 @@ export class WsDecoder {
 
   // The next message can depend on the previous one's decompressed bytes,
   // even within a single socket read. The caller awaits each chunk in order.
-  async pushAsync(chunk: Buffer): Promise<WsMessage[]> {
+  // A verified fork worker can admit one larger text replay. Do not let
+  // another frame in the same read inherit its limit, even with deflate.
+  async pushAsync(chunk: Buffer, openingLimit?: number, singleRequest = false): Promise<WsMessage[]> {
     if (this.busy) throw new Error("WebSocket decode in progress");
+    if (openingLimit != null && (!Number.isSafeInteger(openingLimit) || openingLimit < 1)) throw Error("invalid opening limit");
+    this.openingLimit = openingLimit;
     this.busy = true;
     try {
       const messages: WsMessage[] = [];
+      let hasRequest = false;
       for (const message of this.messages(chunk)) {
+        // Fork workers do not pipeline requests. Refuse a second data
+        // message before inflating it or copying either across threads.
+        if (singleRequest && message.opcode < 8) {
+          if (hasRequest) throw Error("concurrent WebSocket requests");
+          hasRequest = true;
+        }
         const result = this.complete(message, true);
         messages.push(result instanceof Promise ? await result : result);
       }

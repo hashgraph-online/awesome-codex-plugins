@@ -33,11 +33,13 @@ bkt auth status
 
 For config-free use in containers and CI pipelines, see [headless authentication](headless.md).
 
-If not authenticated, log in:
+Never ask for a token in chat, print it, or include it in command arguments. Choose the login method for the environment.
+
+**Interactive login.** The user runs one of these commands in their own terminal and enters the PAT or API token at the hidden prompt when requested.
 
 ```bash
-# Data Center (PAT-based)
-bkt auth login https://bitbucket.example.com --username alice --token <PAT>
+# Data Center — enter the PAT at the prompt
+bkt auth login https://bitbucket.example.com --username alice
 
 # Bitbucket Cloud — OAuth (opens the browser; no setup needed)
 bkt auth login https://bitbucket.org --kind cloud --web
@@ -45,6 +47,14 @@ bkt auth login https://bitbucket.org --kind cloud --web
 # Bitbucket Cloud — API token (--web-token opens Atlassian's token creation page)
 bkt auth login https://bitbucket.org --kind cloud --web-token
 ```
+
+**Automated token login.** To save a Data Center login without a terminal, use `--with-token` to read the PAT from standard input. This Bash example assumes a secret mounted by the runner and an available OS keychain. Pass the file directly to the trusted host's login command without displaying its contents.
+
+```bash
+bkt auth login https://bitbucket.example.com --username alice --with-token < /run/secrets/bitbucket_pat
+```
+
+**CI without a saved login.** If the runner injects `BKT_TOKEN`, set `BKT_HOST` for the matching server and run the requested command directly. Skip `bkt auth login` as described in [headless authentication](headless.md).
 
 **3. Set up a context** — contexts bind a host to a project/workspace and optional default repo, so you don't repeat flags on every command:
 
