@@ -605,6 +605,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Codex Be Serious](https://github.com/lulucatdev/codex-be-serious) - Enforce formal, textbook-grade written register across all agent output.
 - [Codex Discord Bridge](https://github.com/yaffalhakim1/codex-discord-bridge) - Control Codex CLI from Discord with a Rust serenity bridge that streams agent output live and turns approval requests into buttons.
 - [Codex Image Plugin](https://github.com/zlsbksdxl/codex-image-plugin) - Generate and edit raster images through any OpenAI-compatible image API, with model discovery, reference-image editing, masks, and provider configuration support.
+- [Codex MCP HTTP Plugin](https://github.com/ydalzcynebr520/codex-mcp-http-plugin) - Windows-local MCP HTTP server for Codex and any Streamable HTTP MCP client with 17 tools (Windows host + Codex task/session), loopback by default, opt-in HTTPS LAN access with restricted firewall scope, header-only authentication, and silent logon autostart.
 - [Codex Mem](https://github.com/2kDarki/codex-mem) - Automatically capture, compress, and inject session context back into future Codex sessions.
 - [Codex Obsidian](https://github.com/greg-asher/codex-obsidian) - Local Obsidian note and vault workflows through the official desktop `obsidian` CLI.
 - [Codex Reset](https://github.com/suvadadepolo-blip/codex-reset-mcp) - Hosted read-only MCP tools for when Codex usage limits reset: 24/48h reset forecast, verified reset record with sources, and outage-vs-limit service status.
