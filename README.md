@@ -895,6 +895,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Taskade](https://github.com/taskade/mcp) - Hosted Taskade MCP server with OAuth sign-in and job skills that let Codex work with Taskade projects, tasks, AI agents, automations and Taskade Genesis apps.
 - [Taskhold](https://github.com/gettaskhold/taskhold-plugin) - Remote MCP server and skill that give Codex a task list you share: it picks up the next task, plans it in steps, reports live progress and blocks with a question when it needs you; paid, $12/month with a 7-day trial.
 - [Teaching Skills](https://github.com/YujxZJCN/teaching-skills-codex) - Supports university teaching through 15 workflows for course design, lesson planning, assessment, student mentoring, and teaching reflection.
+- [Tenderline.uk](https://github.com/vividanalyticsuk/tenderline-ai-integrations) - Search UK public procurement notices, profile buyers and suppliers, and review competition through skills and a read-only MCP server.
 - [Tensorust](https://github.com/Mattbusel/tensorust-skills) - Public-records skills plus a hosted MCP server: who owns a US company or home, vendor screening against DoD 1260H, Section 889, FCC Covered List, UFLPA and BIOSECURE, BDC loan marks, and dated LLM API prices.
 - [Tentek Creative](https://github.com/kaicex/tentek-plugins) - Design covers, ad variants and icon sets with ChatGPT or Gemini through a local browser bridge.
 - [Tentek Publisher](https://github.com/kaicex/tentek-plugins) - Adapt articles and prepare platform-specific drafts through Tentek Poster.
