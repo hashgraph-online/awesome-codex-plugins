@@ -165,20 +165,25 @@ def claim_status(repository: str) -> dict:
 
 
 def claimed_line(author: str, repository: str, listing) -> str:
-    """One line for a project that already has its owner."""
+    """One list entry for a project that already has its owner."""
 
     links = ["[Open your project page](https://hol.org/guard/plugins)"]
     if isinstance(listing, str) and LISTING_PATH.fullmatch(listing):
         links.insert(0, f"[See the listing](https://hol.org{listing})")
     whose = "your" if repository.split("/")[0].lower() == author.lower() else "its"
-    return f"🎉 **`{repository}` is live**, and {whose} claim is active. {' · '.join(links)}"
+    return f"- **`{repository}`**: {whose} claim is active. {' · '.join(links)}"
+
+
+CLOSING = ("If you have any questions, feel free to ask here or reach out at "
+           "[support@hol.org](mailto:support@hol.org).")
 
 
 def build_comment_body(author: str, repositories=(), claimed=None) -> str:
-    """Tell the contributor that the project is live, and ask only for claims that are missing.
+    """Congratulate the contributor, and say what an owner gets and how to claim.
 
     Registry indexing is not a gate. A repository merged into the catalog
-    source can be claimed before its public listing finishes syncing.
+    source can be claimed before its public listing finishes syncing. Someone who
+    claimed before the merge sees the same benefits as things to set up now.
 
     The marker must stay on its own line: a GitHub markdown HTML comment
     consumes the whole line it appears on, so any content sharing that line
@@ -187,24 +192,60 @@ def build_comment_body(author: str, repositories=(), claimed=None) -> str:
 
     claimed = claimed or {}
     claimable = sorted(set(repositories) - set(claimed))
-    parts = [claimed_line(author, repo, claimed[repo]) for repo in sorted(claimed)]
-    if claimable:
-        names = ", ".join(f"`{repo}`" for repo in claimable)
-        parts.append(f"🎉 **{names} {'is' if len(claimable) == 1 else 'are'} live** on "
-                     f"[HOL](https://hol.org/registry/plugins). Thank you for adding "
-                     f"{'it' if len(claimable) == 1 else 'them'}, @{author}!")
-        owners = outside_owners(author, claimable)
-        if owners:
-            parts.append(f"{' '.join(f'@{owner}' for owner in owners)}: this pull request listed your repository. "
-                         "If you maintain it, you can claim it with the link below.")
-        parts.append("## Claim your plugin")
-        parts.append("You get the verified owner badge, the page for your project, and a badge for your README. "
-                     "It is free, takes about 30 seconds with GitHub, and needs no write access.")
-        parts.extend(f"**[Claim `{repo}`]({claim_link(repo, PR_AGENT_MARKED)})**" for repo in claimable)
-    elif not claimed:
-        parts.append(f"🎉 Thank you, @{author}! Your plugin is live, and your claim is active. "
-                     "[Open your project page](https://hol.org/guard/plugins)")
-    return f"{MARKER}\n" + "\n\n".join(parts)
+    active = "\n".join(claimed_line(author, repo, claimed[repo]) for repo in sorted(claimed))
+    if not claimable:
+        active = active or "[Open your plugin dashboard](https://hol.org/guard/plugins)"
+        return f"""{MARKER}
+🎉 Congrats @{author}, your plugin has been merged and is now listed in the [HOL Registry](https://hol.org/registry/plugins), and its ownership is already verified!
+
+{active}
+
+## Set up your plugin
+
+The verified owner can now use:
+
+- **Owner-verified badge** on the HOL Registry listing
+- **One-click README trust badge PR** from the dashboard
+- **Launches and posts**: launch the plugin on HOL and write about it in the blog studio
+- **Free local safety checks** with HOL Guard (`pipx install hol-guard`)
+
+{CLOSING}"""
+
+    claim_links = "\n".join(
+        f"- [Verify ownership of `{repo}`]({claim_link(repo, PR_AGENT_MARKED)})"
+        for repo in claimable
+    )
+    owners = outside_owners(author, claimable)
+    owner_note = ""
+    if owners:
+        mentions = " ".join(f"@{owner}" for owner in owners)
+        owner_note = (
+            f"\n\n{mentions}: this pull request listed your repository. "
+            "If you maintain it, you can claim it with the link below."
+        )
+    if active:
+        owner_note += f"\n\n{active}"
+
+    return f"""{MARKER}
+🎉 Congrats @{author}, your plugin has been merged and is now listed in the [HOL Registry](https://hol.org/registry/plugins)!{owner_note}
+
+## Claim your plugin
+
+As the author, you can verify ownership to unlock:
+
+- **Owner-verified badge** on the HOL Registry listing
+- **One-click README trust badge PR** from the dashboard
+- **Free local safety checks** with HOL Guard (`pipx install hol-guard`)
+
+### How to claim
+
+{claim_links}
+
+Open your link and choose **"Continue with GitHub"**, using the GitHub account that maintains the repository. HOL requests only `read:user` and `user:email` — it does not request write access to your repositories.
+
+The whole process takes under 30 seconds, and your listing gets the ✅ owner-verified badge.
+
+{CLOSING}"""
 
 
 MARKER = "<!-- hol-claim-notice -->"
@@ -544,10 +585,12 @@ def announcement_text(now=None) -> str:
 
 
 def with_announcement(body: str) -> str:
-    """Put the announcement below the news about the project."""
+    """Put the announcement after the claim steps, before the closing words."""
 
     text = announcement_text()
-    return f"{body}\n\n---\n\n{text}" if text else body
+    if not text:
+        return body
+    return f"{body.removesuffix(CLOSING)}---\n\n{text}\n\n---\n\n{CLOSING}"
 
 
 def post_comment(author: str, repositories=(), claimed=None):

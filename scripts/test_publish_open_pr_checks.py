@@ -218,10 +218,10 @@ class OwnerHandoffTests(unittest.TestCase):
         def section(author):
             return self.base.owner_handoff_section({**self.scan_result, "author_login": author})
 
-        self.assertIn("- **Claim the listing** (now, active after the merge): [claim `example/plugin`]", section("Example"))
+        self.assertIn("- **Get a head start on your owner badge and project page**: [verify ownership of `example/plugin`]", section("Example"))
         for author in ("someone", None):
-            self.assertIn("- **Your team's project?** Claim it after the merge: [claim `example/plugin`]", section(author))
-            self.assertNotIn("(now", section(author))
+            self.assertIn("- **Your team's project?** Claim it after the merge: [verify ownership of `example/plugin`]", section(author))
+            self.assertNotIn("head start", section(author))
 
     def test_passing_pr_without_new_listing_stays_quiet(self) -> None:
         calls = []
