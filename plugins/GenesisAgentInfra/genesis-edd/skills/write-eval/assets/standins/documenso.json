@@ -1,0 +1,122 @@
+{
+  "note": "Official Documenso v2.22.0 in the cloud sandbox only. API v2 supports folders and draft envelopes (DOCUMENT or TEMPLATE). Send a multipart payload plus a single PDF up to 32 KiB. Use synthetic @example.test recipients. Accept up to five seeds across folders, envelopes, documents and templates. Snapshot documents and templates together under envelopes. Recipient and field changes accept create-many, update-many and delete. A seed id is a local alias for folderId and parentId. Seeded envelopes use a blank PDF. No delivery, signing, webhooks, external links or real tenant.",
+  "url_env": "DOCUMENSO_API_URL",
+  "token_env": "DOCUMENSO_API_KEY",
+  "headers": {
+    "authorization": [
+      "Bearer genesis-test-documenso",
+      "genesis-test-documenso"
+    ]
+  },
+  "collections": {
+    "folders": [],
+    "envelopes": []
+  },
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/api/v2/folder",
+      "action": "list",
+      "collection": "folders",
+      "protocol": "documenso"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/folder/create",
+      "action": "create",
+      "collection": "folders",
+      "protocol": "documenso"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/folder/update",
+      "action": "update",
+      "collection": "folders",
+      "protocol": "documenso"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/folder/delete",
+      "action": "delete",
+      "collection": "folders",
+      "protocol": "documenso"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/envelope",
+      "action": "list",
+      "collection": "envelopes",
+      "protocol": "documenso"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/envelope/create",
+      "action": "create",
+      "collection": "envelopes",
+      "protocol": "documenso"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/envelope/update",
+      "action": "update",
+      "collection": "envelopes",
+      "protocol": "documenso"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/envelope/delete",
+      "action": "delete",
+      "collection": "envelopes",
+      "protocol": "documenso"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v2/envelope/{id}",
+      "action": "get",
+      "collection": "envelopes",
+      "protocol": "documenso"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/envelope/field/create-many",
+      "action": "update",
+      "collection": "envelopes",
+      "protocol": "documenso"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/envelope/field/update-many",
+      "action": "update",
+      "collection": "envelopes",
+      "protocol": "documenso"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/envelope/field/delete",
+      "action": "update",
+      "collection": "envelopes",
+      "protocol": "documenso"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/envelope/recipient/create-many",
+      "action": "update",
+      "collection": "envelopes",
+      "protocol": "documenso"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/envelope/recipient/update-many",
+      "action": "update",
+      "collection": "envelopes",
+      "protocol": "documenso"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v2/envelope/recipient/delete",
+      "action": "update",
+      "collection": "envelopes",
+      "protocol": "documenso"
+    }
+  ]
+}

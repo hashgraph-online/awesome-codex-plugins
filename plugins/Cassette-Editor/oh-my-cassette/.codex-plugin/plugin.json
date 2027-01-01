@@ -1,7 +1,7 @@
 {
   "name": "oh-my-cassette",
-  "version": "0.4.19",
-  "description": "Edit local project media through a self-contained stdio MCP runtime that connects directly to Cassette.",
+  "version": "0.8.0",
+  "description": "Edit video with the Cassette desktop app from Codex: open or create a project, import local media, send editing turns, undo them, export.",
   "author": {
     "name": "Oh My Cassette contributors",
     "url": "https://github.com/Cassette-Editor/oh-my-cassette"
@@ -18,11 +18,20 @@
     "claude"
   ],
   "skills": "./skills/",
-  "mcpServers": "./.codex-plugin/mcp.json",
+  "mcpServers": {
+    "cassette": {
+      "command": "cassette-mcp",
+      "env_vars": [
+        "CASSETTE_DESKTOP_DATA"
+      ],
+      "startup_timeout_sec": 120,
+      "tool_timeout_sec": 600
+    }
+  },
   "interface": {
     "displayName": "Oh My Cassette",
-    "shortDescription": "Edit project videos through local MCP",
-    "longDescription": "Use a local stdio MCP runtime to ingest trusted project media, guide Cassette edits, monitor background jobs, answer follow-up questions, review completion, and return validated export artifacts.",
+    "shortDescription": "Edit video with the Cassette agent",
+    "longDescription": "Connects Codex to the Cassette editing agent through the Cassette desktop app: open or create a project, import media from this computer, relay the user's editing requests one turn at a time, show each change in Cassette, undo a turn, and export the final video.",
     "developerName": "Oh My Cassette contributors",
     "category": "Productivity",
     "capabilities": [
@@ -35,15 +44,11 @@
     "termsOfServiceURL": "https://cassette-editor.github.io/oh-my-cassette/terms",
     "logo": "./assets/logo-400.png",
     "composerIcon": "./assets/logo-400.png",
-    "screenshots": [
-      "./assets/contact-sheet.jpg",
-      "./assets/ctl-digest.svg"
-    ],
     "defaultPrompt": [
       "Edit this project video with Cassette.",
-      "Let me choose the Cassette model for this edit.",
+      "Show me the last change in Cassette.",
       "Add captions and background music to this clip.",
-      "Continue this Cassette job from its job ID."
+      "Undo the last Cassette turn."
     ],
     "brandColor": "#6D5EF5"
   }

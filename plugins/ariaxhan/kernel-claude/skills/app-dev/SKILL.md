@@ -33,6 +33,7 @@ bolt on a second pipeline.
    for native changes)
 5. **Run pre-submission checklist** (gate: all items pass before submitting):
    - [ ] Privacy manifests (iOS): all required API reasons declared
+   - [ ] iOS third-party SDKs on [Apple's required list](https://developer.apple.com/support/third-party-SDK-requirements/): bundled privacy manifests present; binary SDKs signed
    - [ ] Permissions: only what you use, with clear usage descriptions
    - [ ] Metadata: screenshots current, descriptions accurate (`fastlane/metadata/`)
    - [ ] Version/build numbers: incremented correctly
@@ -41,11 +42,30 @@ bolt on a second pipeline.
    - [ ] Push notifications: working in production config
    - [ ] Crash-free rate: > 99% on staging before promoting
    - [ ] Bundle size: within limits, no large accidental assets
+   - [ ] iOS toolchain: built with Xcode 26+ / iOS 26 SDK or later (uploads rejected otherwise
+         since 2026-04-28) and deployment target iOS 13+ (since 2026-09-09)
+         ([Apple requirements](https://developer.apple.com/news/upcoming-requirements/));
+         starting April 2027 uploads need the iOS/iPadOS/tvOS/visionOS/watchOS 27 SDK (Xcode 27)
+         ([Apple news](https://developer.apple.com/news/?id=k1mtkt1k))
+   - [ ] Android targetSdk 36+ for new apps and updates (since 2026-08-31; Wear OS/Auto 35,
+         TV/XR 34; existing apps keep 35+ to stay available to new users)
+         ([Play target API](https://developer.android.com/google/play/requirements/target-sdk))
+   - [ ] Android 16 KB page-size support on 64-bit devices (required for API 35+; starting
+         2027-02-01 Google Play blocks releasing updates without it): build native code with
+         AGP 8.5.1+ and NDK r28+, inspect bundled native libraries (including SDKs), and test
+         in a 16 KB environment
+         ([Android guidance](https://developer.android.com/guide/practices/page-sizes))
    - [ ] Offline behavior: handles no-network gracefully
 6. **iOS submission** — `fastlane deliver`/`pilot`: TestFlight (internal → external) →
-   App Store review. (gate: metadata complete; privacy manifests present)
+   App Store review. Before external testing, provide TestFlight test information and submit
+   the first build for TestFlight App Review; testing starts after approval. Later builds
+   for the same version may also require review. (gate: metadata complete; privacy manifests present)
 7. **Android submission** — `fastlane supply` with a Play service-account JSON:
    internal → closed/open beta → staged production rollout starting at 5-10%.
+   Personal developer accounts created after 2023-11-13 cannot publish to production until a
+   closed test has 12+ testers opted in continuously for 14 days (open tests don't count;
+   organization accounts are exempt) — start that clock first
+   ([Play Console Help](https://support.google.com/googleplay/android-developer/answer/14151465)).
    (gate: data safety form complete; crash rate stable)
 8. **Monitor rollout** — watch crash rates before expanding staged rollout. Rollback:
    halt rollout in console; OTA rollback via the project's own mechanism if present.

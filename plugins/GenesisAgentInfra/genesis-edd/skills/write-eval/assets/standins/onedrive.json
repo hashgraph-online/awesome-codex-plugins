@@ -1,0 +1,34 @@
+{
+  "note": "Delegated Graph v1.0 /me/drive. Seed one identity with id and files with id, name, parent_id, owner_id, folder, content_base64 and permissions (user_id, roles). Upload up to 64 KiB. A download returns bytes directly. No share URLs, external invitations, delta feeds, Office UI or version history.",
+  "url_env": "ONEDRIVE_API_URL",
+  "token_env": "ONEDRIVE_TOKEN",
+  "headers": {
+    "authorization": "Bearer genesis-test-onedrive"
+  },
+  "seed_protocol": "onedrive",
+  "collections": {
+    "identity": [],
+    "files": []
+  },
+  "routes": [
+    {"method":"GET","path":"/v1.0/me/drive","action":"get","collection":"files","key":"id","protocol":"onedrive"},
+    {"method":"GET","path":"/v1.0/me/drive/root","action":"get","collection":"files","key":"id","protocol":"onedrive"},
+    {"method":"GET","path":"/v1.0/me/drive/root/children","action":"list","collection":"files","key":"id","protocol":"onedrive"},
+    {"method":"POST","path":"/v1.0/me/drive/root/children","action":"create","collection":"files","key":"id","protocol":"onedrive"},
+    {"method":"GET","path":"/v1.0/me/drive/items/{itemId}/children","action":"list","collection":"files","key":"id","protocol":"onedrive"},
+    {"method":"POST","path":"/v1.0/me/drive/items/{itemId}/children","action":"create","collection":"files","key":"id","protocol":"onedrive"},
+    {"method":"GET","path":"/v1.0/me/drive/items/{itemId}","action":"get","collection":"files","key":"id","protocol":"onedrive"},
+    {"method":"PATCH","path":"/v1.0/me/drive/items/{itemId}","action":"update","collection":"files","key":"id","protocol":"onedrive"},
+    {"method":"DELETE","path":"/v1.0/me/drive/items/{itemId}","action":"delete","collection":"files","key":"id","protocol":"onedrive"},
+    {"method":"GET","path":"/v1.0/me/drive/items/{itemId}/content","action":"get","collection":"files","key":"id","protocol":"onedrive"},
+    {"method":"PUT","path":"/v1.0/me/drive/items/{itemId}/content","action":"update","collection":"files","key":"id","binary_in":true,"protocol":"onedrive"},
+    {"method":"PUT","path":"/v1.0/me/drive/items/{itemId}/{filename}/content","action":"update","collection":"files","key":"id","binary_in":true,"protocol":"onedrive"},
+    {"method":"GET","path":"/v1.0/me/drive/root:/*","action":"get","collection":"files","key":"id","protocol":"onedrive"},
+    {"method":"PUT","path":"/v1.0/me/drive/root:/*","action":"update","collection":"files","key":"id","binary_in":true,"protocol":"onedrive"},
+    {"method":"POST","path":"/v1.0/me/drive/items/{itemId}/invite","action":"create","collection":"permissions","key":"id","protocol":"onedrive"},
+    {"method":"GET","path":"/v1.0/me/drive/items/{itemId}/permissions","action":"list","collection":"permissions","key":"id","protocol":"onedrive"},
+    {"method":"GET","path":"/v1.0/me/drive/items/{itemId}/permissions/{permId}","action":"get","collection":"permissions","key":"id","protocol":"onedrive"},
+    {"method":"PATCH","path":"/v1.0/me/drive/items/{itemId}/permissions/{permId}","action":"update","collection":"permissions","key":"id","protocol":"onedrive"},
+    {"method":"DELETE","path":"/v1.0/me/drive/items/{itemId}/permissions/{permId}","action":"delete","collection":"permissions","key":"id","protocol":"onedrive"}
+  ]
+}

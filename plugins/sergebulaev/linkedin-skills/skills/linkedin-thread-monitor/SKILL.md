@@ -1,13 +1,27 @@
 ---
 name: linkedin-thread-monitor
 description: "Track which of your LinkedIn comments earned author replies. Flags the 6-24h warm-reply window where thread momentum peaks, classifies threads as hot/warm/cool/dormant, and routes warm ones to linkedin-reply-handler for follow-up drafts. Powered by Apify, no LinkedIn login. Triggers on \"what threads need follow-up\", \"author replied\", \"monitor my comments\". Not for analyzing likers on a post (use linkedin-engager-analytics)."
+license: MIT
+metadata:
+  author: Sergey Bulaev
 ---
 
 # LinkedIn Thread Monitor
 
 Track which of your comments earned author replies. The author-reply signal is the highest-value inbound LinkedIn produces; this skill ensures you respond inside the window where momentum compounds.
 
-Depends on `APIFY_TOKEN`. Without it, falls back to user-paste of recent comment URLs.
+Needs a read credential: `APIFY_TOKEN`, or the Apify MCP connector (the only option on claude.ai). With neither, falls back to user-paste of recent comment URLs.
+
+## Before you start
+
+These files are part of this skill, not background. Read them before the
+first draft (paths are from this skill's folder; in a Claude Code plugin the
+bundle root is `${CLAUDE_PLUGIN_ROOT}`):
+
+- `../../references/voice-rules.md`: the voice rules every draft follows.
+- `../../references/operating-rules.md`: the approval flow, how to run the
+  bundle's code, known gotchas.
+- `../../references/precedence.md`: which rule wins when two disagree.
 
 ## When to use
 
@@ -26,7 +40,7 @@ Output format (daily report, warm-thread preview, weekly roll-up): see `referenc
 
 ## Steps
 
-1. **Fetch user's recent comments.** If `APIFY_TOKEN` is set, call `lib.ApifyClient.fetch_user_recent_comments(username=<your-handle>, result_limit=30)`. Each item already includes the parent post body, post URL, post author, and reaction stats. If `APIFY_TOKEN` is not set, ask the user to list (or paste) the URLs of comments they've posted in the last 72h.
+1. **Fetch user's recent comments.** If `APIFY_TOKEN` is set, call `lib.ApifyClient.fetch_user_recent_comments(username=<your-handle>, result_limit=30)`. Each item already includes the parent post body, post URL, post author, and reaction stats. If `APIFY_TOKEN` is not set but the Apify MCP connector is available, read the same actor through its tool, which needs no token and is the only read path on claude.ai; see `../../references/mcp-read-layer.md` for the inputs and what to do with the rows. With neither, ask the user to list (or paste) the URLs of comments they've posted in the last 72h.
 2. **For each comment posted in last 72h:** check the parent post's comment tree (use `fetch_post_comments(post_id=...)`, which sorts by most relevant so reply threads actually come back) for:
    - Replies to the user's comment
    - Whether the author posted any of those replies
@@ -54,7 +68,7 @@ Low-quality = skip: generic praise, template language ("I'd love to hop on a qui
 
 ## Hard rules
 
-Global voice rules: see root `SKILL.md` §Voice rules. Additional skill-specific rules:
+Global voice rules: `../../references/voice-rules.md`. Additional skill-specific rules:
 
 - Never reply to a reply later than 72h after the thread's last turn. Switch to DM.
 - Never chain 3+ replies under one comment (thread spam).

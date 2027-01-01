@@ -18,11 +18,15 @@ Surface actionable insights from KERNEL telemetry. Wraps `agentdb metrics` with 
 
 <execution>
 1. Run `agentdb metrics` to get raw data
+   Cost rows come from `agentdb write-end` provider receipts; use `agentdb cost`
+   for session/agent/lane detail. See [cost observability](../../docs/cost-observability.md).
 2. Analyze patterns and surface insights:
    - Session duration trends (are sessions getting longer? that may indicate complexity creep)
    - Agent success rates (are adversary verdicts calibrated?)
    - Hook failure rates (which guards need attention?)
    - Learning utilization (which learnings get reinforced vs ignored?)
+   - Recorded USD, missing-cost coverage, and budget thresholds. Missing telemetry
+     means unknown spend. Session totals can include children; never add both.
 3. Present dashboard with actionable recommendations
 
 Example recommendations:

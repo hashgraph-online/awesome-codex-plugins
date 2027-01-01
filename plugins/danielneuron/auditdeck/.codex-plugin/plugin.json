@@ -1,0 +1,46 @@
+{
+  "name": "auditdeck",
+  "version": "1.1.0",
+  "description": "Local-first 5-pillar Git repository auditor and Client Handover PDF/Markdown/Jira CSV report generator with masked secret scanning, lockfile hygiene, CI/test checks, and Git bus-factor metrics.",
+  "author": {
+    "name": "danielneuron",
+    "url": "https://github.com/danielneuron"
+  },
+  "homepage": "https://danielneuron.github.io/auditdeck/",
+  "repository": "https://github.com/danielneuron/auditdeck",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "mcp",
+    "codebase-audit",
+    "security-audit",
+    "handover",
+    "pdf",
+    "local-first"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "AuditDeck",
+    "shortDescription": "Local-first 5-pillar Git repo auditor and client handover PDF generator",
+    "longDescription": "Audits local Git repositories across Security & Secrets (masked), Dependencies, CI/Testing, Git Bus-Factor, and Handover Docs, and generates executive multi-page client PDF or Jira CSV reports offline with zero telemetry.",
+    "developerName": "danielneuron",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://danielneuron.github.io/auditdeck/",
+    "privacyPolicyURL": "https://github.com/danielneuron/auditdeck/blob/main/SECURITY.md",
+    "termsOfServiceURL": "https://github.com/danielneuron/auditdeck/blob/main/LICENSE",
+    "supportURL": "https://github.com/danielneuron/auditdeck/issues",
+    "defaultPrompt": [
+      "Run a 5-pillar technical and secret hygiene audit on this repository",
+      "Scan this workspace for leaked API keys or committed .env files",
+      "Generate a Client Handover Audit PDF report for this repository"
+    ],
+    "brandColor": "#0F172A",
+    "composerIcon": "./docs/icon-400.png",
+    "logo": "./docs/icon-400.png"
+  }
+}

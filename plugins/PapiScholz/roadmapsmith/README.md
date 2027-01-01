@@ -17,8 +17,8 @@ Un skill para agentes de IA (Claude Code, Codex, y cualquier host que lea `SKILL
 /roadmap-update    # cuando querés reflejar tu progreso
 ```
 
-- **`/roadmap-init`** — Te hace 3 preguntas mínimas (nombre, problema, usuario), escanea el repo, y genera `ROADMAP.md` con tasks agrupadas por fase (P0/P1/P2) y área del código. Nunca sobreescribe un `ROADMAP.md` existente.
-- **`/roadmap-update`** — Releva el código en busca de evidence, te propone un diff (tareas a marcar, warnings de checked-sin-evidence, tareas nuevas detectadas), y espera tu `ok` antes de escribir. Modo `full-scan` (determinístico) o `short-circuit` (usa el contexto de la sesión si alcanza).
+- **`/roadmap-init`** — Te hace 5 preguntas cortas en un solo turno (nombre, problema, usuario, formato de metadata y tipo de proyecto), escanea el repo, y genera `ROADMAP.md` con tasks agrupadas por fase (P0/P1/P2) y área del código. Nunca sobreescribe un `ROADMAP.md` existente.
+- **`/roadmap-update`** — Releva el código en busca de evidence, te propone un diff (tareas a marcar, warnings de checked-sin-evidence, tareas nuevas detectadas), y espera tu `ok` antes de escribir. Modo `full-scan` (releva todo con pesos de evidence explícitos) o `short-circuit` (más rápido y menos exhaustivo: usa el contexto de la sesión si alcanza). En repos grandes te pregunta el modo; en el resto hace `full-scan` directo.
 
 Full spec de cada uno:
 [`skills/roadmap-init/SKILL.md`](skills/roadmap-init/SKILL.md) · [`skills/roadmap-update/SKILL.md`](skills/roadmap-update/SKILL.md)
@@ -45,7 +45,7 @@ Después de `/roadmap-update` (ya implementaste dos):
 - [ ] [P0] Session cookies
 ```
 
-El diff se te muestra en el chat antes de escribir. Si el agente marcó algo sin evidence real, aparece como `⚠️ checked pero sin evidence` en la propuesta.
+Una task sube a `strong` (y se marca `[x]`) con evidence sumada >= 3 (ej: un commit que la menciona + el archivo existente); que el archivo exista, solo, no alcanza. El diff se te muestra en el chat antes de escribir. Si el agente marcó algo sin evidence real, aparece como `⚠️ checked pero sin evidence` en la propuesta.
 
 ## Install
 
@@ -103,7 +103,7 @@ Mantenimiento y flujo de release: [`docs/RELEASING.md`](docs/RELEASING.md).
 <details>
 <summary>Legacy — CLI v0.15 (deprecated)</summary>
 
-La versión previa (v0.10 a v0.15) era un CLI en Node con validator, audit engine, drift detection y 312 tests. Todo eso vive en [`legacy/`](legacy/) sin desarrollo activo — ver [`legacy/README.md`](legacy/README.md).
+La versión previa (v0.10 a v0.15) era un CLI en Node con validator, audit engine, drift detection y 312 tests. Todo eso ya no está en la rama principal: quedó archivado, sin desarrollo activo, en el tag [`v1.4.0`](https://github.com/PapiScholz/roadmapsmith/tree/v1.4.0/legacy).
 
 El pivote a v1.0.0 tiró la ceremonia (validator, tests, marketing) y dejó solo lo que el user original quería: un skill, dos slashcommands, `ROADMAP.md` al día.
 

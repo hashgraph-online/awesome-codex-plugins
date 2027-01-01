@@ -1,0 +1,46 @@
+{
+  "name": "echo",
+  "version": "1.0.0",
+  "description": "Put the best minds to work on yours: evidence-grounded echoes of great engineers, designers, athletes and founders that review your code and designs, plan, coach, and export their principles as briefs for other agents.",
+  "author": {
+    "name": "romene-dev",
+    "url": "https://x.com/Romene_x"
+  },
+  "homepage": "https://github.com/romene-dev/echo",
+  "repository": "https://github.com/romene-dev/echo",
+  "license": "MIT",
+  "keywords": [
+    "skill",
+    "codex",
+    "code-review",
+    "design-review",
+    "mentor",
+    "principles",
+    "persona",
+    "agents"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Echo",
+    "shortDescription": "Great minds review your work",
+    "longDescription": "Echo builds a sourced profile of someone whose judgment you trust, from a famous engineer or designer to your own tech lead, using their own writing, talks and interviews or the files you supply. Codex then reviews your code and designs, plans and coaches by their documented principles, with a source behind every point, and can export those principles as an AGENTS.md brief.",
+    "developerName": "Romene",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/romene-dev/echo",
+    "privacyPolicyURL": "https://github.com/romene-dev/echo/blob/main/PRIVACY.md",
+    "termsOfServiceURL": "https://github.com/romene-dev/echo/blob/main/LICENSE",
+    "defaultPrompt": [
+      "Create an echo of John Carmack",
+      "Ask John Carmack to review this file",
+      "Dieter Rams's principles as a brief"
+    ],
+    "brandColor": "#7C6CFF",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  }
+}

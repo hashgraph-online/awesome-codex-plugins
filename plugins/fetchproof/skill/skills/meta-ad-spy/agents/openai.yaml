@@ -1,0 +1,8 @@
+interface:
+  display_name: "Meta Ad Spy"
+  short_description: "Teardown of any brand's active Facebook and Instagram ads from the Meta Ad Library."
+  default_prompt: "Show me what Meta ads this brand is running and which ones are working."
+  brand_color: "#111111"
+
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,9 @@
+.git/
+.github/
+.readme/
+tools/
+docs/
+connect/
+CONTRIBUTING.md
+CODE_OF_CONDUCT.md
+CHANGELOG.md

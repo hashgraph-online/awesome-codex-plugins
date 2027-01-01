@@ -1,0 +1,5 @@
+interface:
+  display_name: "Debug"
+  short_description: "Reproduce a failure, test a cause, and verify the fix"
+policy:
+  allow_implicit_invocation: false

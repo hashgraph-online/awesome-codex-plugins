@@ -1,0 +1,4 @@
+interface:
+  display_name: "Prepare Runtime"
+  short_description: "Inspect application startup and verify a runtime before evals"
+  default_prompt: "Use $prepare to review the application entry point and propose a safe runtime probe before writing evals."

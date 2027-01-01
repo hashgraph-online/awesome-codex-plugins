@@ -14,7 +14,7 @@ phase: [upstream, midstream, downstream]
 severity: major
 applyTo: ['**/*']
 tags: [entry, routing, multi-agent, parallel, consensus, team, orchestration]
-version: '0.1.0'
+version: '0.1.1'
 license: MIT
 ---
 
@@ -28,6 +28,7 @@ license: MIT
 - セキュリティ・バグ・テスト・依存関係を一度に確認したいとき
 - 「どこから見ても問題ない」という確証が欲しいとき
 - 単一視点のレビューでは不十分と感じるとき
+- 実装前の設計書・仕様・計画を差分なしでレビューしたいとき（`/review-team <path>` でファイル全文を対象にする）
 
 ## Reviewer Roles / レビュアーロール
 
@@ -112,6 +113,18 @@ Step 4: Tech Lead レポートの生成（追加 LLM コストなし）
 }
 ```
 
+## Convergence Handoff / レビュー収束の判断
+
+`consensusLevel` はレビュアー間の合意度です。指摘の真偽やループ終了を証明しません。
+
+- 初回は変更範囲と必要な依存箇所を確認する。再レビューでは新しい差分を優先する。ただし認証や権限などの高リスク境界は省略しない。
+- 前回と同じ指摘にはfinding identityと元の証拠を結び付ける。新しい証拠のない重複指摘を増やさない。未解決のcritical/majorは消さない。
+- `reviewCoverage` が `partial` または `not_executed` の場合、指摘がゼロでも完了扱いしない。`llmNotExecuted: true` も同様に扱う。
+- 3ラウンド続いて修正が必要なら、callerへ再計画を提案する。論点、再現手順、繰り返し指摘、レビュー対象を見直す。3ラウンドという値は停止条件ではない。
+- `STOP_OSCILLATED` と `ESCALATE_HUMAN` は人間へ引き継ぐ。callerは `STOP_MAX_ITERATIONS` や費用上限を別途執行する。
+
+River Reviewの役割は判定素材の提供までです。停止と再計画はcaller（PlanGate等）が担当します。判断規則は[ループ収束コントラクト](https://github.com/s977043/river-review/blob/main/pages/reference/loop-convergence-contract.md)を参照してください。
+
 ## How to Run / 実行方法
 
 River Review は npm パッケージを公開しない（プロジェクト方針）。したがって `npx river-review` は使えない。実行環境ごとに次の手段を使う。
@@ -120,7 +133,7 @@ River Review は npm パッケージを公開しない（プロジェクト方�
 
 Claude Code / Codex のプラグイン経由では、**エージェントがこのスキルの手順を直接実行する**。CLI は不要で、上記の Execution Flow（ロール決定 → 並列実行 → consensusLevel 付与 → Tech Lead レポート）をエージェント自身が再現する。
 
-- スラッシュコマンド: `/review-team` または `/review-team bug-hunter,security-scanner`
+- スラッシュコマンド: `/review-team`、`/review-team bug-hunter,security-scanner`、または `/review-team docs/design.md`（ファイル全文が対象）
 - CLI が無くても設計どおり動作する。CLI 実行を試みて失敗しても、スキル駆動のレビューで継続すること。
 
 ### コントリビューター（リポジトリ内）
@@ -153,7 +166,7 @@ Actions では CLI が実行エンジンとして起動される。ワークフ�
 2. **`multi` 指摘を次に確認する** — 2ロールが合意した指摘
 3. **blindSpots を見て追加実行を検討する** — 未実行ロールが多い場合はそのロールを追加して再実行
 4. **`single` 指摘はノイズ混入の可能性がある** — ロール固有の観点からの指摘なので文脈に応じて判断
-5. **`scope` で対応範囲を切り分ける** — `in-diff` は本 PR が追加行で持ち込んだ問題、`pre-existing` は変更ファイル内だが追加行の外にある既存コードへの指摘。`pre-existing` は文脈参考として扱い、本 PR のスコープを超えた修正を招かないようにする。値が無い場合は fail-safe で `in-diff` 扱いになる
+5. **`scope` で対応範囲を切り分ける** — `in-diff` は本 PR が追加行で持ち込んだ問題、`pre-existing` は変更ファイル内だが追加行の外にある既存コードへの指摘。`pre-existing` は文脈参考として扱い、本 PR のスコープを超えた修正を招かないようにする。値が無い場合は fail-safe で `in-diff` 扱いになる。ファイル全文が対象のときは区別が無く、すべて `in-diff` になる
 
 ## Cost / コスト
 

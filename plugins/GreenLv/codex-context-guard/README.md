@@ -3,65 +3,54 @@
 [![CI](https://github.com/GreenLv/codex-context-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/GreenLv/codex-context-guard/actions/workflows/ci.yml)
 [![HOL Plugin Scanner](https://github.com/GreenLv/codex-context-guard/actions/workflows/hol-plugin-scanner.yml/badge.svg)](https://github.com/GreenLv/codex-context-guard/actions/workflows/hol-plugin-scanner.yml)
 [![HOL Guard](https://img.shields.io/endpoint?url=https%3A%2F%2Fhol.org%2Fapi%2Fregistry%2Fbadges%2Fplugin%3Fslug%3Dgerui-lv%252Fcontext-guard%26metric%3Dtrust&label=HOL%20trust)](https://hol.org/registry/plugins/gerui-lv%2Fcontext-guard)
-[![Release](https://img.shields.io/github/v/release/GreenLv/codex-context-guard)](https://github.com/GreenLv/codex-context-guard/releases)
+[![Release](https://img.shields.io/badge/release-latest-blue)](https://github.com/GreenLv/codex-context-guard/releases/latest)
 [![License](https://img.shields.io/github/license/GreenLv/codex-context-guard)](LICENSE)
 
 [简体中文](README.zh-CN.md) | [Introduction](https://greenlv.github.io/blogs/protecting-context-in-long-running-agent-tasks/) | [Changelog](CHANGELOG.md)
 
-Context Guard keeps important requirements from disappearing during a long Codex task. It restores a private checklist after compaction or resume and requires successful evidence before the task can be reported complete. It does not gate ordinary edits, commits, or pushes with its own approval prompts.
+Context Guard helps Codex remember what you asked for in a long task. After `/compact` or a resume, it brings back the requirements that are still open. When Codex says the whole task is done, Context Guard checks for evidence that matches those requirements.
 
-It works beside Codex Plan, Goal, memories, subagents, worktrees, and the transcript; it does not replace or control them.
+For example, if you ask Codex to edit one file and run a test, a successful read alone cannot prove that the file changed or that the test ran. Ordinary edits, commits and pushes use Codex's existing permissions.
 
-> **0.14.2 source candidate — Unreleased.** Path/action separation and current-fact recovery are under development. Trusted commentary delivery and native acceptance remain unresolved; [development status](docs/DEVELOPMENT_0.14.2.md). Latest published version remains 0.14.1. The candidate includes an explicit independent-review interface; its model judgments and native execution have not yet been accepted.
+**Context Guard 0.19.0** checks that a supported edit took effect and can recover a fully staged request after an interrupted write. See the [release notes](docs/releases/v0.19.0.md).
 
-> **0.14.1 (2026-09-22)** adds a marketplace link to the existing Apache-2.0 license. Hook behavior is unchanged. See the [release notes](docs/releases/v0.14.1.md) and [published releases](https://github.com/GreenLv/codex-context-guard/releases).
+**To upgrade from 0.18.0**, finish active tasks and quit Codex Desktop before switching. This release changes the runtime and requires the [stopped-client upgrade](docs/UPGRADE_0_19_0.md).
 
-> Behavior baseline: Version `0.14.0` release line (2026-09-21). Check the [published releases](https://github.com/GreenLv/codex-context-guard/releases) for the current public version; see the [release-line notes](docs/releases/v0.14.0.md), [changelog](CHANGELOG.md), [compatibility matrix](docs/COMPATIBILITY.md), and [local acceptance record](docs/LOCAL_ACCEPTANCE.md) for this line’s scope.
+## Install with Codex
 
-> In the `0.14.0` release-line source (public tag and installation require separate readback), a completed repair can leave “observe its long-term benefit later” as a future observation. An unfinished test the user requests now remains current. A short “continue” resumes only sourced, ready work, while a later pause or cancellation changes only its own scope. Codex still performs ordinary edits and tests, and Guard checks their persisted results. The shared core v2 contract is maintained here; DSH verifies its mirror and pin separately. See the [changelog](CHANGELOG.md) and [acceptance record](docs/LOCAL_ACCEPTANCE.md) for details and platform limits.
+You need Python 3.10 or newer and a Codex client that can load plugins and their automatic scripts (Hooks). Run `codex plugin list --json` first. If a Context Guard entry is already installed, check its version and enabled state in the [0.19.0 upgrade guide](docs/UPGRADE_0_19_0.md). The steps here are for a fresh installation.
 
-## Install
+1. Download `context-guard-0.19.0.zip` from the [release assets](https://github.com/GreenLv/codex-context-guard/releases/tag/v0.19.0). Compare its SHA-256 with the release asset digest (`shasum -a 256 FILE` on macOS, `sha256sum FILE` on Linux, or `Get-FileHash FILE -Algorithm SHA256` in PowerShell). Replace `FILE` with the ZIP path. If it matches, extract the ZIP into a directory you control and keep it as the marketplace source. The release ZIP includes the file list used for verification.
+2. From that directory, run these commands one at a time. Continue only if the preceding command succeeds.
 
-Requirements: Python 3.10 or newer, Codex CLI, and a Codex surface that loads plugins and lifecycle Hooks. Portable acceptance used Codex CLI `0.153.4` on macOS and `0.149.0` on native Windows; see [compatibility](docs/COMPATIBILITY.md) for the full evidence boundary.
+   ```shell
+   codex plugin marketplace add .
+   codex plugin add context-guard@codex-context-guard --json
+   codex plugin list --json
+   ```
 
-```shell
-git clone https://github.com/GreenLv/codex-context-guard.git
-cd codex-context-guard
-python3 scripts/manage_plugin.py --apply
-```
+3. Check that the list has one `context-guard@codex-context-guard` entry at `0.19.0`, installed and enabled, with the extracted directory as its marketplace source. Save the `installedPath` from the add response. To compare the installed files, replace the quoted example with that full path. On Windows, use `py -3` in place of `python3`.
 
-On Windows:
+   ```shell
+   python3 scripts/artifact_identity.py --compare-to "/path/from/installedPath"
+   ```
 
-```powershell
-py -3.10 scripts\manage_plugin.py --apply
-```
+4. Start a fresh Codex CLI task with the same configuration directory. Open `/hooks` and check that the nine Context Guard Hooks come from `<installedPath>/hooks/hooks.json` before trusting them. If a source is missing or differs, stop and check the installation. Then try the plugin in the client you actually use. Desktop may need a restart to load the new entry.
 
-The installer adds this repository as a marketplace, installs `context-guard@codex-context-guard`, and verifies the installed copy. It also keeps versioned copies needed by tasks that started before an upgrade.
-
-Installing a plugin does not trust its Hooks automatically. Start a fresh Codex task, open `/hooks`, review and trust all nine definitions, then start another fresh task so it loads the current version.
-
-### Upgrade notes
-
-After verifying the published 0.14.1 Release, use the managed installer and check its installed-version readback. Review and trust all nine Hooks in a fresh task, then start another task to load the new version. Tasks already running may keep their old Hook and versioned cache; do not overwrite a consumed cache. Host Goal-completion interception remains unavailable until its synchronous Hook path is verified; Guard's explicit proof and whole-completion checks still apply. See [compatibility](docs/COMPATIBILITY.md) before downgrading or reviewing earlier 0.13.x behavior.
-
-If the required Python interpreter and managed cache are both unavailable, Context Guard stops with a reinstall hint. Version history is in the [changelog](CHANGELOG.md); current behavior and platform limits are in [compatibility](docs/COMPATIBILITY.md). The [0.12.4 baseline](docs/BEHAVIOR_BASELINE_0_12_4.md) is historical.
+If a new task cannot find Python or still loads the old version, see [compatibility](docs/COMPATIBILITY.md) and [the upgrade guide](docs/UPGRADE_0_19_0.md). For a repeat check, inspect the installed entry and compare the files again. Repeating `plugin add` can recreate cache files.
 
 ## Try it
 
-In a fresh task, activate Context Guard:
+In the input box of a fresh Codex task, send `$context-guard` to activate it.
 
-```text
-$context-guard
-```
-
-Then inspect the protected state:
+To inspect the protected state, send each request below in the same Codex chat. No terminal is needed.
 
 ```text
 context-guard status
 context-guard diagnose
 ```
 
-For a recovery check, use it on a non-trivial synthetic task, run `/compact`, and confirm that the same open requirements return immediately afterward.
+To try recovery, give a new task two or three requirements and leave one open. Run `/compact`, then ask Codex to list what is still open. Check that it remembers the same requirement.
 
 For a worked example, follow the [Context Guard walkthrough on HOL](https://hol.org/blog/context-guard-codex-compaction-evidence-workflow): define a document’s requirements, compact the task, then check the recovered requirements and finished document.
 
@@ -75,7 +64,7 @@ For a worked example, follow the [Context Guard walkthrough on HOL](https://hol.
 - Ambiguous output remains `unknown`; damaged or unverifiable private state blocks completion verification.
 - Exports are explicit and redacted. Image bytes, credentials, and raw transcript content are not copied into the requirement ledger.
 
-Automatic checks are used only when the request names a concrete target, such as a file, URL, edited image, or complete object list. If Context Guard cannot verify a result exactly, it leaves the item open instead of guessing. Waiting for the user, an external result, or a later turn does not close unfinished requirements.
+Context Guard can require specific proof for a named file, URL, edited image or complete list of objects. It keeps those checks open when the proof is missing. For requests it cannot check in that way, it reports `legacy_fallback` and uses the more general completion check. Waiting for the user, an external result, or a later turn keeps unfinished requirements open.
 
 ## Who decides what
 
@@ -163,7 +152,7 @@ When an open requirement still lacks matching evidence and the reply claims the 
 
 The message is normal when requested work is still open. If it is unexpected, ask Codex what remains and run `context-guard status` or `context-guard diagnose`. The default feedback names only the current work unit's pending-item count, one reason, and one next step — never the full historical ID list — and a turn can be corrected at most once; after that, unresolved work stays pending and the turn ends safely. Waiting for the user, an external result, or an explicitly deferred step ends the turn silently without closing unfinished requirements. Ordinary endings need no commands: when a reply verifiably completes the unit, the guard binds the unique successful evidence itself.
 
-Existing tasks may keep the Hook version they started with. Start a fresh task after an upgrade; if an old Hook path is missing, see [Versioning](docs/VERSIONING.md) for recovery guidance.
+An old task is not guaranteed to keep its original Hook after an in-place upgrade. Follow [session storage and upgrades](docs/SESSION_STORAGE.md) before switching versions; if an old Hook path is missing, see [Versioning](docs/VERSIONING.md) for recovery guidance.
 
 ## User controls
 
@@ -182,59 +171,54 @@ Read [Successor Pack Input](skills/context-guard/references/successor-pack.md) b
 
 ## Private data and retention
 
-Runtime data is stored under Codex-managed `PLUGIN_DATA`. Prompt bodies, task state, evidence summaries, and recovery files remain local runtime data and are not part of this repository.
+Context Guard stores its task records locally in the plugin data directory. It writes a redacted handoff only on request and preserves any file already at the destination. [Privacy](docs/PRIVACY.md) lists what redaction covers. Direct CLI commands use the active `CODEX_HOME` when no plugin data directory is supplied.
 
-Ended sessions are eligible for cleanup after 30 days. Redacted exports are created only when requested and omit raw prompts, transcripts, credentials, authorization headers, URL query values, and plugin-private paths. See [Privacy](docs/PRIVACY.md).
+Since 0.17.2, ending a session can start automatic cleanup of Context Guard’s own session records. Codex chats and session history stay untouched. Eligible sessions that ended more than 30 days ago can move to recoverable quarantine. After at least seven days there, a later maintenance pass can permanently delete them. Your disabled policy, custom period, quarantine-only setting or durable opt-out takes precedence. A damaged policy never authorizes deletion. From the extracted release directory, `python3 scripts/context_guard.py cleanup --data-dir "/path/to/plugin-data"` previews what maintenance would do. Add `--policy show` to see the active policy and last automatic attempt. Scheduled maintenance is an additional opt-in.
+
+Active, unfinished, resumable and old-format sessions stay protected. Cleanup also keeps directories whose identity it cannot verify. [Session storage and cleanup](docs/SESSION_STORAGE.md) explains the commands, how to restore a quarantined session, and why a scan may report unfinished work.
 
 ## Update and uninstall
 
-```shell
-git pull --ff-only
-python3 scripts/manage_plugin.py --apply
-```
+Do not run `git pull` in an extracted release directory. Keep the old extracted
+directory, do not overwrite or repair a consumed cache, and extract the new
+published artifact into a separate directory. Follow the guide's compatibility and pause
+requirements; use the official marketplace operations to switch registration
+to the new directory.
 
-Plugin source changes require a version bump. Historical caches and trusted archives remain available to tasks that already loaded them.
+Removal deletes the selected plugin's cache. Finish tasks that depend on it
+before removing the stable entry:
 
 ```shell
 codex plugin remove context-guard@codex-context-guard
 codex plugin marketplace remove codex-context-guard
 ```
 
-Removing code does not remove private runtime data. Keep old data or caches while an active task may still depend on them.
+The experimental `codex-context-guard-v016` entry left by 0.16.x keeps its own
+cache and its own removal commands; do not remove it while any task or cache
+still depends on it.
+
+Private runtime data is separate; this procedure does not migrate or delete it.
 
 ## Documentation
 
-- [Architecture](docs/ARCHITECTURE.md)
-- [Privacy](docs/PRIVACY.md)
-- [Compatibility](docs/COMPATIBILITY.md)
-- [Versioning](docs/VERSIONING.md)
-- [Local acceptance](docs/LOCAL_ACCEPTANCE.md)
+- [Upgrade to 0.19.0](docs/UPGRADE_0_19_0.md)
+- [Session storage and cleanup](docs/SESSION_STORAGE.md)
+- [Documentation map](docs/README.md)
 - [Changelog](CHANGELOG.md)
 
 ## Validation
 
-```shell
-python3 scripts/validate_public_repo.py .
-python3 scripts/audit_public_tree.py .
-python3 scripts/run_current_behavior_suite.py
-python3 scripts/check_phase3_transition.py
-python3 scripts/context_guard.py self-test
-ruff check .
-python3 -m compileall -q scripts tests tools
-git diff --check
-```
-
-The current-behavior runner discovers every current `test_*.py` module except the byte-frozen 0.11.x observation baseline. The transition audit runs that historical baseline separately and succeeds only when its exact fixed/inverted manifest matches; running the frozen file as an ordinary all-pass suite would intentionally report failures and unexpected successes.
-
-The Hook runtime uses only the Python standard library. CI covers Ubuntu, macOS, and Windows on Python 3.10–3.13; CI does not substitute for native Hook trust or installed lifecycle evidence.
+See [Contributing](CONTRIBUTING.md) for commands and [Local acceptance](docs/LOCAL_ACCEPTANCE.md) for the platforms and versions tested. CI covers Ubuntu, macOS and Windows across Python 3.10–3.14. The acceptance record reports installed Hook behavior separately.
 
 ## Explicit non-goals
 
-Context Guard is not a semantic proof system, security sandbox, transcript backup, cloud sync service, second Plan/Goal controller, agent scheduler, or replacement for tests and human review. It does not guarantee that arbitrary content is correct; it enforces only the deterministic checks it can express. It does not replace Codex's permission system, the `repository-release` publication contract, human review, or platform readbacks.
+- Context Guard checks only results it can verify deterministically. It cannot establish that arbitrary text or images are correct, and it does not replace tests or human review.
+- It provides no security sandbox, transcript backup, cloud sync or agent scheduling. Codex continues to own Plan, Goal and execution.
+- It grants no permissions. Publication still needs release-readiness checks, user and host authorization, and public readback.
 
-Version 0.13 keeps the model- and agent-agnostic baseline: it does not assume the model or agent host brings reliable long-context protection or recovery. The recovery → work unit → evidence → completion loop is provided locally by Context Guard itself, with protocol semantics separated from the Codex Hook adapter; whether an action is authorized is decided by you, the executing agent, and host permissions — not by a Context Guard prompt.
+Its recovery and completion contract does not depend on a model or agent host providing its own context protection. The [architecture](docs/ARCHITECTURE.md) explains the protocol and Codex adapter.
 
-Project instructions and plan references are adopted only after the user who started the root task runs `context-guard adopt <project-relative-json>`. Installing a Skill, loading a template, or mentioning a plan in prose does not activate this behavior. Adoption does not modify Codex Plan state or grant authority. Covered action checks follow the protection levels described above.
+Only the user who started the root task can adopt project workflow and plan references with `context-guard adopt <project-relative-json>`. Adoption leaves Codex Plan unchanged and grants no authority. Installing a Skill or mentioning a plan does not adopt it. Release controls require explicit selection, as described above.
 
 ## Contributing and security
 

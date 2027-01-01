@@ -16,14 +16,11 @@ import {
   GOAL_PROGRESS_STABLE_HOOK_LAUNCHER,
   GOAL_PROGRESS_STABLE_MCP_LAUNCHER,
 } from "./plugin-release.js";
-import {
-  type CodexInstallIdentity,
-  fileSha256,
-  validateCodexIdentity,
-} from "./verified-release.js";
+import { type CodexInstallIdentity, validateCodexIdentity } from "./verified-release.js";
 
 const PLUGIN_NAME = "codex-goal-progress";
 const MARKETPLACE_NAME = "codex-goal-progress-local";
+const CODEX_PLUGIN_COMMAND_TIMEOUT_MS = 30_000;
 const REQUIRED_HOOK_EVENTS = ["SessionStart", "PreToolUse", "PostToolUse"] as const;
 
 function record(value: unknown): Record<string, unknown> | null {
@@ -119,36 +116,38 @@ export interface PluginController {
 export async function resolveVerifiedCodexCli(identity: CodexInstallIdentity): Promise<string> {
   validateCodexIdentity(identity);
   const resourcesRoot = resolve(identity.realAppPath, "Contents/Resources");
-  const cliPath = resolve(resourcesRoot, "codex");
-  let metadata: Awaited<ReturnType<typeof stat>>;
-  let realCliPath: string;
-  try {
-    [metadata, realCliPath] = await Promise.all([
-      stat(cliPath),
-      realpath(cliPath),
-      access(cliPath, constants.X_OK),
-    ]);
-  } catch (error) {
-    const code =
-      error instanceof Error && "code" in error ? (error as NodeJS.ErrnoException).code : undefined;
-    const failureCode =
-      code === "ENOENT"
-        ? "GOAL_PROGRESS_CODEX_BUNDLED_CLI_NOT_FOUND"
-        : "GOAL_PROGRESS_CODEX_BUNDLED_CLI_NOT_EXECUTABLE";
-    throw new Error(`${failureCode}: app=${identity.realAppPath}; cli=${cliPath}`);
+  for (const relativePath of ["codex-cli/CodexCLI.app/Contents/MacOS/codex", "codex"]) {
+    const cliPath = resolve(resourcesRoot, relativePath);
+    let metadata: Awaited<ReturnType<typeof stat>>;
+    let realCliPath: string;
+    try {
+      [metadata, realCliPath] = await Promise.all([
+        stat(cliPath),
+        realpath(cliPath),
+        access(cliPath, constants.X_OK),
+      ]);
+    } catch (error) {
+      if (isNotFound(error)) {
+        continue;
+      }
+      throw new Error(
+        `GOAL_PROGRESS_CODEX_BUNDLED_CLI_NOT_EXECUTABLE: app=${identity.realAppPath}; cli=${cliPath}`,
+      );
+    }
+    if (!metadata.isFile()) {
+      throw new Error(
+        `GOAL_PROGRESS_CODEX_BUNDLED_CLI_NOT_EXECUTABLE: app=${identity.realAppPath}; cli=${cliPath}`,
+      );
+    }
+    const realResourcesRoot = await realpath(resourcesRoot);
+    if (realCliPath !== resolve(realResourcesRoot, relativePath)) {
+      throw new Error(
+        `GOAL_PROGRESS_CODEX_BUNDLED_CLI_APP_MISMATCH: app=${identity.realAppPath}; cli=${cliPath}`,
+      );
+    }
+    return cliPath;
   }
-  if (!metadata.isFile()) {
-    throw new Error(
-      `GOAL_PROGRESS_CODEX_BUNDLED_CLI_NOT_EXECUTABLE: app=${identity.realAppPath}; cli=${cliPath}`,
-    );
-  }
-  const realResourcesRoot = await realpath(resourcesRoot);
-  if (realCliPath !== resolve(realResourcesRoot, "codex")) {
-    throw new Error(
-      `GOAL_PROGRESS_CODEX_BUNDLED_CLI_APP_MISMATCH: app=${identity.realAppPath}; cli=${cliPath}`,
-    );
-  }
-  return cliPath;
+  throw new Error(`GOAL_PROGRESS_CODEX_BUNDLED_CLI_NOT_FOUND: app=${identity.realAppPath}`);
 }
 
 function runCodexJson(
@@ -163,7 +162,14 @@ function runCodexJson(
       CODEX_HOME: codexHomeDirectory,
     },
     maxBuffer: 4 * 1024 * 1024,
+    timeout: CODEX_PLUGIN_COMMAND_TIMEOUT_MS,
+    killSignal: "SIGKILL",
   });
+  if (result.error && "code" in result.error && result.error.code === "ETIMEDOUT") {
+    throw new Error(
+      `GOAL_PROGRESS_CODEX_PLUGIN_COMMAND_TIMEOUT: operation=${args.slice(0, 3).join("-")}`,
+    );
+  }
   if (result.status !== 0) {
     const stderr = typeof result.stderr === "string" ? result.stderr : "";
     const stdout = typeof result.stdout === "string" ? result.stdout : "";
@@ -237,7 +243,11 @@ export function createPluginController(options: {
   };
   const pluginList = () =>
     listedRecords(
-      runCodexJson(command, ["plugin", "list", "--json"], options.codexHomeDirectory),
+      runCodexJson(
+        command,
+        ["plugin", "list", "--marketplace", MARKETPLACE_NAME, "--json"],
+        options.codexHomeDirectory,
+      ),
       "installed",
     );
   const marketplaceList = () =>
@@ -277,11 +287,10 @@ export function createPluginController(options: {
     const sourceRoot = resolve(marketplaceRoot, "plugins", PLUGIN_NAME);
     try {
       await verifyPluginTreeManifest(sourceRoot, expectedTreeManifestSha256);
-      const [sourceManifest, sourceMcp, sourceHooks, sourceHook] = await Promise.all([
+      const [sourceManifest, sourceMcp, sourceHooks] = await Promise.all([
         readFile(resolve(sourceRoot, ".codex-plugin/plugin.json"), "utf8"),
         readFile(resolve(sourceRoot, ".mcp.json"), "utf8"),
         readFile(resolve(sourceRoot, "hooks/hooks.json"), "utf8"),
-        fileSha256(resolve(sourceRoot, "hooks/hooks.json")),
       ]);
       const parsedSourceManifest = JSON.parse(sourceManifest) as {
         name?: string;
@@ -319,24 +328,6 @@ export function createPluginController(options: {
       if (currentCacheExists) {
         try {
           await verifyPluginTreeManifest(currentCacheRoot, expectedTreeManifestSha256);
-          const [cacheManifest, cacheMcp, cacheHook] = await Promise.all([
-            readFile(resolve(currentCacheRoot, ".codex-plugin/plugin.json"), "utf8"),
-            readFile(resolve(currentCacheRoot, ".mcp.json"), "utf8"),
-            fileSha256(resolve(currentCacheRoot, "hooks/hooks.json")),
-          ]);
-          if (
-            sourceManifest !== cacheManifest ||
-            sourceMcp !== cacheMcp ||
-            sourceHook !== cacheHook
-          ) {
-            return false;
-          }
-          for (const launcher of ["bin/goal-progress-mcp", "bin/goal-progress-hook"]) {
-            const metadata = await lstat(resolve(currentCacheRoot, launcher));
-            if (!metadata.isFile() || (metadata.mode & 0o777) !== 0o700) {
-              return false;
-            }
-          }
           if (reportedVersion === expectedVersion) {
             return true;
           }

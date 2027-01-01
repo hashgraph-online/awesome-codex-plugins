@@ -16,13 +16,13 @@
 
 ## 🆕 Latest update
 
-### v0.3.8 — More reliable recovery after Codex updates
+### v0.3.12 — Automatic connection recovery and lighter footprint
 
-**Updated: September 16, 2026**
+- Automatically reconnect and restore the progress bar after long sessions or system sleep.
+- Clear outdated update prompts immediately after upgrading.
+- Reclaim disk space from older versions during upgrades and reduce page and conversation overhead.
 
-- Goal Progress can identify the verified Codex app while the Xcode license remains pending.
-- Architecture detection now covers `arm64`, `x86_64`, and Universal Mach-O binaries through the existing system file description.
-- App validation reports the real identity or architecture failure when the app already exists.
+Existing goals, checklists, progress and display preferences are preserved.
 
 ## ✨ Features
 
@@ -64,8 +64,8 @@ sh /tmp/codex-goal-progress-install.sh
 The script downloads the macOS package and `SHA256SUMS`, verifies the ZIP, and runs the bundled
 installer. If Codex must restart, the script asks first.
 
-After installation, reopen Codex when requested, then open a new task so the new Plugin session
-loads.
+After installation, follow the reconnect prompt: reopen the affected chat or start a new one so
+it loads the updated plugin. Finish running work before a full Codex restart.
 
 ## 🛠️ Requirements
 

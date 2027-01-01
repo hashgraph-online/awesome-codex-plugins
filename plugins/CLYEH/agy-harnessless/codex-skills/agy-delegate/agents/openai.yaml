@@ -1,0 +1,7 @@
+interface:
+  display_name: "Antigravity Delegate"
+  short_description: "Delegate coding & media tasks to agy"
+  icon_small: "../../../assets/agy-icon.svg"
+  icon_large: "../../../assets/agy-icon.svg"
+  brand_color: "#4285F4"
+  default_prompt: "Use $agy-delegate to hand off a debugging, implementation, or multimodal task to Antigravity."

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "ultrafast": {
+      "type": "stdio",
+      "command": "uf",
+      "args": ["mcp"],
+      "env": { "ULTRAFAST_MCP_SKILL": "0" }
+    }
+  }
+}

@@ -18,6 +18,7 @@ import {
   GoalProgressUpdateStateSchema,
   type GoalProgressViewModel,
 } from "../../contracts/src/index.js";
+import { serializeGoalProgressLocaleCatalog } from "../../renderer/src/locale.js";
 import type { CodexHostPlatform } from "./anchor-adapter.js";
 import {
   type CdpCommandSender,
@@ -27,6 +28,7 @@ import {
   discoverCodexCdp,
   evaluateGoalProgressPageBundle,
   type FetchLike,
+  GoalProgressPageError,
   installGoalProgressPageBundle,
   installGoalProgressVisibleThreadWatcher,
   invokeGoalProgressPageApi,
@@ -95,6 +97,11 @@ export interface ConnectedGoalProgressRendererBridge {
 }
 
 export interface GoalProgressRendererBridgeDoctor {
+  readonly displayState?: "rendered" | "pending" | "not-needed" | "unrecognized";
+  readonly displayRequired?: boolean | null;
+  readonly receivedViewModelRevision?: number | null;
+  readonly pageReason?: string | null;
+  readonly retryExhausted?: boolean;
   readonly appPath: string | null;
   readonly appSignatureValid: boolean | null;
   readonly cdpPort: number | null;
@@ -117,13 +124,58 @@ export interface GoalProgressRendererBridgeDoctor {
   readonly lastErrorCode: string | null;
 }
 
-const GoalProgressPageMutationResultSchema = z
+export const GoalProgressPageMutationResultSchema = z
   .object({
     action: z.enum(["mounted", "updated", "unmounted", "none"]),
-    reason: z.string().trim().min(1).max(128),
+    reason: z.enum([
+      "ok",
+      "invalid-input",
+      "not-configured",
+      "platform-unsupported",
+      "anchor-unavailable",
+      "native-goal-changed",
+      "host-missing",
+      "host-ambiguous",
+      "host-unmanaged",
+      "visible-thread-marker-missing",
+      "visible-thread-marker-ambiguous",
+      "visible-thread-id-missing",
+      "visible-thread-mismatch",
+    ]),
     hostCount: z.number().int().nonnegative(),
+    displayMode: z.enum(["native", "fallback", "hidden"]).optional(),
+    nativeAnchorMatched: z.boolean().optional(),
+    visibleThreadStatus: z
+      .enum(["matched", "retained", "unknown", "mismatch"])
+      .nullable()
+      .optional(),
+    componentVisible: z.boolean().optional(),
   })
-  .passthrough();
+  .passthrough()
+  .refine((result) => {
+    const displaying = result.action === "mounted" || result.action === "updated";
+    return (
+      (displaying
+        ? result.reason === "ok" && result.hostCount === 1
+        : result.reason !== "ok" || result.hostCount === 0) &&
+      (result.reason !== "host-ambiguous" || result.hostCount > 1) &&
+      (result.reason !== "host-unmanaged" || result.hostCount === 1) &&
+      (result.reason !== "visible-thread-mismatch" ||
+        ((result.visibleThreadStatus === undefined || result.visibleThreadStatus === "mismatch") &&
+          (result.displayMode === undefined || result.displayMode === "hidden"))) &&
+      (!result.nativeAnchorMatched || result.displayMode === "native") &&
+      (!displaying ||
+        (result.displayMode !== "hidden" &&
+          result.visibleThreadStatus !== "unknown" &&
+          result.visibleThreadStatus !== "mismatch" &&
+          result.visibleThreadStatus !== null)) &&
+      (!result.componentVisible ||
+        (result.reason === "ok" &&
+          result.hostCount === 1 &&
+          result.displayMode !== "hidden" &&
+          (result.visibleThreadStatus === "matched" || result.visibleThreadStatus === "retained")))
+    );
+  });
 
 export class GoalProgressRendererBridge {
   readonly #sender: CdpCommandSender & Partial<CdpEventSource>;
@@ -151,6 +203,8 @@ export class GoalProgressRendererBridge {
   #scriptRegistered = false;
   #installed = false;
   #configured = false;
+  #pageLocale: string | undefined;
+  #deliveredLocaleCatalogKeys = new Set<string>(["en-US"]);
   #lastErrorCode: string | null = null;
 
   constructor(options: GoalProgressRendererBridgeOptions) {
@@ -172,7 +226,11 @@ export class GoalProgressRendererBridge {
           }
           this.#installed = false;
           this.#configured = false;
-          if (this.#onVisibleThreadChange && this.#visibleThreadWatcherRegistered) {
+          this.#deliveredLocaleCatalogKeys = new Set<string>(["en-US"]);
+          if (
+            (this.#onVisibleThreadChange || typeof this.#sender.onEvent === "function") &&
+            this.#visibleThreadWatcherRegistered
+          ) {
             this.#visibleThreadLifecycleId = randomBytes(24).toString("base64url");
             await refreshGoalProgressVisibleThreadWatcher(
               this.#sender,
@@ -240,18 +298,16 @@ export class GoalProgressRendererBridge {
       this.#latestViewModel = viewModel;
       await this.#ensureInstalled();
       if (this.#configured) {
-        const result = GoalProgressPageMutationResultSchema.parse(
+        const result = this.#pageResult(
           await invokeGoalProgressPageApi(this.#sender, "update", viewModel),
         );
-        if (result.reason === "ok" && result.hostCount === 1) {
-          return;
-        }
         if (result.reason === "not-configured") {
           this.#configured = false;
           await this.#mount(viewModel);
           return;
         }
-        throw new Error("GOAL_PROGRESS_PAGE_HOST_UPDATE_FAILED");
+        await this.#deliverMissingLocaleCatalog(result);
+        return;
       }
       await this.#mount(viewModel);
     });
@@ -295,12 +351,12 @@ export class GoalProgressRendererBridge {
   }
 
   async doctor(expectedThreadId?: string): Promise<GoalProgressRendererBridgeDoctor> {
-    await this.waitForIdle();
     let health: Record<string, unknown> | null = null;
     try {
-      const value = await invokeGoalProgressPageApi(this.#sender, "health");
+      const value = await invokeGoalProgressPageApi(this.#sender, "health", undefined, 500);
       health =
         value !== null && typeof value === "object" ? (value as Record<string, unknown>) : null;
+      if (health) this.#lastErrorCode = null;
     } catch (error) {
       this.#lastErrorCode = stableBridgeErrorCode(error);
     }
@@ -333,7 +389,26 @@ export class GoalProgressRendererBridge {
         ? health.viewModelRevision
         : null;
     const latest = this.#latestViewModel;
+    const receivedViewModelRevision =
+      typeof health?.receivedViewModelRevision === "number" &&
+      Number.isSafeInteger(health.receivedViewModelRevision)
+        ? health.receivedViewModelRevision
+        : null;
+    const displayState =
+      health?.displayState === "rendered" ||
+      health?.displayState === "not-needed" ||
+      health?.displayState === "unrecognized"
+        ? health.displayState
+        : "pending";
     return {
+      displayState:
+        displayState === "rendered" && receivedViewModelRevision !== latest?.revision
+          ? "pending"
+          : displayState,
+      displayRequired: typeof health?.displayRequired === "boolean" ? health.displayRequired : null,
+      receivedViewModelRevision,
+      pageReason: typeof health?.pageReason === "string" ? health.pageReason : reason,
+      retryExhausted: runtime?.retryExhausted === true,
       appPath: this.#environment?.appPath ?? null,
       appSignatureValid: this.#environment?.appSignatureValid ?? null,
       cdpPort: this.#environment?.cdpPort ?? null,
@@ -356,9 +431,9 @@ export class GoalProgressRendererBridge {
       bundleSha256: this.#bundle.manifest.sha256,
       latestViewModelRevision: viewModelRevision,
       currentThreadMatched:
-        expectedThreadId === undefined || !latest || visibleThreadStatus === null
+        !latest || visibleThreadStatus === null
           ? null
-          : latest.sessionId === expectedThreadId &&
+          : (expectedThreadId === undefined || latest.sessionId === expectedThreadId) &&
             (visibleThreadStatus === "matched" || visibleThreadStatus === "retained"),
       lastErrorCode:
         this.#lastErrorCode ??
@@ -377,13 +452,15 @@ export class GoalProgressRendererBridge {
   }
 
   async #mount(viewModel: GoalProgressViewModel): Promise<void> {
-    const result = GoalProgressPageMutationResultSchema.parse(
+    const localeCatalog = this.#localeCatalogForMount();
+    const result = this.#pageResult(
       await invokeGoalProgressPageApi(this.#sender, "mount", {
         platform: this.#platform,
         appVersion: this.#appVersion,
         viewModel,
         updateState: this.#latestUpdateState,
         uiPreference: this.#uiPreference,
+        ...(localeCatalog === undefined ? {} : { localeCatalog }),
         ...(this.#onUiIntent || this.#onUpdateIntent
           ? {
               bridgeNonce: this.#bridgeNonce,
@@ -392,14 +469,58 @@ export class GoalProgressRendererBridge {
           : {}),
       }),
     );
-    if (result.reason !== "ok" || result.hostCount !== 1) {
-      throw new Error("GOAL_PROGRESS_PAGE_HOST_MOUNT_FAILED");
+    if (localeCatalog !== undefined) {
+      this.#deliveredLocaleCatalogKeys.add(localeCatalog.key);
     }
-    this.#configured = true;
+    this.#configured = result.reason !== "not-configured" && result.reason !== "invalid-input";
+    await this.#deliverMissingLocaleCatalog(result);
+  }
+
+  #localeCatalogForMount() {
+    if (!this.#pageLocale) {
+      return undefined;
+    }
+    const catalog = serializeGoalProgressLocaleCatalog(this.#pageLocale);
+    if (!catalog || this.#deliveredLocaleCatalogKeys.has(catalog.key)) {
+      return undefined;
+    }
+    return catalog;
+  }
+
+  async #deliverLocaleCatalogForLocale(rawLocale: string): Promise<void> {
+    const catalog = serializeGoalProgressLocaleCatalog(rawLocale);
+    if (!catalog || this.#deliveredLocaleCatalogKeys.has(catalog.key) || !this.#installed) {
+      return;
+    }
+    const applied = await invokeGoalProgressPageApi(this.#sender, "setLocaleCatalog", catalog);
+    if (
+      applied !== null &&
+      typeof applied === "object" &&
+      (applied as { ok?: unknown }).ok === true
+    ) {
+      this.#deliveredLocaleCatalogKeys.add(catalog.key);
+    }
+  }
+
+  async #deliverMissingLocaleCatalog(result: Record<string, unknown>): Promise<void> {
+    if (typeof result.missingLocaleCatalogKey === "string") {
+      this.#pageLocale = result.missingLocaleCatalogKey;
+      await this.#deliverLocaleCatalogForLocale(result.missingLocaleCatalogKey);
+    }
   }
 
   async #ensureInstalled(): Promise<void> {
-    if (this.#onVisibleThreadChange && !this.#visibleThreadWatcherRegistered) {
+    if ((this.#onUiIntent || this.#onUpdateIntent) && !this.#bindingRegistered) {
+      await this.#sender.send("Runtime.enable");
+      await this.#sender.send("Runtime.addBinding", {
+        name: this.#bindingName,
+      });
+      this.#bindingRegistered = true;
+    }
+    if (
+      (this.#onVisibleThreadChange || typeof this.#sender.onEvent === "function") &&
+      !this.#visibleThreadWatcherRegistered
+    ) {
       await installGoalProgressVisibleThreadWatcher(
         this.#sender,
         this.#visibleThreadBindingName,
@@ -407,13 +528,6 @@ export class GoalProgressRendererBridge {
         this.#visibleThreadLifecycleId,
       );
       this.#visibleThreadWatcherRegistered = true;
-    }
-    if ((this.#onUiIntent || this.#onUpdateIntent) && !this.#bindingRegistered) {
-      await this.#sender.send("Runtime.enable");
-      await this.#sender.send("Runtime.addBinding", {
-        name: this.#bindingName,
-      });
-      this.#bindingRegistered = true;
     }
     if (this.#installed) {
       return;
@@ -428,7 +542,7 @@ export class GoalProgressRendererBridge {
   }
 
   async #handleVisibleThreadSignal(params: unknown): Promise<boolean> {
-    if (!this.#onVisibleThreadChange) {
+    if (!this.#onVisibleThreadChange && typeof this.#sender.onEvent !== "function") {
       return false;
     }
     const binding = z
@@ -451,25 +565,39 @@ export class GoalProgressRendererBridge {
     } catch {
       return true;
     }
+    const commonSignalFields = {
+      protocolVersion: z.literal(1),
+      bridgeNonce: z.string().regex(/^[A-Za-z0-9_-]{32}$/u),
+      lifecycleId: z
+        .string()
+        .regex(/^[A-Za-z0-9_-]{32}$/u)
+        .optional(),
+    };
     const signal = z
-      .object({
-        protocolVersion: z.literal(1),
-        bridgeNonce: z.string().regex(/^[A-Za-z0-9_-]{32}$/u),
-        lifecycleId: z
-          .string()
-          .regex(/^[A-Za-z0-9_-]{32}$/u)
-          .optional(),
-        type: z.literal("visibleThreadChanged"),
-        threadId: z
-          .string()
-          .trim()
-          .min(1)
-          .max(256)
-          .refine((value) => !value.startsWith("client-new-thread:"))
-          .nullable(),
-        sequence: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(),
-      })
-      .strict()
+      .discriminatedUnion("type", [
+        z
+          .object({
+            ...commonSignalFields,
+            type: z.literal("visibleThreadChanged"),
+            threadId: z
+              .string()
+              .trim()
+              .min(1)
+              .max(256)
+              .refine((value) => !value.startsWith("client-new-thread:"))
+              .nullable(),
+            locale: z.string().trim().min(1).max(64).optional(),
+            sequence: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(),
+          })
+          .strict(),
+        z
+          .object({
+            ...commonSignalFields,
+            type: z.literal("localeChanged"),
+            locale: z.string().trim().min(1).max(64),
+          })
+          .strict(),
+      ])
       .safeParse(payload);
     if (!signal.success || signal.data.bridgeNonce !== this.#bridgeNonce) {
       return true;
@@ -478,6 +606,13 @@ export class GoalProgressRendererBridge {
       signal.data.lifecycleId !== undefined &&
       signal.data.lifecycleId !== this.#visibleThreadLifecycleId
     ) {
+      return true;
+    }
+    if (signal.data.locale !== undefined) {
+      this.#pageLocale = signal.data.locale;
+      await this.#deliverLocaleCatalogForLocale(signal.data.locale);
+    }
+    if (signal.data.type === "localeChanged" || !this.#onVisibleThreadChange) {
       return true;
     }
     try {
@@ -638,21 +773,29 @@ export class GoalProgressRendererBridge {
       "setUpdateState",
       this.#latestUpdateState,
     );
-    const parsed = GoalProgressPageMutationResultSchema.safeParse(pageResult);
-    if (!parsed.success) {
-      this.#configured = false;
-      throw new Error("GOAL_PROGRESS_PAGE_HOST_UPDATE_STATE_FAILED");
-    }
-    const result = parsed.data;
+    this.#configured = false;
+    const result = this.#pageResult(pageResult, "GOAL_PROGRESS_PAGE_HOST_UPDATE_STATE_FAILED");
     if (result.reason === "ok" && result.hostCount === 1) {
+      this.#configured = true;
       return;
     }
-    this.#configured = false;
     if (result.reason === "not-configured") {
       await this.#mount(viewModel);
       return;
     }
-    throw new Error("GOAL_PROGRESS_PAGE_HOST_UPDATE_STATE_FAILED");
+    throw new GoalProgressPageError("GOAL_PROGRESS_PAGE_HOST_UPDATE_STATE_FAILED");
+  }
+
+  #pageResult(
+    value: unknown,
+    code = "GOAL_PROGRESS_PAGE_RESULT_INVALID",
+  ): z.infer<typeof GoalProgressPageMutationResultSchema> {
+    const result = GoalProgressPageMutationResultSchema.safeParse(value);
+    if (!result.success || result.data.reason === "invalid-input") {
+      throw new GoalProgressPageError(code);
+    }
+    this.#lastErrorCode = null;
+    return result.data;
   }
 
   #enqueue<T>(work: () => Promise<T>): Promise<T> {

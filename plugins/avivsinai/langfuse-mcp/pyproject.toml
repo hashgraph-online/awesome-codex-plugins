@@ -35,10 +35,11 @@ classifiers = [
 ]
 keywords = ["mcp", "langfuse", "observability", "tracing", "agents", "llm", "debugging"]
 dependencies = [
-    "langfuse>=3.11.2,<5.0.0",
+    "langfuse>=4.13.1,<6.0.0",
     "mcp[cli]>=2,<3",
     "pydantic>=2.0.0",
     "cachetools>=5.0.0",
+    "tomli>=2.0.0; python_version < '3.11'",
 ]
 
 [project.optional-dependencies]

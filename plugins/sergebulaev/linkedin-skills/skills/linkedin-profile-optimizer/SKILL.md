@@ -1,24 +1,43 @@
 ---
 name: linkedin-profile-optimizer
 description: "Audit and rewrite a LinkedIn profile end-to-end for 2026: headline, About 7-step, Featured, banner, photo, Experience metrics, Skills, custom URL, recommendations. Triggers on \"review my profile\", \"rewrite my headline\", \"fix my About\", \"optimize banner\", \"profile audit\", \"LinkedIn bio\". Converts resume-style profiles to ones that convert 3-5x better. Not for writing feed content (use linkedin-post-writer)."
+license: MIT
+metadata:
+  author: Sergey Bulaev
 ---
 
 # LinkedIn Profile Optimizer
 
 Audit the nine components of a LinkedIn profile (photo, banner, headline, About, Featured, Experience, Skills, custom URL, recommendations) against 2026 best practices, then rewrite each section that needs it. Optimized profiles get ~3.9x more views and convert visitors 3-5x better than default/resume-style profiles.
 
+## Before you start
+
+These files are part of this skill, not background. Read them before the
+first draft (paths are from this skill's folder; in a Claude Code plugin the
+bundle root is `${CLAUDE_PLUGIN_ROOT}`):
+
+- `../../references/voice-rules.md`: the voice rules every draft follows.
+- `../../references/operating-rules.md`: the approval flow, how to run the
+  bundle's code, known gotchas.
+- `../../references/precedence.md`: which rule wins when two disagree.
+
 ## When to use
 
-- User pastes their LinkedIn profile URL and asks for an audit
+- User asks for an audit and pastes their profile text (a bare URL is not readable, see Input)
 - User wants to rewrite their headline, About section, or Featured section
 - User is launching a content strategy and needs the profile to match
 - Any of: "review my profile", "fix my headline", "optimize bio", "profile audit", "LinkedIn optimization"
 
 ## Input
 
-- Profile URL (or screenshots of sections)
+**Paste the profile, do not just link it.** The read layer covers posts, comments and engagers; there is no profile actor, so a profile URL cannot be fetched, with an APIFY_TOKEN or without one. Open the profile, copy the sections, paste them in. Screenshots of the visual parts work too.
+
+- Profile text: headline, About, Experience entries, Skills, custom URL
+- The visual three (photo, banner, Featured): screenshots, or a sentence describing each
 - Goal: **clients** / **job seeking** / **authority** — Featured and CTA vary by goal
 - Optional: draft content to grade against the existing profile
+
+If the user supplies only a URL, ask for the text before scoring anything. Never score a section you have not been shown, and never infer profile content from the URL slug.
 
 ## Output
 
@@ -31,7 +50,7 @@ A structured audit + rewrite in this shape:
 
 ## Steps
 
-1. **Intake.** Collect profile state + goal. Flag missing sections.
+1. **Intake.** Collect profile state + goal. If only a URL arrived, ask for the pasted text first. Flag missing sections.
 2. **Score each of 9 sections** against the checklist (see references/).
 3. **Rewrite headline** using `[What You Do] | [Who You Help] [Achieve What Result]` — fit all 220 chars.
 4. **Rebuild About** with 7-step structure; verify first **265-275 chars** hook before "see more".
@@ -68,7 +87,7 @@ A structured audit + rewrite in this shape:
 
 ## Hard rules
 
-Global voice rules: see root `SKILL.md` §Voice rules. Additional skill-specific rules:
+Global voice rules: `../../references/voice-rules.md`. Additional skill-specific rules:
 
 - First person ("I help...") never third person ("Jane is a passionate...")
 - Never "passionate thought leader" / "driven professional" / "results-oriented" (profile-specific AI vocab)

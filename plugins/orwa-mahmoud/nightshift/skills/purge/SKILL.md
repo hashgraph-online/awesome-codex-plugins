@@ -1,7 +1,9 @@
 ---
 name: purge
-description: Permanently delete this project's Nightshift state; does not uninstall the plugin.
+description: Permanently delete this project's Nightshift state, including punch lists, rules, receipts and archives; does not uninstall the plugin.
 license: MIT
+metadata:
+  internal: true
 ---
 
 Remove Nightshift from this project. This deletes punch lists, rules, receipts, archives, and
@@ -15,7 +17,8 @@ attached from (`skills/purge/SKILL.md`). Run every command below through
 in the PowerShell tool, same verbs — which resolves the host and the workspace; `ns help` lists the
 verbs, and `ns bind` prints the six resolved facts (`TASK_ROOT`, `NIGHTSHIFT_WORKSPACE`, `NS`,
 `NIGHTSHIFT_PLUGIN_ROOT`, `HOST`, `SOURCE`); `$NS` below is that `NS`. Never a bare relative path: the working
-directory persists between calls.
+directory persists between calls. Each `$NS/...` path below is where the current layout keeps that file;
+`ns path <key>` prints where this workspace keeps it, and `ns path --list` names every key.
 
 Print the exact canonical `$NS` path. Warn that punch lists, rules, receipts, archives, and history
 will be lost, and that the plugin itself stays installed. Do not run the helper until the owner

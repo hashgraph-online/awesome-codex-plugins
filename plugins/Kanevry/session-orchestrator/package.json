@@ -1,7 +1,8 @@
 {
   "name": "session-orchestrator",
-  "version": "5.3.0",
-  "description": "A repeatable Plan, Go, Close workflow for AI coding sessions: /session reads your repo and agrees the scope, /go runs the work in waves with a quality gate between each, /close verifies and commits. Runs on Claude Code, Codex CLI, Cursor and Pi.",
+  "version": "5.24.0",
+  "description": "Your AI coding agent, with a plan, a check and a memory. Free and open source (MIT license). For Claude Code, Codex CLI, Cursor and Pi.",
+  "author": "Bernhard Götzendorfer",
   "type": "module",
   "homepage": "https://session-orchestrator.com",
   "keywords": [
@@ -16,15 +17,22 @@
     "orchestration",
     "developer-tools",
     "mcp",
-    "llm"
+    "llm",
+    "workflow",
+    "quality-gates",
+    "ai-coding",
+    "gitlab",
+    "github"
   ],
+  "bin": {
+    "session-orchestrator": "bin/session-orchestrator.mjs"
+  },
   "engines": {
     "node": ">=24.0.0"
   },
   "files": [
-    ".mcp.json",
-    "AGENTS.md",
-    "CHANGELOG.md",
+    "mcp/",
+    "bin/",
     "pi/",
     "skills/",
     "agents/",
@@ -36,7 +44,11 @@
     "output-styles/",
     "monitors/",
     "assets/",
+    "evals/",
+    "!evals/results/**",
     "!assets/marketing/**",
+    "mods/so-hud/",
+    "!mods/so-hud/tests/**",
     ".claude-plugin/",
     ".codex-plugin/",
     ".cursor-plugin/",
@@ -49,21 +61,31 @@
     "SECURITY.md",
     "!skills/vault-sync/package-lock.json",
     "!scripts/tests/**",
+    "!scripts/desk-notify.mjs",
+    "!scripts/fleet-checkin-audit.mjs",
+    "!scripts/guard-probe-git-effect.mjs",
+    "!scripts/validate-plugin-manifests.mjs",
+    "!docs/ci-setup.md",
+    "!docs/fleet-checkin-audit.md",
+    "!docs/vault-docs-architecture.md",
     "!skills/vault-sync/tests/**",
     "!**/node_modules/**",
     "!**/.DS_Store"
   ],
   "scripts": {
+    "update:local": "node scripts/self-update.mjs",
     "test": "node scripts/check-package-manager.mjs && vitest --run",
     "test:coverage": "node scripts/check-package-manager.mjs && vitest --run --coverage",
     "test:watch": "node scripts/check-package-manager.mjs && vitest",
     "test:pack": "node scripts/check-package-manager.mjs && SO_PACK_TEST=1 vitest --run tests/scripts/pack-install-lifecycle.test.mjs",
+    "test:mirror": "node scripts/ci/plugin-smoke.mjs",
     "quality-gate": "node scripts/run-quality-gate.mjs --variant full-gate",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typecheck": "node scripts/typecheck.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "site:serve": "node scripts/site-serve.mjs",
     "share:hw-learnings": "node scripts/export-hw-learnings.mjs",
     "vault-watcher": "node scripts/vault-integration-watcher.mjs",
     "prepare": "husky"
@@ -71,31 +93,27 @@
   "dependencies": {
     "@babel/parser": "^7.26.0",
     "ajv": "^8.17.1",
-    "js-yaml": "^4.3.2",
+    "js-yaml": "^5.5.0",
     "mdast-util-to-string": "^4.0.0",
-    "picomatch": "^4.0.4",
-    "remark": "^15.0.0",
     "remark-parse": "^11.0.0",
     "unified": "^11.0.0",
     "yaml": "^2.9.0",
-    "zod": "^3.25.76",
+    "zod": "^4.6.7",
     "zx": "^8.1.0"
   },
   "devDependencies": {
     "@commitlint/cli": "^19.6.0",
     "@commitlint/config-conventional": "^19.6.0",
     "@eslint/js": "^10.0.1",
-    "@vitest/coverage-v8": "^4.1.11",
+    "@vitest/coverage-v8": "^5.1.0",
+    "esbuild": "0.28.2",
     "eslint": "^10.2.1",
     "husky": "^9.1.7",
-    "lint-staged": "^15.2.10",
+    "lint-staged": "^16.4.0",
     "prettier": "^3.0.0",
-    "vitest": "^4.1.11"
-  },
-  "overrides": {
-    "vite": "^8.0.16",
-    "fast-uri": "^3.1.5",
-    "brace-expansion": "^5.0.9"
+    "remark": "^15.0.0",
+    "vite": "^8.3.7",
+    "vitest": "^5.1.0"
   },
   "license": "MIT",
   "repository": {

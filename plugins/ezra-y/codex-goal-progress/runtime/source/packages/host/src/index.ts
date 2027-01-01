@@ -2,6 +2,7 @@ import { constants } from "node:fs";
 import { access } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { inspectCodexMacosApp } from "../../../platform/macos/src/app-discovery.js";
 import {
   checkGoalProgressUpdateManifest,
   type GoalProgressUpdateManifest,
@@ -13,6 +14,7 @@ import {
   type PrepareGoalProgressUpdateOptions,
   requireSingleCodexMacosApp,
 } from "../../../platform/macos/src/index.js";
+import { resolveVerifiedCodexCli } from "../../../platform/macos/src/plugin-controller.js";
 import {
   type CodexAppServerRuntime,
   createCodexAppServerRuntime,
@@ -233,7 +235,11 @@ function requestAuthorization(
 
 export function resolveGoalProgressCodexCommand(
   environment: Readonly<Record<string, string | undefined>> = process.env,
-): string | undefined {
+): string | (() => Promise<string>) | undefined {
+  const appPath = environment.GOAL_PROGRESS_CODEX_APP_PATH?.trim();
+  if (appPath) {
+    return async () => resolveVerifiedCodexCli(await inspectCodexMacosApp(appPath));
+  }
   const command = environment.GOAL_PROGRESS_CODEX_COMMAND?.trim();
   return command ? command : undefined;
 }
@@ -474,6 +480,7 @@ export class GoalProgressHelper {
       pid: event.pid,
     });
     let response: MacosCodexStartupResponse;
+    let failureCause: string | undefined;
     try {
       if (!this.#startupHandoff) {
         response = {
@@ -492,10 +499,22 @@ export class GoalProgressHelper {
           },
         );
         if (response.code === "STARTUP_HANDOFF_COMPLETE") {
-          await this.#recoverAfterStartupHandoff(response);
+          try {
+            await this.#recoverAfterStartupHandoff(response);
+          } catch (error) {
+            await this.#log({
+              level: "warn",
+              event: "startup.recovery",
+              pid: event.pid,
+              code: "STARTUP_RENDERER_RECOVERY_PENDING",
+              causeCode: helperDiagnosticCauseCode(error),
+            });
+            this.#scheduleVisibleThreadRecovery(0);
+          }
         }
       }
-    } catch {
+    } catch (error) {
+      failureCause = helperDiagnosticCauseCode(error);
       response = {
         schemaVersion: 1,
         pid: event.pid,
@@ -508,6 +527,9 @@ export class GoalProgressHelper {
       event: "startup.handoff",
       pid: event.pid,
       code: response.code,
+      ...(response.mismatchReason === undefined ? {} : { mismatchReason: response.mismatchReason }),
+      ...(response.clockSkewMs === undefined ? {} : { clockSkewMs: response.clockSkewMs }),
+      ...(failureCause === undefined ? {} : { causeCode: failureCause }),
       durationMs: Date.now() - startedAt,
       ...(response.mainPid === undefined ? {} : { mainPid: response.mainPid }),
       ...(response.port === undefined ? {} : { port: response.port }),
@@ -571,6 +593,10 @@ export class GoalProgressHelper {
       record("UPDATE_ACTIVATION_HELPER_STOPPED");
       return "not-applicable";
     }
+    const updateState = this.#updateCoordinator.currentState;
+    if (updateState?.phase !== "restart-required" && updateState?.phase !== "restarting") {
+      return "not-applicable";
+    }
     if (!startupHandoff) {
       record("UPDATE_ACTIVATION_HANDOFF_MISSING");
       return "not-applicable";
@@ -583,7 +609,6 @@ export class GoalProgressHelper {
       record("UPDATE_ACTIVATION_ALREADY_RUNNING");
       return "retry";
     }
-    const updateState = this.#updateCoordinator.currentState;
     const viewModel =
       targetId === undefined
         ? this.#viewModelPublisher.currentViewModel
@@ -592,10 +617,6 @@ export class GoalProgressHelper {
       targetId === undefined
         ? this.#viewModelPublisher.deliveryCurrent
         : this.#viewModelPublisher.deliveryCurrentForTarget(targetId);
-    if (updateState?.phase !== "restart-required" && updateState?.phase !== "restarting") {
-      record("UPDATE_ACTIVATION_STATE_NOT_READY");
-      return "not-applicable";
-    }
     if (!viewModel) {
       record("UPDATE_ACTIVATION_VIEW_MISSING");
       return targetId !== undefined &&
@@ -1266,6 +1287,17 @@ export class GoalProgressHelper {
       return "done";
     }
     await this.#reconcileUpdateState();
+    if (this.#viewModelPublisher.multiTargetAwarenessAvailable) {
+      const targets = await this.#viewModelPublisher.recoverVisibleTargets();
+      let retry = targets.length === 0;
+      for (const target of targets) {
+        await this.#viewModelPublisher.activateTarget(target.targetId, target.threadId);
+        if (target.threadId && (await this.#restoreVisibleThread(target.threadId)) === "retry") {
+          retry = true;
+        }
+      }
+      return retry ? "retry" : "done";
+    }
     const threadId = await this.#viewModelPublisher.recoverVisibleThreadId();
     if (!threadId) {
       return "retry";
@@ -1875,10 +1907,11 @@ export class GoalProgressHelper {
     if (request.method === "renderer.disconnected") {
       if (this.#viewModelPublisher.multiTargetAwarenessAvailable) {
         if (!this.#viewModelPublisher.hasTarget(request.params.targetId)) {
-          throw new GoalProgressIpcHandlerError(
-            "RENDERER_TARGET_UNKNOWN",
-            "Renderer target is not managed by this Helper",
-          );
+          this.#visibleThreadOrderByTarget.delete(request.params.targetId);
+          return {
+            revision: null,
+            result: { status: "scheduled", code: request.params.code },
+          };
         }
         const disconnectedThreadId = this.#viewModelPublisher.currentThreadIdForTarget(
           request.params.targetId,
@@ -2272,13 +2305,10 @@ export class GoalProgressHelper {
   }
 
   async #handleDoctorIpc(request: HelperDoctorIpcRequest): Promise<GoalProgressIpcHandlerResult> {
-    const doctor = await inspectGoalProgressLocal(
-      this.paths,
-      request.params.sessionId,
-      true,
-      this.#store,
-    );
-    const runtime = await this.#inspectRuntimeDoctor(request.params.sessionId);
+    const [doctor, runtime] = await Promise.all([
+      inspectGoalProgressLocal(this.paths, request.params.sessionId, true, this.#store),
+      this.#inspectRuntimeDoctor(request.params.sessionId),
+    ]);
     return {
       revision:
         doctor.store.checked && doctor.store.revision !== null ? doctor.store.revision : null,

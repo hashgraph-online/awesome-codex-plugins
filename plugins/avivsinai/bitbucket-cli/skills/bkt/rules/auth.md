@@ -5,8 +5,8 @@
 Manage authentication credentials for Bitbucket Data Center and Cloud hosts.
 
 Tokens are stored in the OS keychain by default. For Data Center hosts, bkt
-uses Personal Access Tokens (PATs). For Bitbucket Cloud, bkt uses Atlassian
-API tokens with scopes.
+uses Personal Access Tokens (PATs). For Bitbucket Cloud, bkt uses browser
+OAuth (--web) or Atlassian API tokens with scopes.
 
 Use "bkt auth login" to add a host, "bkt auth status" to inspect stored
 credentials, and "bkt auth logout" to remove them.
@@ -20,7 +20,7 @@ bkt auth <command> [flags]
 | Subcommand | Description | Key Flags |
 |---|---|---|
 | [doctor](#bkt-auth-doctor) | Diagnose authentication and keychain issues | — |
-| [login](#bkt-auth-login) | Authenticate against a Bitbucket Data Center or Cloud host | `--allow-http`, `--allow-insecure-store`, `--auth-method`, `--kind` |
+| [login](#bkt-auth-login) | Authenticate against a Bitbucket Data Center or Cloud host | `--alias`, `--allow-http`, `--allow-insecure-store`, `--auth-method` |
 | [logout](#bkt-auth-logout) | Remove stored credentials for a host | `--host` |
 | [status](#bkt-auth-status) | Show authentication status for configured hosts | — |
 
@@ -32,7 +32,7 @@ timeouts may be happening.
 On macOS this reports the current bkt binary's code signature, Designated
 Requirement, and whether a stored token item is present for the host. If the
 stored item was created by a bkt binary with a different Designated
-Requirement — which is common after `brew upgrade bkt` — macOS will
+Requirement — which is common after `brew upgrade bitbucket-cli` — macOS will
 keep prompting for the Keychain password on every read. The fix in that case
 is to re-run `bkt auth login` so the item is recreated with the
 current binary's DR.
@@ -51,7 +51,7 @@ bkt auth doctor [host] [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -75,17 +75,26 @@ For Data Center (--kind dc, the default), you authenticate with a Personal
 Access Token (PAT). The token needs Repository Read/Write and Project Read
 permissions. Use --web-token to open the PAT management page in your browser.
 
-For Bitbucket Cloud (--kind cloud), the simplest method is --web-token, which
-opens the Atlassian API token page and prompts for the token locally.
-Browser-based OAuth via --web works out of the box in official release
-binaries. For source and Nix builds, set BKT_OAUTH_CLIENT_ID and
-BKT_OAUTH_CLIENT_SECRET before running --web. The CLI receives a short-lived
-access token that is automatically refreshed.
+For Bitbucket Cloud (--kind cloud), the simplest method is --web, which
+logs in through Bitbucket in your browser with OAuth. The CLI receives a
+short-lived access token that it refreshes automatically. To use your own
+OAuth consumer instead of bkt's, set BKT_OAUTH_CLIENT_ID and
+BKT_OAUTH_CLIENT_SECRET. Alternatively, --web-token opens the Atlassian API
+token page and prompts for a scoped API token locally.
 
 Credentials are verified against the remote host before being stored. If no
 OS keychain is available, pass --allow-insecure-store to use encrypted file
-fallback. In non-interactive environments, provide --username and --token
-on the command line or via stdin.
+fallback. In non-interactive environments, provide --username and pipe the
+token on stdin with --with-token (--token also works, but the process list
+shows it).
+
+Credentials are stored per host, keyed by the server's host name. To use
+several accounts on one server, for example two Bitbucket Cloud accounts,
+log in again with --alias: the second account gets a host entry and keychain
+item of its own under that name, and a context selects it with
+`bkt context create <name> --host <alias>`.
+Alias names share the OS keychain namespace across config directories;
+use distinct aliases even when BKT_CONFIG_DIR differs.
 
 ### Usage
 
@@ -97,14 +106,16 @@ bkt auth login [host] [flags]
 
 | Flag | Short | Description |
 |---|---|---|
+| `--alias` |  | Store the credentials under this host name instead of the server's, to log in to one server with several accounts |
 | `--allow-http` |  | Allow http:// URLs for login even though credentials will be sent in plaintext |
 | `--allow-insecure-store` |  | Allow encrypted fallback secret storage when no OS keychain is available |
-| `--auth-method` |  | Authentication method: basic (username+token) or bearer (token-only) |
+| `--auth-method` |  | Authentication method: bearer (token-only; Data Center default) or basic (username+token; Cloud default) |
 | `--kind` |  | Bitbucket deployment kind (dc or cloud) |
 | `--token` |  | Authentication token (DC: PAT, Cloud: API token). WARNING: visible in process list and shell history; prefer the interactive prompt |
 | `--username` |  | Username (DC: PAT owner, Cloud: Atlassian email for API tokens) |
 | `--web` | `-w` | Authenticate via OAuth in the browser (Cloud only) |
 | `--web-token` |  | Open browser to create an API token, then prompt for credentials |
+| `--with-token` |  | Read the token from standard input |
 
 ### Inherited Flags
 
@@ -112,7 +123,7 @@ bkt auth login [host] [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -133,7 +144,11 @@ bkt auth login [host] [flags]
   bkt auth login https://bitbucket.example.com --web-token
 
   # Non-interactive login with flags (CI pipelines)
-  bkt auth login https://bitbucket.example.com --username admin --token "$PAT"
+  bkt auth login https://bitbucket.example.com --username admin --with-token < pat.txt
+
+  # A second Bitbucket Cloud account, used by its own context
+  bkt auth login https://bitbucket.org --kind cloud --web --alias team-b
+  bkt context create team-b --host team-b --workspace team-b-workspace
 ```
 
 ## bkt auth logout
@@ -166,7 +181,7 @@ bkt auth logout [host] [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -194,7 +209,7 @@ cloud), the stored username, and the token source (OS keychain or the
 BKT_TOKEN environment variable). Configured contexts are listed with their
 associated host, project/workspace, and default repository.
 
-Use --output json to get machine-readable output suitable for scripting.
+Use --json to get machine-readable output suitable for scripting.
 
 ### Usage
 
@@ -208,7 +223,7 @@ bkt auth status [flags]
 |---|---|---|
 | `--context` | `-c` | Active Bitbucket context name |
 | `--format` |  | Output format: json or yaml (alias for --json/--yaml) |
-| `--jq` |  | Apply a jq expression to JSON output (requires --json or --format json) |
+| `--jq` |  | Apply a jq expression (implies JSON when no output format flag is set) |
 | `--json` |  | Output in JSON format when supported |
 | `--template` |  | Render output using Go templates |
 | `--yaml` |  | Output in YAML format when supported |
@@ -220,6 +235,5 @@ bkt auth status [flags]
   bkt auth status
 
   # Get status as JSON
-  bkt auth status --output json
+  bkt auth status --json
 ```
-

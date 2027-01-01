@@ -1,0 +1,29 @@
+{
+  "description": "RepoPilot session review: snapshot at start, review before the agent stops.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/snapshot.sh codex",
+            "timeout": 60,
+            "statusMessage": "Recording RepoPilot session baseline"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/scripts/guard.sh codex",
+            "timeout": 180,
+            "statusMessage": "Reviewing this session with RepoPilot"
+          }
+        ]
+      }
+    ]
+  }
+}

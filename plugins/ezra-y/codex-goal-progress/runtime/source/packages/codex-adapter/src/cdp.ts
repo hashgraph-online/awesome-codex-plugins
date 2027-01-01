@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { GOAL_PROGRESS_RELEASE_VERSION } from "../../contracts/src/index.js";
-import { resolveCurrentMacosVisibleThreadId } from "./anchor-adapter.js";
+import { readCurrentCodexPage } from "./anchor-adapter.js";
 import { GOAL_PROGRESS_PAGE_HOST_VERSION } from "./page-host.js";
 import {
   assertGoalProgressRendererBundle,
@@ -8,6 +8,8 @@ import {
 } from "./renderer-bundle.js";
 
 const CDP_REQUEST_TIMEOUT_MS = 10_000;
+const CDP_LIVENESS_INTERVAL_MS = 10_000;
+const CDP_LIVENESS_TIMEOUT_MS = 1_500;
 const CDP_MAX_MESSAGE_BYTES = 4 * 1024 * 1024;
 const CDP_MAX_HTTP_BYTES = 1024 * 1024;
 export const CODEX_RENDERER_URL = "app://-/index.html";
@@ -122,6 +124,8 @@ export type WebSocketFactory = (url: string) => WebSocket;
 
 export interface CdpProtocolClientOptions {
   readonly requestTimeoutMs?: number;
+  readonly livenessIntervalMs?: number;
+  readonly livenessTimeoutMs?: number;
   readonly webSocketFactory?: WebSocketFactory;
 }
 
@@ -252,16 +256,27 @@ export class CdpProtocolClient {
   readonly #pending = new Map<number, PendingCdpRequest>();
   readonly #ignoredResponseIds = new Set<number>();
   readonly #requestTimeoutMs: number;
+  readonly #livenessIntervalMs: number;
+  readonly #livenessTimeoutMs: number;
   readonly #eventMethods: string[] = [];
   readonly #eventListeners = new Map<string, Set<(params: unknown) => void>>();
   readonly #failureListeners = new Set<(error: Error) => void>();
+  #livenessTimer: ReturnType<typeof setTimeout> | undefined;
+  #livenessProbeId: number | undefined;
   #nextId = 1;
   #closed = false;
   #failed: Error | undefined;
 
-  private constructor(socket: WebSocket, requestTimeoutMs: number) {
+  private constructor(
+    socket: WebSocket,
+    requestTimeoutMs: number,
+    livenessIntervalMs: number,
+    livenessTimeoutMs: number,
+  ) {
     this.#socket = socket;
     this.#requestTimeoutMs = requestTimeoutMs;
+    this.#livenessIntervalMs = livenessIntervalMs;
+    this.#livenessTimeoutMs = livenessTimeoutMs;
     socket.addEventListener("message", (event) => {
       void this.#handleMessage(event.data);
     });
@@ -273,6 +288,7 @@ export class CdpProtocolClient {
         this.#fail(cdpError("GOAL_PROGRESS_CDP_WEBSOCKET_CLOSED"));
       }
     });
+    this.#scheduleLivenessCheck();
   }
 
   static async connect(
@@ -306,7 +322,12 @@ export class CdpProtocolClient {
         { once: true },
       );
     });
-    return new CdpProtocolClient(socket, options.requestTimeoutMs ?? CDP_REQUEST_TIMEOUT_MS);
+    return new CdpProtocolClient(
+      socket,
+      options.requestTimeoutMs ?? CDP_REQUEST_TIMEOUT_MS,
+      options.livenessIntervalMs ?? CDP_LIVENESS_INTERVAL_MS,
+      options.livenessTimeoutMs ?? CDP_LIVENESS_TIMEOUT_MS,
+    );
   }
 
   get eventMethods(): readonly string[] {
@@ -355,7 +376,11 @@ export class CdpProtocolClient {
     throw cdpError("GOAL_PROGRESS_CDP_EVENT_TIMEOUT", method);
   }
 
-  async send(method: string, params: unknown = {}): Promise<unknown> {
+  async send(
+    method: string,
+    params: unknown = {},
+    options: { readonly timeoutMs?: number } = {},
+  ): Promise<unknown> {
     if (this.#closed || this.#failed) {
       throw this.#failed ?? cdpError("GOAL_PROGRESS_CDP_WEBSOCKET_CLOSED");
     }
@@ -364,8 +389,10 @@ export class CdpProtocolClient {
     const response = new Promise<unknown>((resolveResponse, rejectResponse) => {
       const timeout = setTimeout(() => {
         this.#pending.delete(id);
+        this.#ignoredResponseIds.add(id);
         rejectResponse(cdpError("GOAL_PROGRESS_CDP_REQUEST_TIMEOUT", method));
-      }, this.#requestTimeoutMs);
+        this.#probeLiveness();
+      }, options.timeoutMs ?? this.#requestTimeoutMs);
       this.#pending.set(id, {
         method,
         resolve: resolveResponse,
@@ -398,13 +425,15 @@ export class CdpProtocolClient {
       return;
     }
     this.#closed = true;
+    this.#clearLivenessTimer();
+    this.#livenessProbeId = undefined;
     for (const pending of this.#pending.values()) {
       clearTimeout(pending.timeout);
       pending.reject(cdpError("GOAL_PROGRESS_CDP_WEBSOCKET_CLOSED"));
     }
     this.#pending.clear();
     this.#ignoredResponseIds.clear();
-    if (this.#socket.readyState === WebSocket.CLOSED) {
+    if (this.#failed || this.#socket.readyState === WebSocket.CLOSED) {
       return;
     }
     await new Promise<void>((resolveClose) => {
@@ -446,6 +475,9 @@ export class CdpProtocolClient {
     }
     const response = CdpResponseSchema.safeParse(value);
     if (response.success) {
+      if (this.#livenessProbeId === undefined) {
+        this.#scheduleLivenessCheck();
+      }
       if (this.#ignoredResponseIds.delete(response.data.id)) {
         if (response.data.error) {
           this.#fail(
@@ -478,6 +510,9 @@ export class CdpProtocolClient {
     }
     const event = CdpEventSchema.safeParse(value);
     if (event.success) {
+      if (this.#livenessProbeId === undefined) {
+        this.#scheduleLivenessCheck();
+      }
       this.#eventMethods.push(event.data.method);
       for (const listener of this.#eventListeners.get(event.data.method) ?? []) {
         try {
@@ -491,11 +526,76 @@ export class CdpProtocolClient {
     this.#fail(cdpError("GOAL_PROGRESS_CDP_UNEXPECTED_MESSAGE"));
   }
 
+  #clearLivenessTimer(): void {
+    if (this.#livenessTimer !== undefined) {
+      clearTimeout(this.#livenessTimer);
+      this.#livenessTimer = undefined;
+    }
+  }
+
+  #scheduleLivenessCheck(): void {
+    this.#clearLivenessTimer();
+    if (this.#closed || this.#failed || this.#livenessIntervalMs <= 0) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      this.#livenessTimer = undefined;
+      this.#probeLiveness();
+    }, this.#livenessIntervalMs);
+    timer.unref?.();
+    this.#livenessTimer = timer;
+  }
+
+  #probeLiveness(): void {
+    if (this.#closed || this.#failed || this.#livenessProbeId !== undefined) {
+      return;
+    }
+    this.#clearLivenessTimer();
+    const id = this.#nextId;
+    this.#nextId += 1;
+    this.#livenessProbeId = id;
+    const timeout = setTimeout(
+      () => {
+        if (this.#livenessProbeId !== id) {
+          return;
+        }
+        this.#livenessProbeId = undefined;
+        this.#pending.delete(id);
+        this.#fail(cdpError("GOAL_PROGRESS_CDP_TRANSPORT_UNRESPONSIVE"));
+      },
+      Math.min(this.#livenessTimeoutMs, this.#requestTimeoutMs),
+    );
+    timeout.unref?.();
+    this.#pending.set(id, {
+      method: "Browser.getVersion",
+      resolve: () => {
+        if (this.#livenessProbeId === id) {
+          this.#livenessProbeId = undefined;
+        }
+        this.#scheduleLivenessCheck();
+      },
+      reject: () => {
+        if (this.#livenessProbeId === id) {
+          this.#livenessProbeId = undefined;
+        }
+        this.#scheduleLivenessCheck();
+      },
+      timeout,
+    });
+    try {
+      this.#socket.send(JSON.stringify({ id, method: "Browser.getVersion", params: {} }));
+    } catch {
+      this.#fail(cdpError("GOAL_PROGRESS_CDP_WEBSOCKET_ERROR"));
+    }
+  }
+
   #fail(error: Error): void {
     if (this.#failed) {
       return;
     }
     this.#failed = error;
+    this.#clearLivenessTimer();
+    this.#livenessProbeId = undefined;
     for (const pending of this.#pending.values()) {
       clearTimeout(pending.timeout);
       pending.reject(error);
@@ -514,13 +614,25 @@ export class CdpProtocolClient {
 }
 
 export interface CdpCommandSender {
-  send(method: string, params?: unknown): Promise<unknown>;
+  send(
+    method: string,
+    params?: unknown,
+    options?: { readonly timeoutMs?: number },
+  ): Promise<unknown>;
+}
+
+export class GoalProgressPageError extends Error {
+  constructor(code: string) {
+    super(code);
+    this.name = "GoalProgressPageError";
+  }
 }
 
 export type GoalProgressPageApiMethod =
   | "mount"
   | "update"
   | "setUpdateState"
+  | "setLocaleCatalog"
   | "unmount"
   | "health";
 
@@ -528,6 +640,7 @@ const goalProgressPageApiFunctions: Readonly<Record<GoalProgressPageApiMethod, s
   mount: "function(input) { return this.mount(input); }",
   update: "function(input) { return this.update(input); }",
   setUpdateState: "function(input) { return this.setUpdateState(input); }",
+  setLocaleCatalog: "function(input) { return this.setLocaleCatalog(input); }",
   unmount: "function() { return this.unmount(); }",
   health: "function() { return this.health(); }",
 };
@@ -613,28 +726,56 @@ export async function evaluateGoalProgressPageBundle(
     awaitPromise: true,
     returnByValue: true,
   });
-  GoalProgressBundleInstalledSchema.parse(
-    await sender.send("Runtime.evaluate", {
-      expression: `globalThis.__CODEX_GOAL_PROGRESS__?.version === ${GOAL_PROGRESS_PAGE_HOST_VERSION} && globalThis.__CODEX_GOAL_PROGRESS__?.releaseVersion === ${JSON.stringify(GOAL_PROGRESS_RELEASE_VERSION)}`,
-      awaitPromise: true,
-      returnByValue: true,
-    }),
-  );
+  const installed = await sender.send("Runtime.evaluate", {
+    expression: `globalThis.__CODEX_GOAL_PROGRESS__?.version === ${GOAL_PROGRESS_PAGE_HOST_VERSION} && globalThis.__CODEX_GOAL_PROGRESS__?.releaseVersion === ${JSON.stringify(GOAL_PROGRESS_RELEASE_VERSION)}`,
+    awaitPromise: true,
+    returnByValue: true,
+  });
+  if (!GoalProgressBundleInstalledSchema.safeParse(installed).success) {
+    throw new GoalProgressPageError("GOAL_PROGRESS_PAGE_BUNDLE_UNAVAILABLE");
+  }
 }
 
 export async function invokeGoalProgressPageApi(
   sender: CdpCommandSender,
   method: GoalProgressPageApiMethod,
   argument?: unknown,
+  timeoutMs?: number,
 ): Promise<unknown> {
-  const handle = RuntimeObjectHandleSchema.parse(
-    await sender.send("Runtime.evaluate", {
+  if (method === "health") {
+    // Read one snapshot by value; a cleanup round trip must not replace a valid health result.
+    const evaluated = await sender.send(
+      "Runtime.evaluate",
+      {
+        expression: "globalThis.__CODEX_GOAL_PROGRESS__?.health() ?? null",
+        awaitPromise: true,
+        returnByValue: true,
+      },
+      timeoutMs === undefined ? undefined : { timeoutMs },
+    );
+    const result = RuntimeCallByValueResultSchema.safeParse(evaluated);
+    if (!result.success) throw new GoalProgressPageError("GOAL_PROGRESS_PAGE_API_FAILED");
+    if (result.data.result.value == null) {
+      throw new GoalProgressPageError("GOAL_PROGRESS_PAGE_API_UNAVAILABLE");
+    }
+    return result.data.result.value;
+  }
+  const deadline = timeoutMs === undefined ? undefined : Date.now() + timeoutMs;
+  const options = () =>
+    deadline === undefined ? undefined : { timeoutMs: Math.max(1, deadline - Date.now()) };
+  const evaluated = await sender.send(
+    "Runtime.evaluate",
+    {
       expression: "globalThis.__CODEX_GOAL_PROGRESS__",
       objectGroup: "codex-goal-progress",
       returnByValue: false,
       awaitPromise: true,
-    }),
+    },
+    options(),
   );
+  const parsedHandle = RuntimeObjectHandleSchema.safeParse(evaluated);
+  if (!parsedHandle.success) throw new GoalProgressPageError("GOAL_PROGRESS_PAGE_API_UNAVAILABLE");
+  const handle = parsedHandle.data;
   try {
     const parameters = {
       objectId: handle.result.objectId,
@@ -643,13 +784,18 @@ export async function invokeGoalProgressPageApi(
       returnByValue: true,
       ...(argument === undefined ? {} : { arguments: [{ value: argument }] }),
     };
-    return RuntimeCallByValueResultSchema.parse(
-      await sender.send("Runtime.callFunctionOn", parameters),
-    ).result.value;
+    const called = await sender.send("Runtime.callFunctionOn", parameters, options());
+    const result = RuntimeCallByValueResultSchema.safeParse(called);
+    if (!result.success) throw new GoalProgressPageError("GOAL_PROGRESS_PAGE_API_FAILED");
+    return result.data.result.value;
   } finally {
-    await sender.send("Runtime.releaseObject", {
-      objectId: handle.result.objectId,
-    });
+    await sender.send(
+      "Runtime.releaseObject",
+      {
+        objectId: handle.result.objectId,
+      },
+      options(),
+    );
   }
 }
 
@@ -663,7 +809,7 @@ const VisibleGoalProgressThreadResultSchema = z
   })
   .passthrough();
 
-const visibleGoalProgressThreadExpression = `(${resolveCurrentMacosVisibleThreadId.toString()})(document)`;
+const visibleGoalProgressThreadExpression = `(${readCurrentCodexPage.toString()})(document).threadId`;
 
 const GOAL_PROGRESS_VISIBLE_THREAD_WATCHER_KEY = "__CODEX_GOAL_PROGRESS_VISIBLE_THREAD_WATCHER__";
 
@@ -688,34 +834,61 @@ export function createGoalProgressVisibleThreadWatcherSource(
     const bindingName = ${JSON.stringify(bindingName)};
     const bridgeNonce = ${JSON.stringify(bridgeNonce)};
     const watcherId = ${JSON.stringify(watcherId)};
-    const readVisibleThreadId = ${resolveCurrentMacosVisibleThreadId.toString()};
+    const readCurrentPage = ${readCurrentCodexPage.toString()};
+    let active = true;
     let initialized = false;
     let lastThreadId = null;
+    let lastLocale = null;
     let sequence = 0;
     let scheduled = false;
+    const readLocale = () =>
+      (document.documentElement?.lang || navigator.language || "en-US").slice(0, 64);
     const report = () => {
       scheduled = false;
-      const threadId = readVisibleThreadId(document);
-      if (initialized && threadId === lastThreadId) {
+      if (!active) return;
+      const threadId = readCurrentPage(document).threadId;
+      const locale = readLocale();
+      const binding = globalThis[bindingName];
+      if (!initialized || threadId !== lastThreadId) {
+        initialized = true;
+        lastThreadId = threadId;
+        lastLocale = locale;
+        sequence += 1;
+        if (typeof binding === "function") {
+          binding(JSON.stringify({
+            protocolVersion: 1,
+            bridgeNonce,
+            lifecycleId: watcherId,
+            type: "visibleThreadChanged",
+            threadId,
+            locale,
+            sequence
+          }));
+        }
         return;
       }
-      initialized = true;
-      lastThreadId = threadId;
-      sequence += 1;
-      const binding = globalThis[bindingName];
-      if (typeof binding === "function") {
-        binding(JSON.stringify({
-          protocolVersion: 1,
-          bridgeNonce,
-          lifecycleId: watcherId,
-          type: "visibleThreadChanged",
-          threadId,
-          sequence
-        }));
+      if (locale !== lastLocale) {
+        lastLocale = locale;
+        if (typeof binding === "function") {
+          binding(JSON.stringify({
+            protocolVersion: 1,
+            bridgeNonce,
+            lifecycleId: watcherId,
+            type: "localeChanged",
+            locale
+          }));
+        }
       }
     };
     const relevant = (record) => {
       const target = record.target;
+      if (
+        record.type === "attributes" &&
+        target === document.documentElement &&
+        record.attributeName === "lang"
+      ) {
+        return true;
+      }
       if (target instanceof Element && target.closest("[data-app-action-sidebar-thread-row]")) {
         return true;
       }
@@ -725,7 +898,8 @@ export function createGoalProgressVisibleThreadWatcherSource(
       ) {
         return true;
       }
-      return Array.from(record.addedNodes || []).some(
+      if (target instanceof Element && target.querySelector("[data-app-shell-page-surface], [data-codex-composer-root]")) return true;
+      return [...record.addedNodes, ...record.removedNodes].some(
         (node) =>
           node instanceof Element &&
           (node.matches("[data-app-action-sidebar-thread-row]") ||
@@ -750,6 +924,8 @@ export function createGoalProgressVisibleThreadWatcherSource(
         attributes: true,
         attributeFilter: [
           "aria-current",
+          "lang",
+          "hidden", "inert", "aria-hidden", "style", "class", "data-app-shell-page-surface",
           "data-app-action-sidebar-thread-active",
           "data-app-action-sidebar-thread-host-id",
           "data-app-action-sidebar-thread-id",
@@ -766,6 +942,7 @@ export function createGoalProgressVisibleThreadWatcherSource(
       configurable: true,
       value: Object.freeze({
         disconnect() {
+          active = false;
           removeEventListener("DOMContentLoaded", onReady);
           observer?.disconnect();
         }

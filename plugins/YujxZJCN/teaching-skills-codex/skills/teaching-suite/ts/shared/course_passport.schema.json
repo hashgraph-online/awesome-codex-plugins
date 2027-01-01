@@ -1,0 +1,311 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/YujxZJCN/teaching-skills/shared/course_passport.schema.json",
+  "title": "Course Passport",
+  "description": "Machine-checkable structure (v1.1, backward-compatible with v1.0) for course_passport.yaml. Prose contract: shared/course_passport_schema.md. Cross-reference invariants and PII guard live in scripts/check_passport.py.",
+  "type": "object",
+  "required": ["passport_version", "course", "learning_outcomes", "assessment_plan", "schedule", "gates"],
+  "properties": {
+    "passport_version": { "type": "string" },
+    "course": {
+      "type": "object",
+      "required": ["code", "title"],
+      "properties": {
+        "code": { "type": "string" },
+        "title": { "type": "string" },
+        "term": { "type": ["string", "null"] },
+        "discipline": { "type": "string" },
+        "level": { "type": "string" },
+        "region_preset": {
+          "enum": ["US", "CN", "EU-UK", "custom"],
+          "description": "Higher-ed regional preset (shared/regional_presets.md). Defaults to US when omitted."
+        },
+        "credit_system": {
+          "enum": ["carnegie", "xue_shi", "ects", "custom"]
+        },
+        "credits": { "type": ["number", "null"] },
+        "modality": {
+          "anyOf": [
+            { "enum": ["in-person", "online-sync", "online-async", "hybrid", "flipped"] },
+            { "const": "" },
+            { "type": "null" }
+          ]
+        },
+        "class_size": { "type": ["integer", "null"] },
+        "contact_hours_per_week": { "type": ["number", "null"] },
+        "weeks": { "type": ["integer", "null"] },
+        "language_of_instruction": { "type": "string" },
+        "prerequisites": { "type": "array", "items": { "type": "string" } },
+        "institution_constraints": { "type": "array" }
+      },
+      "additionalProperties": true
+    },
+    "learner_profile": {
+      "type": "object",
+      "properties": {
+        "prior_knowledge": { "type": "string" },
+        "motivation_context": { "type": "string" },
+        "known_difficulties": { "type": "array", "items": { "type": "string" } },
+        "accessibility_needs": { "type": "string" },
+        "cohort_evidence": {
+          "type": ["array", "object", "null"],
+          "description": "Aggregates only from cohort-analyst (array preferred for multi-checkpoint diagnostics; single object accepted for v1.0 compat). No individual student data (enforced by check_passport.py P11).",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "term_calendar": {
+      "type": "object",
+      "properties": {
+        "start_date": { "type": ["string", "null"] },
+        "end_date": { "type": ["string", "null"] },
+        "holidays": { "type": "array" },
+        "exam_weeks": { "type": "array", "items": { "type": "string", "pattern": "^W\\d+$" } },
+        "add_drop_deadline": { "type": ["string", "null"] },
+        "withdrawal_deadline": { "type": ["string", "null"] }
+      },
+      "additionalProperties": true
+    },
+    "learning_outcomes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "statement"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^LO\\d+$" },
+          "statement": { "type": "string", "minLength": 1 },
+          "domain": {
+            "enum": ["cognitive", "affective", "psychomotor"],
+            "description": "Defaults to cognitive when omitted. Affective/psychomotor support signature pedagogies (Pedagogy Foundations §14)."
+          },
+          "bloom_level": {
+            "anyOf": [
+              { "enum": ["remember", "understand", "apply", "analyze", "evaluate", "create"] },
+              { "type": "null" }
+            ]
+          },
+          "domain_level": {
+            "type": ["string", "null"],
+            "description": "Level descriptor for affective (e.g. valuing, organizing) or psychomotor (e.g. precision, naturalization) outcomes."
+          },
+          "assessed_by": { "type": "array", "items": { "type": "string", "pattern": "^A\\d+$" } },
+          "taught_in": { "type": "array", "items": { "type": "string", "pattern": "^W\\d+$" } }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": { "domain": { "enum": ["affective", "psychomotor"] } },
+              "required": ["domain"]
+            },
+            "then": {
+              "anyOf": [
+                { "required": ["domain_level"], "properties": { "domain_level": { "type": "string", "minLength": 1 } } },
+                { "required": ["bloom_level"], "properties": { "bloom_level": { "type": "string" } } }
+              ]
+            },
+            "else": {
+              "required": ["bloom_level"],
+              "properties": {
+                "bloom_level": { "enum": ["remember", "understand", "apply", "analyze", "evaluate", "create"] }
+              }
+            }
+          }
+        ],
+        "additionalProperties": true
+      }
+    },
+    "assessment_plan": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "title", "outcomes_assessed"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^A\\d+$" },
+          "type": { "enum": ["exam", "quiz", "project", "paper", "presentation", "participation", "portfolio", "homework", "lab", "other"] },
+          "title": { "type": "string", "minLength": 1 },
+          "weight": {
+            "type": ["number", "null"],
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Percent of final grade (required non-null when policies.grading_model is weighted; null allowed for specs/mastery/contract/pass-fail)."
+          },
+          "count": { "type": ["integer", "null"], "minimum": 1 },
+          "per_item_weight": { "type": ["number", "null"], "minimum": 0, "maximum": 100 },
+          "milestones": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "week"],
+              "properties": {
+                "name": { "type": "string" },
+                "week": { "type": "string", "pattern": "^W\\d+$" },
+                "weight": { "type": ["number", "null"], "minimum": 0, "maximum": 100 }
+              },
+              "additionalProperties": true
+            }
+          },
+          "stakes": { "enum": ["low", "medium", "high"] },
+          "outcomes_assessed": { "type": "array", "items": { "type": "string", "pattern": "^LO\\d+$" } },
+          "week": { "type": ["string", "null"], "description": "Week id (W8) or free text for series (e.g. 'W2-W13, none in W8'). Authoritative due weeks are schedule[].assessments_due." },
+          "ai_tier": {
+            "anyOf": [
+              { "enum": ["P", "D", "O", "L1", "L2", "L3", "L4", "L5"] },
+              { "type": "null" }
+            ]
+          },
+          "ai_resilience": { "enum": ["not_reviewed", "reviewed", "redesigned"] },
+          "artifact_ref": { "type": ["string", "null"] }
+        },
+        "additionalProperties": true
+      }
+    },
+    "schedule": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "topic"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^W\\d+$" },
+          "topic": { "type": "string", "minLength": 1 },
+          "tag": { "enum": ["logistics"] },
+          "outcomes": { "type": "array", "items": { "type": "string", "pattern": "^LO\\d+$" } },
+          "activities": { "type": "array" },
+          "assessments_due": { "type": "array", "items": { "type": "string", "pattern": "^A\\d+$" } },
+          "artifact_refs": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": true
+      }
+    },
+    "policies": {
+      "type": "object",
+      "properties": {
+        "grading_model": {
+          "enum": ["weighted", "specs", "mastery", "contract", "pass-fail"],
+          "description": "Defaults to weighted when omitted. Non-weighted models exempt P9/C1 weight-sum=100 checks."
+        },
+        "grading_scheme": { "type": "string" },
+        "late_policy": { "type": "string" },
+        "ai_use_policy": { "type": "string" },
+        "integrity_policy": { "type": "string" },
+        "attendance_policy": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "workload_audit": {
+      "type": "object",
+      "properties": {
+        "estimated_hours_per_week": { "type": ["number", "null"] },
+        "credit_hour_target": { "type": ["number", "null"] },
+        "status": { "enum": ["not_audited", "within_range", "overloaded", "underloaded"] },
+        "constants_used": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "gates": {
+      "type": "object",
+      "required": ["alignment_gate", "quality_gate"],
+      "properties": {
+        "alignment_gate": { "$ref": "#/$defs/gate" },
+        "quality_gate": { "$ref": "#/$defs/gate" }
+      },
+      "additionalProperties": false
+    },
+    "artifacts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "type"],
+        "properties": {
+          "path": { "type": "string" },
+          "type": { "type": "string" },
+          "produced_by": { "type": "string" },
+          "stage": { "type": ["integer", "number", "string"] },
+          "confirmed_by_professor": { "type": "boolean" }
+        },
+        "additionalProperties": true
+      }
+    },
+    "iteration_evidence": {
+      "type": "array",
+      "description": "Staging ledger for aggregate evidence emitted by standalone skills (eval-analysis, item-analysis, grade-analysis, submission-auditor, midcourse). Consumed by iteration_coach_agent at Stage 6 to write iteration_history. Aggregates only — never student PII.",
+      "items": {
+        "type": "object",
+        "required": ["date", "source_skill", "summary"],
+        "properties": {
+          "date": { "type": "string" },
+          "term": { "type": ["string", "null"] },
+          "source_skill": { "type": "string" },
+          "summary": { "type": "string", "minLength": 1 },
+          "evidence_ref": { "type": ["string", "null"] }
+        },
+        "additionalProperties": true
+      }
+    },
+    "iteration_history": {
+      "type": "array",
+      "description": "Single-writer ledger maintained solely by teaching-pipeline iteration_coach_agent at Stage 6.",
+      "items": {
+        "type": "object",
+        "required": ["term"],
+        "properties": {
+          "term": { "type": "string" },
+          "changes": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                { "type": "string" },
+                {
+                  "type": "object",
+                  "required": ["change"],
+                  "properties": {
+                    "change": { "type": "string" },
+                    "source_skill": { "type": "string" },
+                    "evidence_ref": { "type": ["string", "null"] }
+                  },
+                  "additionalProperties": true
+                }
+              ]
+            }
+          },
+          "evidence": { "type": "string" }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "gate": {
+      "type": "object",
+      "required": ["status"],
+      "properties": {
+        "status": { "enum": ["not_run", "pass", "fail"] },
+        "last_run": { "type": ["string", "null"] },
+        "round": { "type": "integer", "minimum": 0 },
+        "findings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["check_id", "severity", "detail"],
+            "properties": {
+              "check_id": { "type": "string" },
+              "severity": { "enum": ["BLOCK", "WARN", "NOT_EVALUABLE"] },
+              "detail": { "type": "string" },
+              "affected_ids": { "type": "array", "items": { "type": "string" } },
+              "dismissed": { "type": ["string", "boolean"] },
+              "resolved": { "type": ["string", "boolean"] },
+              "snapshot": { "type": "object", "additionalProperties": true }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}
