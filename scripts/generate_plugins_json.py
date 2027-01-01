@@ -134,6 +134,8 @@ EXTRA_MIRROR_PATHS = {
         "programs/mac-arm64/found-issues",
         "programs/mac-x64/found-issues",
     ),
+    # The MCP server starts in launch/, whose global.json selects the .NET SDK.
+    "andypgray/resharper-cli-mcp": ("launch",),
 }
 
 
