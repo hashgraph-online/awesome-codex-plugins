@@ -63,6 +63,9 @@ METADATA_ONLY_MIRROR_REPOS = {
     "mturac/everything-openai-codex",
 }
 EXTRA_MIRROR_PATHS = {
+    # Skills call the bundled CLI, which loads compiled validators and guides.
+    # Its doctor command also checks the root manifest and hook assets.
+    "MageByte-Zero/spec-superflow": ("scripts", "dist", "templates", "plugin.json", "hooks"),
     # Agent Harness Skills shares root references and templates across skills.
     # Its package commands also need validation scripts and runtime entrypoints.
     "yfge/agent-harness-skills": (
@@ -116,6 +119,23 @@ EXTRA_MIRROR_PATHS = {
         "worker",
     ),
     "yuyu5333/codex-git-graph": ("panel", "viewer"),
+    # norepeat hooks and skills start the programs in bin/.
+    "zhoskicoder/norepeat": ("bin",),
+    # Found Issues' hooks and skills start the bundled program in bin/, which
+    # picks the one for this computer from programs/; fixes read agents/.
+    # Each file is named, so that a new one is not published by itself.
+    "AltDoug/found-issues": (
+        "agents/checker.md",
+        "agents/fixer.md",
+        "bin/found-issues",
+        "bin/found-issues.exe",
+        "programs/linux-arm64/found-issues",
+        "programs/linux-x64/found-issues",
+        "programs/mac-arm64/found-issues",
+        "programs/mac-x64/found-issues",
+    ),
+    # The MCP server starts in launch/, whose global.json selects the .NET SDK.
+    "andypgray/resharper-cli-mcp": ("launch",),
 }
 
 
@@ -388,6 +408,34 @@ def collect_selected_paths(
     return selected
 
 
+def nicodeen_package_paths(archive: zipfile.ZipFile, root: PurePosixPath) -> set[str]:
+    """Read the exact distribution inventory used by nicodeen's native installer."""
+    inventory = ".codex-plugin/package-files.json"
+
+    def regular_member(name: str) -> zipfile.ZipInfo:
+        try:
+            info = archive.getinfo((root / name).as_posix())
+        except KeyError:
+            raise ValueError(f"Missing nicodeen package file: {name}") from None
+        if info.is_dir() or stat.S_IFMT(info.external_attr >> 16) not in (0, stat.S_IFREG):
+            raise ValueError(f"Expected a regular nicodeen package file: {name}")
+        return info
+
+    members = json.loads(archive.read(regular_member(inventory)))
+    if not isinstance(members, list) or inventory not in members or ".codex-plugin/plugin.json" not in members:
+        raise ValueError("Nicodeen's package inventory must list both its inventory and plugin manifest")
+    selected: set[str] = set()
+    for name in members:
+        if not isinstance(name, str) or not name or "\\" in name or ":" in name:
+            raise ValueError(f"Invalid nicodeen package path: {name!r}")
+        path = PurePosixPath(name)
+        if path.is_absolute() or ".." in path.parts or path.as_posix() != name or name in selected:
+            raise ValueError(f"Invalid or repeated nicodeen package path: {name!r}")
+        regular_member(name)
+        selected.add(name)
+    return selected
+
+
 def is_metadata_only_mirror(plugin: dict[str, str]) -> bool:
     return f"{plugin['owner']}/{plugin['repo']}" in METADATA_ONLY_MIRROR_REPOS
 
@@ -470,11 +518,13 @@ def mirror_plugin_bundle(
     metadata_only = is_metadata_only_mirror(plugin)
     if portable and metadata_only:
         raise ValueError("Portable packages require a complete bundle mirror")
-    selected_paths = (
-        collect_metadata_only_paths(manifest, names, plugin_root)
-        if metadata_only
-        else collect_selected_paths(manifest, names, plugin_root, plugin)
-    )
+    declared_package = owner_repo.casefold() == "zagrosi-code/nicodeen"
+    if declared_package:
+        selected_paths = nicodeen_package_paths(archive, plugin_root)
+    elif metadata_only:
+        selected_paths = collect_metadata_only_paths(manifest, names, plugin_root)
+    else:
+        selected_paths = collect_selected_paths(manifest, names, plugin_root, plugin)
     mirrored_manifest = sanitize_metadata_only_manifest(manifest, plugin) if metadata_only else manifest
     if portable:
         selected_paths.add("plugin.json")
@@ -491,7 +541,7 @@ def mirror_plugin_bundle(
         shutil.rmtree(destination_root)
     destination_root.mkdir(parents=True, exist_ok=True)
 
-    complete_bundle = "." in EXTRA_MIRROR_PATHS.get(owner_repo, ())
+    complete_bundle = declared_package or "." in EXTRA_MIRROR_PATHS.get(owner_repo, ())
     for relative_path in sorted(selected_paths):
         archive_name = plugin_root.joinpath(PurePosixPath(relative_path)).as_posix()
         destination_path = destination_root / PurePosixPath(relative_path)
@@ -543,6 +593,10 @@ def mirror_plugin_bundle(
     if use_subpath and plugin_root_relative:
         marketplace_path = f"{marketplace_path}/{plugin_root_relative}"
 
+    # A legacy package may also ship a root plugin.json for another host.
+    plugin["install_url"] = build_raw_manifest_url(
+        plugin, plugin_root_relative, "plugin.json" if portable else ".codex-plugin/plugin.json",
+    )
     return mirrored_manifest, marketplace_path, plugin_root_relative
 
 
@@ -636,11 +690,6 @@ def main() -> None:
             print(f"WARNING: Skipping {owner_repo} — {e}", file=sys.stderr)
             skipped.append(owner_repo)
             continue
-        portable_path = PLUGINS_ROOT / marketplace_path.removeprefix("./plugins/") / "plugin.json"
-        plugin["install_url"] = build_raw_manifest_url(
-            plugin, plugin_root_relative,
-            "plugin.json" if portable_path.is_file() else ".codex-plugin/plugin.json",
-        )
 
         # Determine icon path if available and actually mirrored
         icon_path: str | None = None

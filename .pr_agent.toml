@@ -1,0 +1,8 @@
+# Qodo posts no automatic comments, so contributors see only the catalog's own.
+# Maintainers can still ask for a review with a /agentic_review comment.
+[config]
+disable_auto_feedback = true
+
+[github_app]
+pr_commands = []
+handle_push_trigger = false

@@ -22,6 +22,9 @@ from urllib.parse import urlencode, urlsplit
 
 # --- Config ---
 REGISTRY_API = os.environ.get("REGISTRY_API", "https://hol.org/api/v1")
+CLAIM_STATUS_API = "https://hol.org/api/claims/status"
+# The only addresses a claim answer may add to a comment.
+LISTING_PATH = re.compile(r"/registry/plugins/[A-Za-z0-9._%-]{1,240}")
 REGISTRY_BROKER_API_KEY = os.environ.get("REGISTRY_BROKER_API_KEY", "")
 GH_TOKEN = os.environ.get("GH_TOKEN", "")
 PR_NUMBER = os.environ.get("PR_NUMBER", "")
@@ -149,52 +152,59 @@ def pull_request_is_agent_marked() -> bool:
     return isinstance(data, dict) and is_agent_marked(data)
 
 
-def build_comment_body(author: str, repositories=(), pending_repositories=()) -> str:
-    """Invite the author to verify ownership as soon as the catalog PR merges.
+def claim_status(repository: str) -> dict:
+    """Ask hol.org whether the project already has a verified owner.
+
+    A contributor can claim before the merge, when no listing exists that could
+    show it. Without an answer the normal claim steps are sent.
+    """
+
+    url = f"{CLAIM_STATUS_API}?" + urlencode({"catalog": "plugins", "repository": repository})
+    data = api_request(url)
+    return data if isinstance(data, dict) and data.get("claimed") is True else {}
+
+
+def claimed_line(author: str, repository: str, listing) -> str:
+    """One line for a project that already has its owner."""
+
+    links = ["[Open your project page](https://hol.org/guard/plugins)"]
+    if isinstance(listing, str) and LISTING_PATH.fullmatch(listing):
+        links.insert(0, f"[See the listing](https://hol.org{listing})")
+    whose = "your" if repository.split("/")[0].lower() == author.lower() else "its"
+    return f"🎉 **`{repository}` is live**, and {whose} claim is active. {' · '.join(links)}"
+
+
+def build_comment_body(author: str, repositories=(), claimed=None) -> str:
+    """Tell the contributor that the project is live, and ask only for claims that are missing.
 
     Registry indexing is not a gate. A repository merged into the catalog
     source can be claimed before its public listing finishes syncing.
 
     The marker must stay on its own line: a GitHub markdown HTML comment
     consumes the whole line it appears on, so any content sharing that line
-    is emitted as raw text and its markdown links never render.
+    is emitted as raw text and its markdown (links, bold, code) never renders.
     """
 
-    claimable = sorted(set(repositories) | set(pending_repositories))
-    if not claimable:
-        return (
-            f"{MARKER}\n"
-            f"Congrats @{author}, your plugin has been merged and ownership is already verified! "
-            "[Open your plugin dashboard](https://hol.org/guard/plugins) to manage your listing, "
-            "open a one-click Verified README badge PR, or run free local safety checks with "
-            "HOL Guard (`pipx install hol-guard`) for a 7-day free HOL Guard Pro contributor perk "
-            "after your first local check."
-        )
-
-    claim_links = "; ".join(
-        f"[Claim your plugin `{repo}`]({claim_link(repo, PR_AGENT_MARKED)})"
-        for repo in claimable
-    )
-    owners = outside_owners(author, claimable)
-    owner_note = ""
-    if owners:
-        mentions = " ".join(f"@{owner}" for owner in owners)
-        owner_note = (
-            f"\n\n{mentions}: this pull request listed your repository. "
-            "If you maintain it, you can claim it with the link below.\n\n"
-        )
-    else:
-        owner_note = " "
-
-    return (
-        f"{MARKER}\n"
-        f"Congrats @{author}, your plugin has been merged into the catalog!{owner_note}"
-        f'{claim_links} — choose **"Continue with GitHub"** using the account that maintains the repository:\n\n'
-        "- **30-second GitHub ownership verification** and a verified badge on your listing\n"
-        "- **One-click Verified README badge PR** from your owner dashboard\n"
-        "- **Free local safety checks with HOL Guard** (`pipx install hol-guard`), plus a **7-day free HOL Guard Pro contributor perk** after running your first local check\n\n"
-        "If you have already claimed it, the same link opens your plugin dashboard."
-    )
+    claimed = claimed or {}
+    claimable = sorted(set(repositories) - set(claimed))
+    parts = [claimed_line(author, repo, claimed[repo]) for repo in sorted(claimed)]
+    if claimable:
+        names = ", ".join(f"`{repo}`" for repo in claimable)
+        parts.append(f"🎉 **{names} {'is' if len(claimable) == 1 else 'are'} live** on "
+                     f"[HOL](https://hol.org/registry/plugins). Thank you for adding "
+                     f"{'it' if len(claimable) == 1 else 'them'}, @{author}!")
+        owners = outside_owners(author, claimable)
+        if owners:
+            parts.append(f"{' '.join(f'@{owner}' for owner in owners)}: this pull request listed your repository. "
+                         "If you maintain it, you can claim it with the link below.")
+        parts.append("## Claim your plugin")
+        parts.append("You get the verified owner badge, the page for your project, and a badge for your README. "
+                     "It is free, takes about 30 seconds with GitHub, and needs no write access.")
+        parts.extend(f"**[Claim `{repo}`]({claim_link(repo, PR_AGENT_MARKED)})**" for repo in claimable)
+    elif not claimed:
+        parts.append(f"🎉 Thank you, @{author}! Your plugin is live, and your claim is active. "
+                     "[Open your project page](https://hol.org/guard/plugins)")
+    return f"{MARKER}\n" + "\n\n".join(parts)
 
 
 MARKER = "<!-- hol-claim-notice -->"
@@ -503,50 +513,59 @@ def has_existing_claim_comment():
     )
 
 
-# Words that close each notice until their end date. See announcement_text.
+# Words shown in each notice until their end date. See announcement_text.
 ANNOUNCEMENT_PATH = Path(__file__).resolve().parents[1] / ".github" / "announcement.json"
 
 
 def announcement_text(now=None) -> str:
     """The current announcement, or "" when there is none or it has ended.
 
-    The file holds `{"until": "2027-01-13T19:00:00Z", "text": "..."}`. A
-    mistake in it must not cost anyone the claim link, so it only warns.
+    The file holds `{"phases": [{"until": "2027-01-13T19:00:00Z", "text": "..."}]}`,
+    earliest end first. The first phase that has not ended counts. A mistake
+    in the file must not cost anyone the claim link, so it only warns.
     """
 
     try:
         data = json.loads(ANNOUNCEMENT_PATH.read_text(encoding="utf-8"))
-        until = datetime.strptime(data["until"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
-        text = data["text"].strip()
+        phases = [
+            (
+                datetime.strptime(phase["until"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc),
+                phase["text"].strip(),
+            )
+            for phase in data["phases"]
+        ]
     except FileNotFoundError:
         return ""
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         print(f"::warning::No announcement in the claim notice: {type(error).__name__}")
         return ""
-    return text if (now or datetime.now(timezone.utc)) < until else ""
+    now = now or datetime.now(timezone.utc)
+    return next((text for until, text in phases if now < until), "")
 
 
 def with_announcement(body: str) -> str:
+    """Put the announcement below the news about the project."""
+
     text = announcement_text()
-    return f"{body}\n\n{text}" if text else body
+    return f"{body}\n\n---\n\n{text}" if text else body
 
 
-def post_comment(author: str, repositories=(), pending_repositories=()):
+def post_comment(author: str, repositories=(), claimed=None):
     """Post the claim notice comment on the PR, tagging the author."""
     url = f"https://api.github.com/repos/{REPO_FULL}/issues/{PR_NUMBER}/comments"
     headers = {"Authorization": f"token {GH_TOKEN}"}
-    body = with_announcement(build_comment_body(author, repositories, pending_repositories))
+    body = with_announcement(build_comment_body(author, repositories, claimed))
     result = api_request(url, headers=headers, method="POST", data={"body": body})
     return result is not None
 
 
-def update_comment(comment_id, author: str, repositories=()) -> bool:
+def update_comment(comment_id, author: str, repositories=(), claimed=None) -> bool:
     """Replace a deferred sync notice with a claim link."""
     if not isinstance(comment_id, int):
         return False
     url = f"https://api.github.com/repos/{REPO_FULL}/issues/comments/{comment_id}"
     headers = {"Authorization": f"token {GH_TOKEN}"}
-    body = with_announcement(build_comment_body(author, repositories))
+    body = with_announcement(build_comment_body(author, repositories, claimed))
     result = api_request(url, headers=headers, method="PATCH", data={"body": body})
     return result is not None
 
@@ -631,21 +650,27 @@ def main():
         except RegistryCatalogFetchError as error:
             print(f"::warning::Owner verification lookup unavailable for {repo}: {error}; including its claim/dashboard link.")
 
-    claimable_repos = matched - already_verified
+    claimed = {}
+    for repo in sorted(matched):
+        status = claim_status(repo)
+        if status or repo in already_verified:
+            claimed[repo] = status.get("listing")
+
+    claimable_repos = matched - set(claimed)
     PR_AGENT_MARKED = bool(claimable_repos) and pull_request_is_agent_marked()
-    if already_verified:
-        print(f"  Already verified: {', '.join(sorted(already_verified))}")
+    if claimed:
+        print(f"  Already claimed: {', '.join(sorted(claimed))}")
 
     if not claimable_repos:
         if isinstance(existing_notice, dict) and existing_notice.get("deferred"):
             print("  Clearing deferred notice; repositories are already verified")
-            if update_comment(existing_notice.get("id"), PR_AUTHOR, set()):
+            if update_comment(existing_notice.get("id"), PR_AUTHOR, set(), claimed):
                 print("  ✅ Deferred notice cleared")
                 return 0
             print("  ❌ Failed to clear deferred notice")
             return 1
         print("  Posting verified-owner dashboard notice...")
-        if post_comment(PR_AUTHOR, set()):
+        if post_comment(PR_AUTHOR, set(), claimed):
             print("  ✅ Dashboard notice posted successfully")
             return 0
         print("  ❌ Failed to post dashboard notice")
@@ -655,14 +680,14 @@ def main():
     # before the public Registry listing finishes indexing.
     if isinstance(existing_notice, dict) and existing_notice.get("deferred"):
         print("  Replacing deferred claim notice...")
-        if update_comment(existing_notice.get("id"), PR_AUTHOR, claimable_repos):
+        if update_comment(existing_notice.get("id"), PR_AUTHOR, claimable_repos, claimed):
             print("  ✅ Comment updated successfully")
             return 0
         print("  ❌ Failed to update comment")
         return 1
 
     print("  Posting claim notice comment...")
-    if post_comment(PR_AUTHOR, claimable_repos):
+    if post_comment(PR_AUTHOR, claimable_repos, claimed):
         print("  ✅ Comment posted successfully")
         return 0
 
