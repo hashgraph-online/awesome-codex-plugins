@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "outprinted": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "outprinted@2026.12.14",
+        "mcp",
+        "--plugin"
+      ]
+    }
+  }
+}

@@ -4,7 +4,7 @@ import datetime as dt
 import os
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from .models import normalize_title
+from .models import normalize_title, safe_title
 
 
 def parse_time(value):
@@ -111,7 +111,7 @@ def window_entries(events, start, end):
         if event_end <= event_start:
             continue
         data = event.get("data", {})
-        app = data.get("app") or "Unknown"
+        app = safe_title(data.get("app") or "Unknown")
         title = normalize_title(data.get("title", ""))
         grouped.setdefault((app, title), []).append((event_start, event_end))
     return sorted(

@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "postspan": { "type": "http", "url": "https://mcp.postspan.io/mcp" }
+  }
+}

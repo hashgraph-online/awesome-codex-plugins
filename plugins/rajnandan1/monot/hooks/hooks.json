@@ -1,0 +1,72 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'PATH=\"$HOME/.local/bin:$PATH\"; monot handoff --codex 2>/dev/null | grep . || printf \"%s\\n\" \"{\\\"systemMessage\\\": \\\"Monot is off in Codex. Install or update it: curl -fsSL https://raw.githubusercontent.com/rajnandan1/monot/main/install.sh | sh\\\"}\"'",
+            "timeout": 5,
+            "additionalContextLimit": 0
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'PATH=\"$HOME/.local/bin:$PATH\"; command -v monot >/dev/null 2>&1 || exit 0; exec monot habits --codex'",
+            "timeout": 5,
+            "additionalContextLimit": 0
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'PATH=\"$HOME/.local/bin:$PATH\"; command -v monot >/dev/null 2>&1 || exit 0; exec monot recall --codex'",
+            "timeout": 5,
+            "additionalContextLimit": 0
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'PATH=\"$HOME/.local/bin:$PATH\"; command -v monot >/dev/null 2>&1 || exit 0; exec monot deliver --codex'",
+            "timeout": 5,
+            "additionalContextLimit": 0
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'PATH=\"$HOME/.local/bin:$PATH\"; command -v monot >/dev/null 2>&1 || exit 0; exec monot capture --codex'",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh -c 'PATH=\"$HOME/.local/bin:$PATH\"; command -v monot >/dev/null 2>&1 || exit 0; exec monot extract --codex'",
+            "timeout": 3
+          }
+        ]
+      }
+    ]
+  }
+}

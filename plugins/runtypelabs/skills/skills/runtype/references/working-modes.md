@@ -30,7 +30,7 @@ Best for:
 
 ### MCP server (`https://api.runtype.com/v1/mcp/protocol`)
 
-For driving Runtype from inside an LLM agent harness (Claude Code, Cursor, Claude Desktop, any MCP client). 100+ tools cover the main product-building and operations workflows exposed by the platform.
+For driving Runtype from inside an LLM agent harness (Claude Code, Grok Build, Claude Desktop, any MCP client). 100+ tools cover the main product-building and operations workflows exposed by the platform.
 
 Best for:
 

@@ -1,39 +1,48 @@
 {
   "name": "nicodeen",
-  "version": "0.9.13",
-  "description": "Habit-forming project decomposition, planning and test-first implementation.",
+  "version": "0.20.0",
+  "description": "Claude Code and Codex plugin for test-driven development (TDD) and spec-driven development: plan, build test-first, code review, debugging, refactoring, unit tests, user testing, security check, dependency upgrades, undo agent changes, block dangerous commands.",
   "author": {
     "name": "Zagrosi",
     "url": "https://github.com/zagrosi-code"
   },
-  "homepage": "https://github.com/zagrosi-code/nicodeen",
+  "homepage": "https://nicodeen.zagrosi.com",
   "repository": "https://github.com/zagrosi-code/nicodeen",
   "license": "MIT",
   "keywords": [
     "claude-code",
+    "claude-code-plugin",
     "codex",
-    "gemini-cli",
-    "grok-build",
-    "opencode",
-    "copilot-cli",
-    "mistral-vibe",
-    "qwen-code",
-    "kimi-code",
-    "antigravity",
-    "planning",
+    "codex-plugin",
+    "agent-skills",
     "tdd",
-    "implementation",
-    "refactoring",
-    "cleanup",
-    "code-review",
+    "test-driven-development",
+    "unit-testing",
     "spec-driven-development",
-    "skills"
+    "code-review",
+    "debugging",
+    "refactoring",
+    "planning",
+    "user-testing",
+    "mutation-testing",
+    "guardrails",
+    "undo",
+    "pull-request",
+    "agents-md",
+    "frontend-design",
+    "security",
+    "supply-chain-security",
+    "dependency-upgrades",
+    "gemini-cli",
+    "copilot-cli",
+    "opencode",
+    "antigravity"
   ],
   "skills": "./skills/",
   "interface": {
-    "displayName": "nicodeen",
-    "shortDescription": "Highly habit-forming.",
-    "longDescription": "nicodeen takes a task from brief to tested change: a plan with requirements, owned files and tests; test-first implementation that saves progress to disk, so another session or host can resume; and cleanup that captures passing checks before an edit and replays them unchanged after. Black-box user tests try the running product the way its users would. Optional code reviews from native CLIs, hosted model APIs or local Ollama models, with one agent writing. No telemetry.\n\nnicodeen is parody branding for a software plugin. It is not affiliated with, and does not sell or promote, tobacco or nicotine products.",
+    "displayName": "nicodeen: TDD and code review",
+    "shortDescription": "Plan, test, review, undo code",
+    "longDescription": "Highly habit-forming. Say \u201cuse nicodeen to \u2026\u201d and it takes a task from brief to tested, reviewed change. It plans, writes the tests first, builds, reviews and debugs, tries the app the way its users would, and checks it for security holes before launch. It also writes the tests you are missing, designs pages, checks packages before they are added, upgrades them step by step, gets pull requests ready, explains code, undoes what an agent changed and blocks dangerous commands. Progress is saved to disk, so another session or host can resume. Reviews from other native CLIs, hosted model APIs or local Ollama models are optional, with one agent writing. No telemetry.\n\nnicodeen is parody branding for a software plugin. It is not affiliated with, and does not sell or promote, tobacco or nicotine products.",
     "developerName": "Zagrosi",
     "category": "Developer Tools",
     "capabilities": [
@@ -42,17 +51,23 @@
     ],
     "logo": "./assets/icon.svg",
     "composerIcon": "./assets/icon.svg",
-    "websiteURL": "https://github.com/zagrosi-code/nicodeen",
+    "websiteURL": "https://nicodeen.zagrosi.com",
     "privacyPolicyURL": "https://github.com/zagrosi-code/nicodeen#privacy-and-data",
     "termsOfServiceURL": "https://github.com/zagrosi-code/nicodeen/blob/main/LICENSE",
     "defaultPrompt": [
-      "Use $nicodeen:nicodeen to take this task through the appropriate nicodeen workflow",
-      "Use $nicodeen:cleanup to simplify this code while preserving behavior"
+      "Use $nicodeen:nicodeen to build this: plan it, write the tests first, then review it",
+      "Use $nicodeen:security-check to find out whether this app is safe to launch",
+      "Use $nicodeen:help to show me what you can do in this project"
     ],
     "brandColor": "#E8551E",
     "screenshots": [
-      "./assets/readme-hero.svg",
-      "./assets/readme-workflow.svg"
+      "./assets/readme-hero.png",
+      "./assets/readme-run.png"
     ]
+  },
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/help/SKILL.md"
+    }
   }
 }

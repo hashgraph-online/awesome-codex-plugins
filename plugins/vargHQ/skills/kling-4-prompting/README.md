@@ -10,7 +10,7 @@ How to prompt Kling 4 (Kling 4.0, kling_v4) for cinematic AI video that does not
 ```bash
 npx skills add vargHQ/skills --skill kling-4-prompting                # Claude Code, Codex, Cursor, Grok, Gemini CLI, OpenCode…
 gh skill install vargHQ/skills kling-4-prompting --agent github-copilot --scope user
-# or all 85 skills as a Claude Code plugin:
+# or all 91 skills as a Claude Code plugin:
 claude plugin marketplace add vargHQ/skills
 claude plugin install varg@varg
 ```
@@ -34,6 +34,7 @@ claude plugin install varg@varg
 
 - [Image to video AI: how to turn a photo into a video with Seedance or Kling](../how-to/image-to-video-ai/README.md)
 - [Kling 4 vs Seedance 2.5: how to prompt AI video that doesn't look like AI](../how-to/kling-4-and-seedance-prompt-guide/README.md)
+- [How to use Kling 4.5: 45-second multi-shot AI video](../how-to/use-kling-4-5/README.md)
 
 ## Works well with
 
@@ -50,4 +51,4 @@ claude plugin install varg@varg
 </tr>
 </table>
 
-More: [all 85 skills](../README.md#all-85-skills) · [this skill on varg how to](https://varg.ai/how-to/skills/kling-4-prompting) · [varg.ai](https://varg.ai)
+More: [all 91 skills](../README.md#all-91-skills) · [this skill on varg how to](https://varg.ai/how-to/skills/kling-4-prompting) · [varg.ai](https://varg.ai)

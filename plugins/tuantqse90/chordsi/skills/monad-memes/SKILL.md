@@ -62,8 +62,8 @@ Example: `python3 scripts/monad_memes.py board --view active --limit 10`
 
 ## Cost
 
-One call per board, three per token (detail, safety, trades). `billableCalls` says how many it used. 300 calls a month
-are free; then $0.006 a call from your ChordSI credit. If the script exits with code 4, show the person the message:
+One call per board, three per token (detail, safety, trades). `billableCalls` says how many it used. 10,000 calls a month
+are free; then $0.0003 a call from your ChordSI credit. If the script exits with code 4, show the person the message:
 their credit is empty or a limit was reached, and chordsi.xyz/me is where they top up.
 
 ## Chord endpoints it calls

@@ -83,8 +83,9 @@ USER_AGENT = "manuscript-skills/1.0 (prior-work lookup for a simulated review; h
 
 SEATS = ("claims-novelty", "evidence-statistics", "reproducibility", "champion", "skeptic", "practitioner",
          "desk-editor", "software-methods", "genomics", "human-data-clinical", "ai-systems", "figures")
-# A seat run on another model by manuscript-other-models carries its CLI after an @: skeptic@codex.
-SEAT_NAME = re.compile(r"(?P<seat>custom:[\w-]+|[a-z-]+)(?:@[a-z][a-z0-9-]*)?")
+# A seat of one journal's own panel carries the journal after a colon (skeptic:nar); one run on another model by
+# manuscript-other-models carries its CLI after an @: skeptic@codex, skeptic:nar@codex.
+SEAT_NAME = re.compile(r"(?P<seat>custom:[\w-]+|[a-z-]+)(?::(?P<journal>[\w-]+))?(?:@[a-z][a-z0-9-]*)?")
 SEVERITIES = ("blocker", "major", "optional", "uncertain")
 CONSEQUENCES = ("validity", "support", "scope", "reproducibility", "interpretation")
 ROUTES = ("fixable-in-text", "author-required", "venue", "policy", "dropped")
@@ -674,7 +675,7 @@ def _check_finding(raw: Any, position: int, sources: Sources, adjudicated: bool)
     seat = f.get("seat")
     if _nonempty_str(seat) and not _known_seat(seat):
         problems.append(f"The referee '{seat}' (seat) is not one of {_words_list(SEATS)}, or custom:<name>, "
-                        "optionally followed by @<cli> for a seat on another model (skeptic@codex).")
+                        "optionally followed by :<journal> for one journal's own panel (skeptic:nar) and by @<cli> for a seat on another model (skeptic@codex).")
     for key, allowed in ENUM_FIELDS:
         _enum(f, key, allowed, problems)
 

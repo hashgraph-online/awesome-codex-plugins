@@ -9,21 +9,22 @@
 
 import { execFile, spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, realpathSync, statSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, unlinkSync, utimesSync, writeFileSync } from "node:fs";
 import http from "node:http";
 import net from "node:net";
-import { tmpdir } from "node:os";
+import { release, tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, posix, resolve } from "node:path";
 import { json } from "node:stream/consumers";
 import { fileURLToPath } from "node:url";
 import { dataDir, proxyLogDirOf } from "./core/paths.ts";
+import { gone, guardOwner, reserveEngineStart } from "./engine-restarts.ts";
 
 export const ENGINE_SERVICE = "codex-attachment-manager";
 export const DEFAULT_PORT = 17891;
 const here = dirname(fileURLToPath(import.meta.url));
 
 // build and version are missing on engines from before v0.1-3.
-export type Health = { ok: true; service: string; pid: number; startedAt: string; port: number; build?: string | null; version?: string | null; routingVersion?: number; routingPort?: number; dataDirId?: string; codexMaintenance?: boolean };
+export type Health = { ok: true; service: string; pid: number; startedAt: string; port: number; build?: string | null; version?: string | null; routingVersion?: number; routingPort?: number; dataDirId?: string; codexMaintenance?: boolean; crashGuard?: boolean };
 // v0.12: "busy", an engine holds the port but did not answer in time; it is left alone (see probeEngine).
 export type EngineState = "running" | "started" | "replaced" | "failed" | "busy";
 export type EngineBindFailure = { port: number; host: string; code: string };
@@ -201,14 +202,15 @@ type Started = { pid: number | null; failed: () => boolean; bindFailure: () => E
 // Codex plugin service). Outside the job, the engine ends as designed: when no Codex or Claude Code is left
 // (watchForClients). Where WMI cannot start it (no PowerShell, a security policy), it starts as before.
 // CAM_ENGINE_START=child: always as before. Elsewhere: detached, so it outlives whoever asked for it.
-async function startEngine(port: number, extraArgs: string[], dir: string, root: string): Promise<Started> {
+async function startEngine(port: number, extraArgs: string[], dir: string, root: string, fromGuard = false): Promise<Started> {
   const args = [...reportFlags(root), join(dir, "proxy.ts"), "--port", String(port), ...extraArgs];
   // Explicit or relative overrides must point to the same folder after switching cwd. Keep the default implicit so
   // Windows' original data migration still runs.
   const env = { ...process.env };
   if (env.CAM_DATA_DIR?.trim() || !isAbsolute(dataDir(env))) env.CAM_DATA_DIR = root;
   if (env.CODEX_HOME?.trim()) env.CODEX_HOME = resolve(env.CODEX_HOME.trim());
-  if (process.platform === "win32" && process.env.CAM_ENGINE_START !== "child" && !wmiFailed) {
+  // The exit guard already belongs to the detached engine's process tree.
+  if (!fromGuard && process.platform === "win32" && process.env.CAM_ENGINE_START !== "child" && !wmiFailed) {
     const pid = await startOutsideJob([process.execPath, ...args], tmpdir(), env);
     if (pid !== null) {
       const alive = () => { try { process.kill(pid, 0); return true; } catch { return false; } };
@@ -220,6 +222,7 @@ async function startEngine(port: number, extraArgs: string[], dir: string, root:
   let spawnFailed = false;
   let bindFailure: EngineBindFailure | undefined;
   child.on("error", () => { spawnFailed = true; });
+  child.once("exit", () => { spawnFailed = true; });
   child.on("message", (message) => { bindFailure = message as EngineBindFailure; });
   return { pid: child.pid ?? null, failed: () => spawnFailed, bindFailure: () => bindFailure, release: () => { if (child.connected) child.disconnect(); } };
 }
@@ -378,7 +381,23 @@ export function codexRegistration(root: string, home: string, port: number, pid:
   return { file: join(root, "state", `codex-client-${port}.json`), record: JSON.stringify({ pid, startedAt, home: dataDirId(home) }) };
 }
 
-type EngineOptions = { port?: number; waitMs?: number; extraArgs?: string[]; dir?: string; force?: boolean; client?: string; patienceMs?: number };
+type EngineOptions = { port?: number; waitMs?: number; extraArgs?: string[]; dir?: string; force?: boolean; client?: string; patienceMs?: number; codexHome?: () => string; automatic?: boolean };
+
+type Recovery = { build: string; eligible: () => boolean };
+type EngineResult = { state: EngineState; health: Health | null; replaced?: Health; bindFailure?: EngineBindFailure; start?: StartNote; retryAfterMs?: number };
+
+// The guardian can fill an empty slot, never retire a listener, claim
+// configuration maintenance, or renew a plugin client's activity lease.
+export function recoverEngine(port: number, recovery: Recovery) {
+  return ensureProcess({ port, automatic: true }, recovery);
+}
+
+// Loading the module tree across a WSL drive mount can take over 10 s.
+// Only extend the startup deadline. A healthy listener still returns at once.
+export function engineStartupMs(dir = here, platform = process.platform, kernel = release()) {
+  return platform === "linux" && /microsoft/i.test(kernel) && /^\/mnt\/[a-z](?:\/|$)/i.test(dir) ? 20_000 : 8_000;
+}
+
 export async function ensureEngine(options: EngineOptions = {}) {
   const result = await ensureProcess(options);
   const health = result.health;
@@ -386,7 +405,9 @@ export async function ensureEngine(options: EngineOptions = {}) {
     const port = options.port ?? DEFAULT_PORT;
     const root = dataDir();
     if (health.port !== port || health.dataDirId !== dataDirId(root)) return result;
-    const { codexHome } = await import("./adapters/codex/codexconfig.ts");
+    // A live Codex MCP can outlast its cache directory. Reuse its loaded resolver
+    // when a new engine asks for registration after the old files are gone.
+    const codexHome = options.codexHome ?? (await import("./adapters/codex/codexconfig.ts")).codexHome;
     const { file, record } = codexRegistration(root, codexHome(), port, health.pid, health.startedAt);
     try {
       mkdirSync(dirname(file), { recursive: true });
@@ -399,18 +420,20 @@ export async function ensureEngine(options: EngineOptions = {}) {
   return result;
 }
 
-async function ensureProcess(options: EngineOptions): Promise<{ state: EngineState; health: Health | null; replaced?: Health; bindFailure?: EngineBindFailure; start?: StartNote }> {
+async function ensureProcess(options: EngineOptions, recovery?: Recovery): Promise<EngineResult> {
   const port = options.port ?? DEFAULT_PORT;
   const dir = options.dir ?? here;
   const root = canonicalDataDir(dataDir());
   const directory = engineDirectory(root);
   const probe = (timeout: number) => scopedProbe(port, timeout, options.client, directory);
   const mismatch = () => ({ state: "failed" as const, health: null, bindFailure: { port, host: "127.0.0.1", code: "CAM_DATA_DIR_MISMATCH" } });
+  const occupied = () => ({ state: "failed" as const, health: null, bindFailure: { port, host: "127.0.0.1", code: "EADDRINUSE" } });
   const check = async () => {
     const current = await probe(800);
     return current.kind === "busy" ? probe(options.patienceMs ?? 5000) : current;
   };
   const replacementBuild = (existing: Health) => {
+    if (recovery) return null;
     const known = knownBuilds.get(dir);
     if (!known || (known.build !== existing.build && known.against !== existing.build)) knownBuilds.set(dir, { build: buildOf(dir), against: existing.build });
     const build = knownBuilds.get(dir)!.build;
@@ -418,11 +441,13 @@ async function ensureProcess(options: EngineOptions): Promise<{ state: EngineSta
     return shouldReplace(existing, { build, version: versionOf(dir) }, options.force) ? build : null;
   };
   const initial = await check();
+  if (recovery && initial.kind !== "free") return { state: "busy", health: null };
+  if (initial.kind === "other") return occupied();
   if (initial.kind === "conflict") return mismatch();
   if (initial.kind === "busy") return { state: "busy", health: null };
   if (initial.kind === "engine" && !replacementBuild(initial.health)) return { state: "running", health: initial.health };
 
-  const waitMs = options.waitMs ?? 8000;
+  const waitMs = options.waitMs ?? engineStartupMs(dir);
   let unlock = takeStartLock(root);
   if (!unlock) {
     const deadline = Date.now() + WMI_START_MS + waitMs;
@@ -441,8 +466,16 @@ async function ensureProcess(options: EngineOptions): Promise<{ state: EngineSta
   try {
     // The earlier probe can be stale by the time we take the lock. Decide and replace under the same lock.
     const current = await check();
+    if (recovery && (current.kind !== "free" || !recovery.eligible() || buildOf(dir) !== recovery.build))
+      return { state: "busy", health: null };
     if (current.kind === "conflict") return mismatch();
     if (current.kind === "busy") return { state: "busy", health: null };
+    if (current.kind === "other") return occupied();
+    // An older MCP may still be polling while an upgrade removes its runtime.
+    // Never retire a working engine or launch a missing script from that copy.
+    if (!existsSync(join(dir, "proxy.ts"))) {
+      return current.kind === "engine" ? { state: "running", health: current.health } : { state: "failed", health: null };
+    }
     if (current.kind === "engine") {
       const build = replacementBuild(current.health);
       if (!build) return { state: "running", health: current.health };
@@ -454,18 +487,31 @@ async function ensureProcess(options: EngineOptions): Promise<{ state: EngineSta
         latest = await probe(300);
       }
       if (latest.kind === "conflict") return mismatch();
-      if (latest.kind === "other") return { state: "failed", health: null, bindFailure: { port, host: "127.0.0.1", code: "EADDRINUSE" } };
+      if (latest.kind === "other") return occupied();
       if (latest.kind === "engine" && latest.health.pid !== old.pid && !replacementBuild(latest.health)) return { state: "running", health: latest.health };
       if (latest.kind !== "free") return { state: "busy", health: null };
       replaced = old;
     }
-    const extraArgs = [...(options.extraArgs ?? []), ...(replaced ? ["--wait-pid", String(replaced.pid)] : [])];
-    started = await startEngine(port, extraArgs, dir, root);
+    let previous = replaced?.pid;
+    let resume = false;
+    if (options.automatic && !options.force && current.kind === "free") {
+      const build = recovery?.build ?? buildOf(dir);
+      const retryAfterMs = build && reserveEngineStart(root, port, build);
+      if (retryAfterMs) return { state: "failed", health: null, retryAfterMs };
+      const prior = guardOwner(root, port);
+      if (prior && prior.root === directory.id && gone(prior.pid)) {
+        if (prior.previousWriter && !gone(prior.previousWriter)) previous = prior.previousWriter;
+        resume = prior.build === build;
+      }
+    }
+    const extraArgs = [...(options.extraArgs ?? []), ...(previous ? ["--wait-pid", String(previous)] : []),
+      ...(resume ? ["--resume-codex"] : [])];
+    started = await startEngine(port, extraArgs, dir, root, !!recovery);
     // v0.12: the wait for the engine counts from here, once it is started. Counted from before, a slow start through
     // WMI used up most of it, and the start was reported as failed while the engine was still coming up (Windows CI,
     // 2026-11-22); `cam install` reports that as an engine that is not ready.
     const deadline = Date.now() + waitMs;
-    let viaWmi = process.platform === "win32" && started.pid !== null && !wmiFailed && process.env.CAM_ENGINE_START !== "child";
+    let viaWmi = !recovery && process.platform === "win32" && started.pid !== null && !wmiFailed && process.env.CAM_ENGINE_START !== "child";
     const note = (): StartNote => ({ via: viaWmi ? "wmi" : "child", ...(lastWmiStart ? { wmiMs: lastWmiStart.ms, ...(lastWmiStart.error ? { wmiError: lastWmiStart.error } : {}) } : {}) });
     while (Date.now() < deadline) {
       await sleep(150);
@@ -477,7 +523,7 @@ async function ensureProcess(options: EngineOptions): Promise<{ state: EngineSta
         if (viaWmi && !started.bindFailure()) {
           wmiFailed = true;
           viaWmi = false;
-          lastWmiStart = { ms: lastWmiStart?.ms ?? 0, error: "the engine it started ended at once" };
+          lastWmiStart = { ms: note().wmiMs ?? 0, error: "the engine it started ended at once" };
           started.release();
           started = await startEngine(port, extraArgs, dir, root);
           continue;

@@ -1,6 +1,6 @@
 ---
 name: session-plan
-description: Creates a structured wave execution plan with role-based assignment after user alignment. Decomposes agreed tasks into waves resolved from the session mode by `scripts/session-shape.mjs`, with optimal agent assignment, dependency ordering, and inter-wave checkpoints. Activated by session-start after Q&A phase completes.
+description: 'Use after the scope of a session is agreed: splits the tasks into waves with roles, file scopes, dependencies and checks, and presents the plan for /go. Called by session-start.'
 metadata:
   user-invocable: 'false'
   tags: orchestration, planning, waves, agents

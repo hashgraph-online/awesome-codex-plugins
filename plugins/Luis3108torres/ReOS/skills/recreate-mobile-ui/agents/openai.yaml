@@ -1,0 +1,6 @@
+interface:
+  display_name: "Recreate Mobile UI"
+  short_description: "Implemente a tela do roteiro ReOS em SwiftUI"
+  default_prompt: "Para reconstrução de iPhone, siga $reos. Com $recreate-mobile-ui, implemente a ficha de tela em SwiftUI com Liquid Glass e conserve os IDs."
+policy:
+  allow_implicit_invocation: false

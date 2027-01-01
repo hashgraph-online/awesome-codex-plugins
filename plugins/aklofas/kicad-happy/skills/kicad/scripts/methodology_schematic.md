@@ -331,10 +331,10 @@ A net is classified as a power rail by three methods:
 - **Patterns**: Names starting with `+` (e.g., `+3V3`, `+5V`, `+12V`), `V` followed by a voltage or a rail word (e.g., `V3V3`, `V1P8`, `V3.3`, `V12`, `V5REG`); `V24.RX`, `V1_CLK1`, `V2OUT` and a bare `V1` are signals
 - **Prefixes**: `VDD_*`, `VCC_*`, `VBAT_*`, `VSYS_*`, `VBUS_*`, etc.
 - **Negative, decimal and prefixed rails**: `-12V`, `-5V_F`, `-BATT`, `-VIN`, `3.3V`, `1.25V_REF`, `VEE`, `VPP`, `VM`, `VNEG`, `MCU3V3`, `D+5V`. A leading `-` before anything but a voltage or a supply name (`-RESET`) is an active-low signal; a control prefix (`PWM3V3`, `PG3V3`) or a signal word after a decimal level (`3.3V_SDA`) keeps the name a signal. `VPP` and `VM` also follow the pins: an IC pin on the net and no power pin (a PIC's ~MCLR/VPP, an op-amp node `Vm`) make it a signal unless a power symbol names it.
-- **Control suffixes win**: a name whose last `_` part is a control or status word (`VCC_EN`, `3V3_PG`, `VBUS_SENSE`, `PWR_ON`) is a signal about the rail, not the rail, unless the net is in the power-symbol or project power-rail set.
+- **Control suffixes win**: a name whose last `_` part (trailing digits, `~`, braces and `#` aside) is a control, status, monitor or sense word (`VCC_EN`, `3V3_PG`, `PWR_OK2`, `VBUS_SENSE`, `5V_FAULT`, `12V_{FB}`, `VBAT_MEAS`, `PWR_ON`; `VCC_DIV` stays a supply), an ADC tap of a battery, bus or input rail (`VBAT_ADC`; `VDD_ADC` supplies an ADC), or a power-LED node (`PWR_LED_K`) is a signal about the rail, not the rail, unless the net is in the power-symbol or project power-rail set.
 - **Escaped slash**: the sheet path is split off at a real `/` only; a label joined with an escaped `{slash}` is a rail only when every part is one (`5V{slash}3V3` is, `SDIO_CMD{slash}3V3` is not). An enable or sense prefix keeps a `_VCC` / `_VDD` name a signal (`EN_VCC`, `EN_EXT_VDD`).
 
-**Method 3 — Rails recognised by their pins** (`topology_rail_nets()`): a named net that no name rule or power symbol makes a rail is still a power net to most schematic detectors when its pins make it a supply. Every IC pin on it is a supply input (`power_in` named like a supply), a supply-named passive pin, or a power output, and a capacitor on it goes to ground. Other passive pins are allowed only beside a pin KiCad types as power (a load-switch FET drawn as an IC). A resistor to ground (a divider midpoint), `REF` in the name, or a motor-driver output keeps the net a signal, as does a bridge-named `power_out` (`OUT1` beside an `OUT2` on another net) of a part that is not a power-management IC: it is not a supply by itself. This is how `CAN_VCC_PROTECTED` or `4.5V-28V IN` become rails. These rails are not listed in `statistics.power_rails`, and `rail_voltages` reads no voltage from their names (one comes only from a regulator that drives the net or from the project config), so a PCB run given `--schematic` does not see them.
+**Method 3 — Rails recognised by their pins** (`topology_rail_nets()`): a named net that no name rule or power symbol makes a rail is still a power net to most schematic detectors when its pins make it a supply. Every IC pin on it is a supply input (`power_in` named like a supply), a supply-named passive pin, or a power output, and a capacitor on it goes to ground. Other passive pins are allowed only beside a pin KiCad types as power (a load-switch FET drawn as an IC). A resistor to ground (a divider midpoint), `REF` in the name, or a motor-driver output keeps the net a signal, as does a bridge-named `power_out` (`OUT1` beside an `OUT2` on another net) of a part that is not a power-management IC: it is not a supply by itself. This is how `CAN_VCC_PROTECTED` or `4.5V-28V IN` become rails. A bare `PWR` or `POWER`, a `V1+` / `V2-` name and a switched rail (`5V_ON`, `12VON`; not `PWR_ON`) are rails only by their pins too, when a `power_in` or `power_out` pin of a part other than a power symbol or flag sits on the net (`pin_gated_rail_nets()`). These rails are not listed in `statistics.power_rails`, and `rail_voltages` reads no voltage from their names (one comes only from a regulator that drives the net or from the project config), so a PCB run given `--schematic` does not see them.
 
 A net is considered a power net if **any** of the three methods matches, except where a check reads rails by name only (methods 1 and 2), for example current-sense detection (which sides of a shunt are supply or ground), solder-jumper detection, RS-001 (a net counts by name or by a `power_in` pin, and a reference node such as `VREF` or `2V5_REF` only when an IC takes its supply from it), LB-001 label aliases, the rail voltages read from net names (`rail_voltages`), the IC logic level VM-001 takes from the IC's rails, and the PP-001 rule that a name-recognised rail is always a DC rail, where a rail known only by its pins is a DC rail only if it has a source or is not AC-coupled.
 
@@ -342,8 +342,12 @@ A net is considered a power net if **any** of the three methods matches, except 
 
 `is_ground_name()` checks:
 - **Exact matches**: `GND`, `VSS`, `AGND`, `DGND`, `PGND`, `GNDPWR`, `GNDA`, `GNDD`, `SGND`, `0V`, `AVSS`, `DVSS`, `GROUND` (any case)
-- **Patterns**: Starts or ends with `GND`, starts with `VSS`, a zero-volt name (`0VA`, `0V_A`; not `0V5` or `0V_10V`), a battery negative (`BATT-`, `VBAT_N`), or a ground word as one part of the name (`AGND_CODEC`, `PGND_3V3`, `HEATER_GND_1`; not a pin-named `Net-(U1-GND)`)
-- **Not ground**: `COM` unless a power symbol names it (a switch, relay or transformer common), and a virtual ground (`VGND`, `HP_VGND`, `Virtual_Ground`), which sits at mid-rail
+- **Patterns**: Starts or ends with `GND`, starts with `VSS`, a zero-volt name (`0VA`, `0V_A`; not `0V5`, or `0V_10V` unless a power symbol names it), a battery negative (`BATT-`, `VBAT_N`, `-BATT`, `-VBAT`), or a ground word as one part of the name (`AGND_CODEC`, `PGND_3V3`, `HEATER_GND_1`; not a pin-named `Net-(U1-GND)`)
+- **Not ground**: `COM` unless a power symbol names it (a switch, relay or transformer common); a virtual ground (`VGND`, `HP_VGND`, `Virtual_Ground`), which sits at mid-rail; a ground name ending in a control or status word (`GND_EN`, `GNDDETECT`, `GND_PG`); a supply voltage followed by a word that ends in `GND` (`+12V_F19_BKGND`); and `0VCC` / `0VDD`, which are supplies
+
+`is_ground()` on the context also accepts a net by what sits on it (`ground_evidence_nets()`), whatever it is called: a one-pin ground symbol (`power:GND`, the SPICE ground `0`) on a net another label names (a global label `THERMISTOR_B` on the board ground, or a board ground KiCad names `Earth`), unless the name reads as a supply; an earth-class symbol (`power:Earth`, `Earth_Protective`, `Chassis`) is never evidence; and a `COM` net that carries a ground label, an IC ground pin (`GND1`) or the `COM` pin of an isolated converter (a part with `VOUT+` / `VOUT-` pins). A relay, multiplexer or switch `COM` stays a common, and a reference two symbols share (`#PWR?`) is no evidence.
+
+A VSS net that a regulator output drives (its part's own ground is on another net; the `-Vout` of a converter with both `+Vout` and `-Vout` only beside its `COM` or `0V` pin, else it is the output's own return), or that the project config gives a negative voltage, is a supply: a power net to `is_power_net()` and not ground to `is_ground()` (`vss_supply_rail_nets()`), unless a ground symbol other than VSS (`power:GND`) sits on it and joins it to the board ground.
 
 ---
 
@@ -426,6 +430,7 @@ Detectors share one netlist query method and one helper function:
 - Mid-point net has >4 pins and is a named power rail → bus, not divider output
 - Either resistor is 0Ω → wire jumper, not divider
 - Both non-shared nets are ground → not meaningful
+- Top net holds only IC inputs (and capacitors or diodes to ground) while the mid-point has a source of its own → a series resistor into the input, not a divider (dropped after RC filter detection, so its resistors still stay out of RC pairing)
 
 **Feedback network separation**: If the mid-point net connects to an IC pin named `"FB"`, `"ADJ"`, or `"COMP"`, the divider is tagged as a feedback network and separated from generic voltage dividers.
 
@@ -454,7 +459,7 @@ Detectors share one netlist query method and one helper function:
 
 #### 9.3 LC Filters
 
-**Pattern**: Inductor and capacitor sharing one non-power net.
+**Pattern**: Inductor and capacitor sharing one non-power net, with the capacitor's other end on ground, a supply rail, earth or a return net (the capacitor is the shunt element; a DC block, coupling or bootstrap capacitor is not paired).
 
 Same approach as RC filters but for L-C pairs. Computes resonant frequency: `f = 1 / (2π × √(L × C))` and characteristic impedance: `Z = √(L / C)`.
 
@@ -523,7 +528,7 @@ Pin names are normalized (trailing digits stripped: `FB1` → `FB`, `SW2` → `S
 
 Identifies:
 - **TVS diodes**: Diode type with `"tvs"`, `"esd"`, `"transient"` in lib_id/value
-- **Varistors/MOVs**: Varistor type or `V` prefix
+- **Varistors/MOVs**: Varistor type: an RV, VAR or MOV reference, or a V reference whose symbol, value, footprint or description names a varistor
 - **Polyfuses/PTCs**: Thermistor type with `"fuse"`, `"polyfuse"`, `"pptc"` keywords
 - **ESD protection ICs**: IC type with ESD-related keywords (TI TPD series, ON Semi, etc.)
 - **Series termination resistors**: R ≤ 100Ω on high-speed nets (USB, CAN, Ethernet)
@@ -694,7 +699,7 @@ Checks for label type mismatches:
 
 ### 10.5 PWR_FLAG Audit
 
-Identifies power nets that lack a PWR_FLAG symbol. KiCad's ERC requires PWR_FLAG on nets driven only by power pins (e.g., a connector providing power) — without it, ERC reports "power pin not driven."
+Identifies nets with a power input pin and no power output pin or PWR_FLAG symbol, power-symbol rails and other nets alike. KiCad's ERC requires PWR_FLAG on nets driven only by power pins (e.g., a connector providing power) — without it, ERC reports "power pin not driven." A power input pin with a no-connect flag on it is not checked, and a net flagged no-connect is reported only when it is a power-symbol rail. When a sub-sheet is read on its own, a net that leaves it is skipped, since another sheet can drive it: one with a hierarchical or global label, a global power symbol, or a hidden power input pin.
 
 ### 10.6 Footprint Filter Validation
 

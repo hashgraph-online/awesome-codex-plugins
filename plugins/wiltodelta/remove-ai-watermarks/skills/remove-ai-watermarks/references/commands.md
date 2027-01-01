@@ -322,8 +322,15 @@ remove-ai-watermarks text all article.md -o article_clean.md --invisible --seed 
 ```
 
 `text identify` and `text metadata` need no optional extras: they inspect and
-strip C2PA 2.3/2.4 Appendix A.8 (`C2PATXT\0`), Appendix A.9 (`-----BEGIN C2PA
-MANIFEST-----`), Appendix A.7 (`text/html` `<head>`), `VSRMark`
+strip C2PA 2.x Appendix A.3.3 SVG `<metadata><c2pa:manifest>`, C2PA 2.3/2.4
+Appendix A.8 (`C2PATXT\0`), Appendix A.9 (`-----BEGIN C2PA MANIFEST-----`),
+Appendix A.7 (`text/html` `<head>`), SVG `<metadata>` XMP/IPTC/TC260/remote
+C2PA declarations, embedded base64 rasters (`jpeg`/`png`/`webp`/`gif`/`avif`/
+`heic`/`heif`/`jxl`/`tiff` and nested `svg+xml`) inside SVG `<image>`,
+`<feImage>`, CSS `url(...)`, and `<foreignObject><img>` (all also handled by
+`identify` and `metadata` on `.svg`; for embedded-raster pixel cleaning inside
+hybrid SVGs such as Gemini `SVG_LAYERING`, use `all`, `visible`, or `invisible`
+on `.svg`), `VSRMark`
 (`com.cognitive-proof.vsrmark.1`), Unicode Tags (`U+E0000`..`U+E007F`), and
 zero-width steganography while preserving valid Emoji `U+FE0E`/`U+FE0F` and
 Emoji `U+200D` ZWJ sequences. Without `-o`, `text` commands write
@@ -334,13 +341,12 @@ unwatermarked local causal LM (default Transformers backend with
 `wiltodelta/raiw-text-rewriter-12b`, `text` extra; `diffusion` remains
 compatible).
 Since CLI 0.63.0, both regeneration commands accept `--rewriter-model`,
-`--rewriter-backend transformers|mlx|ollama`, `--ollama-url`, and `--strict-residual`. For Apple silicon MLX,
+`--rewriter-backend transformers|mlx|ollama|api`, `--ollama-url`, and `--strict-residual` (`api` and `--api-*` flags since CLI 0.94.8). For Apple silicon MLX,
 install `text-mlx` and pass `--rewriter-backend mlx` (defaults to
 `wiltodelta/raiw-text-rewriter-12b-mlx-4bit`, overridable via `--rewriter-model`). `text all` requires
 `--invisible` with these options. The MLX backend uses the same acceptance guards
 and refuses truncated completions; it does not establish stronger removal or
-meaning preservation. These options require a build whose `--help` lists them;
-this pending surface is not a published release claim. This is best-effort:
+meaning preservation. This is best-effort:
 invalid candidates can be refused, and a returned rewrite is not a verified
 private-provider watermark removal. Review facts and language before using it.
 For a model already served by local Ollama, install `text-api` and pass
@@ -402,7 +408,7 @@ Install `video-detect`, plus `diffusion` for VAE. Auto tries codec, zero-noise V
 then noise 0.15 and 0.25. Output is at most 12 fps and defaults to
 `SOURCE_message_processed.mp4`. Processing requires one video
 stream (CFR, VFR, or non-zero start PTS) and optional audio, with
-MP4/MOV/M4V/MKV/WebM output. Audio is copied and checked,
+MP4/MOV/M4V/MKV/WebM/AVI/FLV output (use MP4, MOV, MKV, or WebM to preserve VFR or non-zero start PTS). Audio is copied and checked,
 not cleaned. Metadata is dropped. Quality can change visibly; JSON output reports
 delivered metrics and `quality_passed`.
 

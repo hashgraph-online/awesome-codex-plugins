@@ -1,0 +1,8 @@
+{
+  "name": "tentek-seo",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "wordstat-bridge-mcp": "1.0.3"
+  }
+}

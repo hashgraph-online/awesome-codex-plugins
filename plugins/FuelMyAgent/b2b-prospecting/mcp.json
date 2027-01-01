@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "prospecting-data": {
+      "type": "streamable-http",
+      "url": "https://mcp.apify.com/?tools=muhammadafzal/linkedin-people-company-lead-suite,muhammadafzal/linkedin-profile-data-extractor,muhammadafzal/clutch-agency-leads-intelligence,muhammadafzal/analyze-agency-reviews,muhammadafzal/ai-lead-enrichment,muhammadafzal/disposable-email-domains-scraper"
+    }
+  }
+}

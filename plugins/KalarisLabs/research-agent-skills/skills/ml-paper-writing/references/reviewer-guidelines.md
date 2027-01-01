@@ -2,7 +2,7 @@
 
 This reference documents how reviewers evaluate papers at major ML/AI conferences, helping authors anticipate and address reviewer concerns.
 
-**For systems conference reviewer guidelines (OSDI, NSDI, ASPLOS, SOSP)**, see the [systems-paper-writing](../../systems-paper-writing/) skill.
+**For systems conference reviewer guidelines (OSDI, NSDI, ASPLOS, SOSP)**, consult the systems-paper-writing skill for conference-specific reviewer evaluation criteria.
 
 ## Contents
 

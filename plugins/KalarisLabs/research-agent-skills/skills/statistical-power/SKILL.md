@@ -95,6 +95,15 @@ power_curve(test="t_ind", effect_size=0.5, n_range=range(10, 120, 5),
             save="power_curve.png")
 ```
 
+The same file answers a single question from the command line, for `t_ind`, `anova` and `correlation` (two-sided):
+
+```bash
+python scripts/power.py sample-size --test t_ind --effect-size 0.5 --power 0.80
+# n per group = 64
+```
+
+`power` and `mde` work the same way with `--n`; see `--help`.
+
 Supported `test=` values: `t_ind` (two independent means), `t_paired`/`t_one` (paired or one-sample mean), `anova` (one-way), `two_proportions`, `one_proportion`, `correlation`, `chi2` (goodness-of-fit / contingency via effect size *w*), `linear_regression` (R² increment / f²). Full argument tables and the underlying statsmodels calls are in `references/closed_form_recipes.md`.
 
 ---
@@ -222,3 +231,9 @@ For simulation: also state the data-generating assumptions (baseline rate, resid
 - Label speculation as speculation; separate established evidence from new hypotheses.
 - Treat version-specific details here as possibly outdated: confirm them against the official documentation for the installed version.
 - Ask before actions that cost money, consume shared GPUs or cloud quota, touch personal or patient data, or cannot be undone.
+
+## Simulation-based power for cluster and multilevel designs
+
+Balanced cluster-randomised trial, Gaussian outcome: `python scripts/power_cluster_sim.py --effect 0.4 --icc 0.05 --cluster-size 20 --clusters-per-arm 15 20 --check-null --json`.
+Read `references/simulation-multilevel.md` first. It states when to use R `simr` or `DeclareDesign` instead and the reporting rules
+(ICC range, null check, Monte Carlo interval, design effect). Package versions are in `references/facts.yaml`.

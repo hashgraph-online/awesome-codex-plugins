@@ -1,6 +1,6 @@
 ---
 name: okdata-creator-report
-description: "Is this creator worth sponsoring, and at what price? For one to five creators on Douyin's Xingtu or Xiaohongshu's Pugongying (or Bilibili's Huahuo and WeChat's Huxuan, where they are listed): rates, audience, recent posts' performance and cost figures, a row per creator; your AI adds the verdict. Use when the user asks this about Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, WeChat Channels. 这个达人值不值得投？报价多少？给 1 到 5 个抖音星图或小红书蒲公英达人（B站花火、微信互选上的也行），取报价、粉丝画像、近期作品表现和成本数据，每位达人一行；值不值得投由你的 AI 给出判断。"
+description: "Is this creator worth sponsoring, and at what price? For one to five creators on Douyin's Xingtu or Xiaohongshu's Pugongying (or Bilibili's Huahuo and WeChat's Huxuan, where they are listed): rates, audience, recent posts' performance and cost figures, a row per creator; your AI adds the verdict. Use when the user asks this about Douyin, Xiaohongshu (RedNote), Bilibili. 这个达人值不值得投？报价多少？给 1 到 5 个抖音星图或小红书蒲公英达人（B站花火、微信互选上的也行），取报价、粉丝画像、近期作品表现和成本数据，每位达人一行；值不值得投由你的 AI 给出判断。"
 license: MIT
 ---
 
@@ -10,7 +10,7 @@ license: MIT
 
 For one to five creators on Douyin's Xingtu or Xiaohongshu's Pugongying (or Bilibili's Huahuo and WeChat's Huxuan, where they are listed): rates, audience, recent posts' performance and cost figures, a row per creator; your AI adds the verdict.
 
-Runs on 5 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, WeChat Channels. Example: 5 calls on Douyin, at most $0.065.
+Runs on 3 platforms: Douyin, Xiaohongshu (RedNote), Bilibili. Example: 5 calls on Douyin, at most $0.069.
 
 ## Inputs
 
@@ -40,20 +40,16 @@ Runs on 5 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bi
 | Douyin | creatorRates | `douyin.get.xingtu_creator_rate` | $0.045 per call | `id` |
 | Douyin | creatorAudience | `douyin.get.xingtu_creator_audience` | $0.005 per call | `id` |
 | Douyin | creatorMetrics | `douyin.metrics.xingtu_creator` | $0.005 per call | `id` |
-| Douyin | creatorPosts | `douyin.list.xingtu_creator_videos` | $0.005 per call · about 20 videos per page | `id` |
+| Douyin | creatorPosts | `douyin.list.xingtu_creator_videos` | $0.009 per call · about 20 videos per page | `id` |
 | Xiaohongshu (RedNote) | creatorSearch | `xiaohongshu.search.pgy_creators` | $0.045 per call · about 20 creators per page | `query` |
 | Xiaohongshu (RedNote) | creatorProfile | `xiaohongshu.get.pgy_creator` | $0.045 per call | `id` |
 | Xiaohongshu (RedNote) | creatorRates | `xiaohongshu.metrics.pgy_creator_cost` | $0.045 per call | `id` |
 | Xiaohongshu (RedNote) | creatorAudience | `xiaohongshu.get.pgy_creator_audience` | $0.045 per call | `id` |
 | Xiaohongshu (RedNote) | creatorMetrics | `xiaohongshu.metrics.pgy_creator` | $0.045 per call | `id` |
 | Xiaohongshu (RedNote) | creatorPosts | `xiaohongshu.list.pgy_creator_notes` | $0.075 per call · about 8 notes per page | `id` |
-| WeChat Official Accounts | creatorSearch | `wechat_mp.huxuan.creators.search` | $0.19 per call · about 30 creators per page | nothing |
-| WeChat Official Accounts | creatorProfile | `wechat_mp.huxuan.creators.get` | $0.095 per call | `id` |
-| WeChat Official Accounts | creatorPosts | `wechat_mp.huxuan.creators.articles.list` | $0.19 per call · about 20 articles per page | `id`, `start_date`, `end_date` |
 | Bilibili | creatorSearch | `bilibili.huahuo.creators.search` | $0.028 per call · about 20 creators per page | `query` |
 | Bilibili | creatorProfile | `bilibili.huahuo.creators.get` | $0.016 per call | `id` |
-| WeChat Channels | creatorProfile | `wechat_channels.huxuan.creators.get` | $0.095 per call | `id` |
-| WeChat Channels | creatorPosts | `wechat_channels.huxuan.creators.videos.list` | $0.19 per call · about 20 videos per page | `id`, `start_date`, `end_date` |
+| Bilibili | creatorPosts | `bilibili.list.huahuo_creator_videos` | $0.016 per call · about 10 videos per page | `id` |
 
 ## How to call it
 
@@ -100,4 +96,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 More: https://okdata.online/skills/creator-report/?src=skill-okdata-creator-report · 中文：https://okdata.online/zh/skills/creator-report/?src=skill-okdata-creator-report
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

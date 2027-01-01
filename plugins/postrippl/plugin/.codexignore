@@ -1,0 +1,19 @@
+# Local files that should never ship with the plugin
+
+# Secrets
+.env
+.env.*
+*.key
+*.pem
+
+# Local state
+.DS_Store
+.claude/settings.local.json
+.idea/
+.vscode/
+
+# Generated files
+node_modules/
+*.log
+*.tmp
+*.zip

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Agent Device"
+  short_description: "Uso isolado da CLI em dispositivo autorizado"
+  default_prompt: "Para reconstrução de iPhone, siga $reos. Com $agent-device, consulte a CLI de navegação e captura para um pedido explícito e isolado."
+policy:
+  allow_implicit_invocation: false

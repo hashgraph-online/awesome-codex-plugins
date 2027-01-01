@@ -1,6 +1,6 @@
 {
   "name": "dodopayments",
-  "version": "0.8.0",
+  "version": "0.8.2",
   "description": "Dodo Payments tools for AI coding agents: the dodo-payments integration skill and the Dodo Payments MCP server.",
   "author": {
     "name": "Dodo Payments",

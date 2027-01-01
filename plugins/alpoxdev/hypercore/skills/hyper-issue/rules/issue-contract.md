@@ -46,6 +46,8 @@ Every body has these sections, in this order, with these exact English names:
 6. `## Acceptance` - binary checks a reviewer can run.
 7. `## Verify` - the literal command that proves the work, and what a pass looks like.
 
+For a non-deterministic target (flaky test, model or agent behavior), acceptance names the run count and the aggregation rule; one green run proves nothing.
+
 An acceptance criterion that cannot be observed is not acceptance. "Works well" is not acceptance; "`GET /api/x` returns 200 with `status: ready`" is.
 
 ## 4. The `hyper:` Block

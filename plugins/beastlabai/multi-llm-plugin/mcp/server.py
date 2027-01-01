@@ -19,7 +19,7 @@ RULES EVERY LINE HERE KEEPS (plan D3):
      ``uv`` is absent so it can *report* that absence (rule 7); a dependency, or a
      second module, is one more thing whose absence empties the tool list.
   2. **No word of its own.** Every mode word, alias, flag, exit code, state word
-     and message template is read from ``dist/cli-surface.json`` (schema v7). The
+     and message template is read from ``dist/cli-surface.json`` (schema v8). The
      only words held here are the JSON-RPC/MCP vocabulary, the envelope's key
      names, the anchor_source spellings (``roots``, ``turn-metadata``,
      ``env:<NAME>``), codex's turn-metadata keys and posture words, the
@@ -71,8 +71,8 @@ PLUGIN_MANIFEST_PATH = PLUGIN_ROOT / ".codex-plugin" / "plugin.json"
 
 #: Bumped in lockstep with ``packaging/common/surface.py``'s
 #: ``SURFACE_SCHEMA_VERSION``; ``test_surface_schema_version_matches`` compares
-#: the two constants, never a literal. 7: explicit foreground-preview flags.
-SUPPORTED_SURFACE_VERSION = 7
+#: the two constants, never a literal.
+SUPPORTED_SURFACE_VERSION = 8
 
 #: The longest a cancellation may sit unobserved (D3c). It is met by the
 #: worker's cancel-event watch in ``run_child`` (a 20 ms wait on the event, then

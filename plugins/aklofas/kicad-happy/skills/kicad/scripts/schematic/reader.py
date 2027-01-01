@@ -13,9 +13,11 @@ from kicad_core.sexp import (find_all, find_first, find_deep, get_value, get_pro
                              parse_file, raw_text, unescape_string)
 from kicad_core.classify import classify_component, classify_connector, classify_ic_function
 from kicad_core.fields import DIGIKEY_FIELD_ALIASES, MANDATORY_STRIP, pick_field, pick_mpn
-from kicad_core.instances import (inline_instances, instance_variants, resolve_instance,
-                                  tilde_is_empty, variant_overrides)
+from kicad_core.instances import (alternate_symbol_fields, index_instances, inline_instances,
+                                  instance_variants, resolve_indexed, tilde_is_empty, variant_overrides)
+from kicad_core.pin_maps import lib_pin_maps, pad_map, pin_map_override
 from kicad_core.project import expand_sheet_file
+from kicad_core.rule_areas import body_box, flagged_areas, placed_box, symbol_flags
 from kicad_core.model import Component, Pin, SheetData
 from kicad_core.textvars import resolve_text_vars, unescape_text_vars
 
@@ -54,28 +56,74 @@ def _split_alnum(text: str) -> tuple[str, int]:
     return (text[:i], int(text[i:])) if i < len(text) else (text, -1)
 
 
-def _expand_stacked(num: str) -> list[str]:
+# From this file version KiCad writes a backslash before "[ ] , - \" inside a stacked pin
+# number (sch_file_versions.h); KiCad 10.0 splits the notation without honouring them.
+_STACKED_ESCAPES = 20260622
+_STACKED_SPECIAL = "[],-\\"
+
+
+def _split_unescaped(text: str, sep: str, escapes: bool, maxsplit: int = -1) -> list[str]:
+    """*text* split on *sep* as str.split does; with *escapes* a backslash before one of
+    _STACKED_SPECIAL keeps the next character in its part (the parts stay escaped)."""
+    if not escapes:
+        return text.split(sep, maxsplit)
+    parts, start, i = [], 0, 0
+    while i < len(text):
+        if text[i] == "\\" and i + 1 < len(text) and text[i + 1] in _STACKED_SPECIAL:
+            i += 2
+            continue
+        if text[i] == sep and len(parts) != maxsplit:
+            parts.append(text[start:i])
+            start = i + 1
+        i += 1
+    parts.append(text[start:])
+    return parts
+
+
+def _unescape(text: str, escapes: bool) -> str:
+    """*text* without the backslashes that escape a _STACKED_SPECIAL character."""
+    if not escapes or "\\" not in text:
+        return text
+    out, i = [], 0
+    while i < len(text):
+        if text[i] == "\\" and i + 1 < len(text) and text[i + 1] in _STACKED_SPECIAL:
+            i += 1
+        out.append(text[i])
+        i += 1
+    return "".join(out)
+
+
+def _expand_stacked(num: str, escapes: bool = False) -> list[str]:
     """Pin numbers of a KiCad stacked pin number such as "[1-5]" or "[6,7,9-11]".
 
     As KiCad's ExpandStackedPinNotation: a range needs one alphabetic prefix on both
-    ends and start <= end; malformed notation is the literal text as one number.
+    ends and start <= end; malformed notation is the literal text as one number.  With
+    *escapes* (KiCad 11, common/string_utils.cpp) a backslash before "[ ] , - \\" makes that
+    character part of the number; before any other character it is literal.
     """
     if not (num.startswith("[") and num.endswith("]")):
         return [num]
     out = []
-    for part in num[1:-1].split(","):
+    for part in _split_unescaped(num[1:-1], ",", escapes):
         part = part.strip()
         if not part:
             continue
-        if "-" in part:
-            start, end = (t.strip() for t in part.split("-", 1))
+        ends = _split_unescaped(part, "-", escapes, 1)
+        if len(ends) == 2:
+            start, end = (_unescape(t, escapes).strip() for t in ends)
             (sp, sv), (ep, ev) = _split_alnum(start), _split_alnum(end)
             if sp != ep or sv < 0 or ev < 0 or sv > ev:
                 return [num]
             out.extend(f"{sp}{v}" for v in range(sv, ev + 1))
         else:
-            out.append(part)
+            out.append(_unescape(part, escapes))
     return out or [num]
+
+
+def pin_numbers(pin: dict) -> list[str]:
+    """The contact numbers of library pin *pin* (a stacked pin has several), split as the
+    KiCad that wrote the file splits them."""
+    return pin.get("_numbers") or _expand_stacked(pin["number"])
 
 
 def extract_lib_symbols(root: list) -> dict:
@@ -89,6 +137,10 @@ def extract_lib_symbols(root: list) -> dict:
     if not lib_symbols_node:
         return {}
     tilde_empty = tilde_is_empty(get_value(root, "version"))
+    try:
+        escapes = int(get_value(root, "version")) >= _STACKED_ESCAPES
+    except (TypeError, ValueError):
+        escapes = False
 
     def _parse_single_pin(pin):
         """Parse a single pin S-expression node into a dict."""
@@ -107,6 +159,8 @@ def extract_lib_symbols(root: list) -> dict:
             "offset": list(at) if at else None,
             "hidden": hidden,
         }
+        if escapes and "\\" in pin_num:
+            parsed["_numbers"] = _expand_stacked(pin_num, True)
         alts = {str(c[1]): (str(c[2]) if len(c) > 2 else "")
                 for c in pin if isinstance(c, list) and len(c) >= 2 and c[0] == "alternate"}
         if alts:
@@ -221,6 +275,9 @@ def extract_lib_symbols(root: list) -> dict:
             "ki_fp_filters": ki_fp_filters,
             "alternates": alternates if alternates else None,
         }
+        maps, assoc = lib_pin_maps(sym)
+        if maps or assoc:
+            symbols[name]["_pin_maps"] = (maps, assoc)
         if jumper_groups or dup_pin_jumpers:
             symbols[name]["_jumper_groups"] = jumper_groups
             symbols[name]["_dup_pin_jumpers"] = dup_pin_jumpers
@@ -262,6 +319,8 @@ def compute_pin_positions(component: dict, lib_symbols: dict) -> list[Pin]:
     # In KiCad, sub-symbol _0_1 contains pins shared by all units (e.g., power pins).
     # A symbol placed with body style 2 (De Morgan) takes the alternate body's pins.
     unit_num = component.get("unit")
+    if unit_num is None:
+        unit_num = 1  # a symbol placed without a unit token is unit 1, as in KiCad
     body_style = component.get("_body_style", 1)
     alt_body = body_style == 2 and "alt_pins" in sym_def
     unit_pins_map = sym_def.get("alt_unit_pins") if alt_body else sym_def.get("unit_pins")
@@ -347,7 +406,10 @@ def compute_pin_positions(component: dict, lib_symbols: dict) -> list[Pin]:
             base_name = pin_name
             pin_name, pin_type = alt, pin["_alternates"][alt] or pin_type
 
-        for number in _expand_stacked(pin_num):
+        # KiCad 11 pin maps: the pin lands on its pad (several for a stacked pad text)
+        pads = component.get("_pin_pads")
+        numbers = _expand_stacked(pads[pin_num], True) if pads and pin_num in pads else pin_numbers(pin)
+        for number in numbers:
             entry = {
                 "number": number,
                 "name": pin_name,
@@ -769,11 +831,39 @@ def _symbol_fields(sym: list, value: str, footprint: str, tilde_empty: bool) -> 
     return fields
 
 
+def _instance_record(sym: list, uuid_val: str, si_by_uuid: dict, root_kiid: str,
+                     tilde_empty: bool) -> tuple:
+    """One placed symbol's instance data for extract_components: (sym, its candidates'
+    index_instances index, {normalized KiCad 6 path: [(value,) | None, (footprint,) | None]}
+    with the last set entry of each path, the last inline (value,) | None, the last inline
+    (footprint,) | None)."""
+    candidates = []
+    si_vf: dict = {}
+    for sheet_path, entry in si_by_uuid.get(uuid_val.lower(), ()) if uuid_val else ():
+        full = root_kiid + sheet_path
+        candidates.append({"path": full, "project": "",
+                           "reference": entry["reference"], "unit": entry["unit"]})
+        vf = si_vf.setdefault(full.rstrip("/").lower(), [None, None])
+        if entry["value_set"]:
+            vf[0] = (entry["value"],)
+        if entry["footprint_set"]:
+            vf[1] = (entry["footprint"],)
+    inline_v = inline_f = None
+    for entry in inline_instances(sym, tilde_empty):
+        candidates.append(entry)
+        if "value" in entry:
+            inline_v = (entry["value"],)
+        if "footprint" in entry:
+            inline_f = (entry["footprint"],)
+    return (sym, index_instances(candidates), si_vf, inline_v, inline_f)
+
+
 def extract_components(root: list, lib_symbols: dict, instance_uuid: str = "",
                        symbol_instances: dict | None = None, *,
                        instance_path: str | None = None, root_kiid: str = "",
                        project_name: str = "", text_ctx: dict | None = None,
-                       variant: str | None = None) -> list[Component]:
+                       variant: str | None = None,
+                       instance_cache: dict | None = None) -> list[Component]:
     """Extract all placed component instances.
 
     With *instance_path* (the sheet's full KIID path, root sheet uuid first) each symbol's
@@ -795,15 +885,33 @@ def extract_components(root: list, lib_symbols: dict, instance_uuid: str = "",
 
     With *variant* (a KiCad 10 design variant name) the instance's variant block overrides
     the attributes and fields it names; None is the default variant.
+
+    *instance_cache* (a dict the caller keeps for one hierarchy walk, with the same
+    *symbol_instances*, *root_kiid* and *project_name* on every call) holds each symbol's
+    instance candidates so a sheet file placed many times reads them once.
     """
     components = []
     file_version = get_value(root, "version")
     tilde_empty = tilde_is_empty(file_version)
-    si_by_uuid: dict = {}
-    if instance_path is not None and symbol_instances:
-        for si_path, entry in symbol_instances.items():
-            sheet_path, _, sym_uuid = si_path.rpartition("/")
-            si_by_uuid.setdefault(sym_uuid.lower(), []).append((sheet_path, entry))
+    cache = {} if instance_cache is None else instance_cache
+    if instance_path is not None:
+        si_by_uuid = cache.get("si_by_uuid")
+        if si_by_uuid is None:
+            si_by_uuid = cache["si_by_uuid"] = {}
+            for si_path, entry in (symbol_instances or {}).items():
+                sheet_path, _, sym_uuid = si_path.rpartition("/")
+                si_by_uuid.setdefault(sym_uuid.lower(), []).append((sheet_path, entry))
+        sym_records = cache.setdefault("symbols", {})
+
+    # Rule areas that set a flag reach the symbols they touch (KiCad 10); a design variant may
+    # name an alternate library symbol (KiCad 11)
+    areas = flagged_areas(root)
+    lib_nodes = {}
+    if areas or variant is not None:
+        lib_nodes = {node[1]: node for node in find_all(find_first(root, "lib_symbols") or [], "symbol")
+                     if len(node) > 1 and isinstance(node[1], str)}
+
+    delegates = []
 
     # Placed symbols are direct children of root with (symbol (lib_id ...))
     for sym in root:
@@ -857,23 +965,21 @@ def extract_components(root: list, lib_symbols: dict, instance_uuid: str = "",
         overrides = {}
 
         if instance_path is not None:
-            candidates = []
-            here = instance_path.rstrip("/").lower()
-            for sheet_path, entry in si_by_uuid.get(uuid_val.lower(), ()) if uuid_val else ():
-                candidates.append({"path": root_kiid + sheet_path, "project": "",
-                                   "reference": entry["reference"], "unit": entry["unit"]})
-                if (root_kiid + sheet_path).rstrip("/").lower() == here:
-                    if entry["value_set"]:
-                        value = entry["value"]
-                    if entry["footprint_set"]:
-                        footprint = entry["footprint"]
-            for entry in inline_instances(sym, tilde_empty):
-                candidates.append(entry)
-                if "value" in entry:
-                    value = entry["value"]
-                if "footprint" in entry:
-                    footprint = entry["footprint"]
-            hit = resolve_instance(candidates, instance_path, project_name)
+            # Keyed by id() but holding the symbol itself, so a reused id never matches
+            rec = sym_records.get(id(sym))
+            if rec is None or rec[0] is not sym:
+                rec = sym_records[id(sym)] = _instance_record(
+                    sym, uuid_val, si_by_uuid, root_kiid, tilde_empty)
+            _sym, index, si_vf, inline_v, inline_f = rec
+            # The KiCad 6 entry for this path, then any inline value / footprint
+            si_v, si_f = si_vf.get(instance_path.rstrip("/").lower(), (None, None))
+            for got in (si_v, inline_v):
+                if got is not None:
+                    value = got[0]
+            for got in (si_f, inline_f):
+                if got is not None:
+                    footprint = got[0]
+            hit = resolve_indexed(index, instance_path, project_name)
             if hit is not None:
                 if hit["reference"]:
                     ref = hit["reference"]
@@ -920,8 +1026,14 @@ def extract_components(root: list, lib_symbols: dict, instance_uuid: str = "",
         if tilde_empty:
             _props = {k: _field(v, True) for k, v in _props.items()}
         sym_def = (lib_symbols.get(lib_name) if lib_name else None) or lib_symbols.get(lib_id, {})
-        # A power symbol keeps its own Value: KiCad names its net without the variant
+        # A power symbol keeps its own Value: KiCad 10 names its net without the variant (KiCad 11
+        # names it by the variant's or the alternate's Value, conn_facts.cpp)
         var_fields = {} if sym_def.get("is_power") else overrides.get("fields", {})
+        if overrides.get("symbol_override") and not sym_def.get("is_power"):
+            # The variant's alternate library symbol supplies each field the variant does not
+            # set (SCH_SYMBOL::GetFieldText); pins and connectivity stay this symbol's
+            var_fields = {**alternate_symbol_fields(lib_nodes, lib_id, overrides["symbol_override"],
+                                                    tilde_empty, lib_name=lib_name), **var_fields}
         if var_fields:
             value = var_fields.get("Value", value)
             footprint = var_fields.get("Footprint", footprint)
@@ -936,13 +1048,26 @@ def extract_components(root: list, lib_symbols: dict, instance_uuid: str = "",
         if "dnp" in overrides:
             dnp_token = "yes" if overrides["dnp"] else "no"
         on_board = overrides.get("on_board", get_value(sym, "on_board") != "no")
+        exclude_from_sim = overrides.get("exclude_from_sim", get_value(sym, "exclude_from_sim") == "yes")
+        # The part is classified with this in_bom: an area changes its flags, never what it is
+        symbol_in_bom = in_bom
+        if areas:
+            # An area adds its flags over the symbol's and its variant's, never clears one
+            # (SCH_ITEM::ResolveDNP and ResolveExcludedFrom*)
+            lib_node = (lib_nodes.get(lib_name) if lib_name else None) or lib_nodes.get(lib_id)
+            box = body_box(lib_node, 1 if unit_num is None else unit_num, body_style) if lib_node else None
+            area_flags = symbol_flags(areas, box and placed_box(box, x, y, angle, mirror_x, mirror_y))
+            if area_flags.get("dnp"):
+                dnp_token = "yes"
+            in_bom = in_bom and area_flags.get("in_bom", True)
+            on_board = on_board and area_flags.get("on_board", True)
+            exclude_from_sim = exclude_from_sim or area_flags.get("exclude_from_sim", False)
         unit_count = sum(1 for u in (sym_def.get("unit_pins") or {}) if u > 0)
         if text_ctx is not None:
             fields = [(name, var_fields.get(name, text))
                       for name, text in _symbol_fields(sym, value, footprint, tilde_empty)]
             flags = {"in_bom": in_bom, "on_board": on_board, "dnp": dnp_token == "yes",
-                     "exclude_from_sim": overrides.get(
-                         "exclude_from_sim", get_value(sym, "exclude_from_sim") == "yes")}
+                     "exclude_from_sim": exclude_from_sim}
             text = SymbolText(fields, ref, unit_num, unit_count, lib_id, sym_def, flags, text_ctx)
             registry = text_ctx.get("registry")
             if registry is not None:
@@ -1014,8 +1139,8 @@ def extract_components(root: list, lib_symbols: dict, instance_uuid: str = "",
         # A stacked pin ("[1-5]") counts once per contact, as in KiCad's netlist.
         lib_pins = sym_def.get("pins")
         if lib_pins is not None:
-            lib_pins = [p for p in lib_pins for _ in _expand_stacked(p["number"])]
-        comp["type"] = classify_component(ref, lib_id, value, is_power_sym, footprint, in_bom=in_bom,
+            lib_pins = [p for p in lib_pins for _ in pin_numbers(p)]
+        comp["type"] = classify_component(ref, lib_id, value, is_power_sym, footprint, in_bom=symbol_in_bom,
                                           description=description, pins=lib_pins)
         # Store ki_keywords for downstream analysis (e.g., P-channel detection)
         comp["keywords"] = sym_def.get("keywords", "")
@@ -1030,7 +1155,7 @@ def extract_components(root: list, lib_symbols: dict, instance_uuid: str = "",
         # Enrich connectors with external status and layout
         if comp["type"] == "connector":
             pin_count = len(lib_pins or [])
-            is_ext, conn_layout = classify_connector(lib_id, value, pin_count)
+            is_ext, conn_layout = classify_connector(lib_id, value, pin_count, footprint)
             comp["is_external_connector"] = is_ext
             comp["connector_layout"] = conn_layout
 
@@ -1046,6 +1171,14 @@ def extract_components(root: list, lib_symbols: dict, instance_uuid: str = "",
         if sym_def.get("_jumper_groups") or sym_def.get("_dup_pin_jumpers"):
             comp["_jumper_groups"] = (sym_def.get("_jumper_groups", []),
                                       sym_def.get("_dup_pin_jumpers", False))
+        # KiCad 11 pin maps: the active variant's override, else the symbol's
+        ovr = overrides.get("pin_map_override") or pin_map_override(find_first(sym, "pin_map_override"))
+        if ovr and ovr["mode"] == "delegate":
+            delegates.append((comp, sym_def))
+        elif ovr or sym_def.get("_pin_maps"):
+            if ovr:
+                comp["_pin_ovr"] = ovr
+            _apply_pin_pads(comp, sym_def, ovr)
         # Compute absolute pin positions
         comp["pins"] = compute_pin_positions(comp, lib_symbols)
         # Store unit-valid pin numbers for pin_nets filtering
@@ -1053,7 +1186,31 @@ def extract_components(root: list, lib_symbols: dict, instance_uuid: str = "",
 
         components.append(comp)
 
+    # A delegating unit takes the override of its reference's unit 1, and a delegating unit 1
+    # the library default (SCH_SYMBOL::resolveDelegatedPinMapOverride; KiCad looks through the
+    # whole hierarchy, this sheet only here)
+    for comp, sym_def in delegates:
+        ref = comp["reference"].lower()
+        unit1 = next((c for c in components if c is not comp and (c["unit"] or 1) == 1
+                      and c["reference"].lower() == ref), None)
+        _apply_pin_pads(comp, sym_def, unit1.get("_pin_ovr") if unit1 else None)
+        comp["pins"] = compute_pin_positions(comp, lib_symbols)
+        comp["_unit_pins"] = {p["number"] for p in comp["pins"]}
+
     return components
+
+
+def _apply_pin_pads(comp: dict, sym_def: dict, override: dict | None) -> None:
+    """Store the component's pin -> pad map (KiCad 11; only the pins whose pad differs) and put
+    its jumper groups on those pads, since its pins are now numbered by pad."""
+    maps, assoc = sym_def.get("_pin_maps") or ({}, [])
+    pads = pad_map(maps, assoc, override, comp["footprint"])
+    if pads:
+        comp["_pin_pads"] = pads
+        if comp.get("_jumper_groups"):
+            groups, dup = comp["_jumper_groups"]
+            comp["_jumper_groups"] = ([{n for m in g for n in (_expand_stacked(pads[m], True) if m in pads else [m])}
+                                       for g in groups], dup)
 
 
 def extract_wires(root: list) -> list[dict]:
@@ -1307,7 +1464,8 @@ def parse_single_sheet(path: str, instance_uuid: str = "",
                        symbol_instances: dict | None = None, *,
                        instance_path: str | None = None, root_kiid: str = "",
                        project_name: str = "", text_ctx: dict | None = None,
-                       variant: str | None = None, root: list | None = None) -> SheetData:
+                       variant: str | None = None, root: list | None = None,
+                       instance_cache: dict | None = None) -> SheetData:
     """Parse a single .kicad_sch file and return raw extracted data.
 
     If instance_uuid is provided, remap component references from the
@@ -1316,7 +1474,8 @@ def parse_single_sheet(path: str, instance_uuid: str = "",
     If symbol_instances is provided, use it as fallback for remapping when
     inline (instances) blocks are absent.
 
-    instance_path / root_kiid / project_name / text_ctx / variant: see extract_components;
+    instance_path / root_kiid / project_name / text_ctx / variant / instance_cache: see
+    extract_components;
     this file's title block becomes the first sheet of text_ctx's chain.  A sub-sheet's
     variant block is the one of its instance on *instance_path*.  *root* is the file's
     parsed tree when the caller has it.
@@ -1334,7 +1493,7 @@ def parse_single_sheet(path: str, instance_uuid: str = "",
                                     symbol_instances=symbol_instances,
                                     instance_path=instance_path, root_kiid=root_kiid,
                                     project_name=project_name, text_ctx=text_ctx,
-                                    variant=variant)
+                                    variant=variant, instance_cache=instance_cache)
     wires = extract_wires(root)
     labels = extract_labels(root)
     junctions = extract_junctions(root)

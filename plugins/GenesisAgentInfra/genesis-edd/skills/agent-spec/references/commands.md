@@ -49,10 +49,18 @@ ways:
 It never looks the CLI up on PATH or in the project. It refuses to run a CLI
 that sits inside the project it would judge (`runtime_inside_project`, layer
 machine, owner user). The fix is an install outside the project. In a plugin
-install, the first run may install the pinned npm dependencies inside the
-Genesis EDD package, and then Genesis Map
+install, the first run may install the pinned npm dependencies
+and then Genesis Map
 ([Genesis Map, the tool](#genesis-map-the-tool)). That needs network access,
-and outside a sandbox it may need the user's approval.
+and outside a sandbox it may need the user's approval. Packaged Codex
+installs use `~/.cache/genesis-edd/installs/` for dependencies and Map state
+to preserve the plugin fingerprint. Keep both outside the application.
+
+For a new project, `init` and `spec new` report `direct_setup` when a local
+run needs Git setup. A valid `spec validate` result carries it in `must_show`.
+Include it with the Direct plan. Only `initialize_git` offers an
+`after_approval` command. `git_unavailable` means the tool or work tree
+needs attention. These commands never initialize Git themselves.
 
 Every command prints JSON and takes `--repo <app>`. A refusal prints
 `{ error, code, gaps[, must_show] }` and exits 1. Each gap has these fields:
@@ -174,8 +182,8 @@ uv tool install --python 3.12 "git+https://github.com/GenesisAgentInfra/genesis@
   The skip is then the attempt on record: taking the variable away does not
   install Genesis Map later, `edd map install` does.
 
-The attempt is recorded in `.genesis-map.json` in the Genesis EDD package's
-own folder before anything is started, and is not made again by itself: one
+The attempt is recorded in `.genesis-map.json` beside the dependency tree
+before anything is started, and is not made again by itself: one
 that was killed half way stays on record as `interrupted`. It gets 75
 seconds in all, so the command it runs in front of is not kept waiting; a
 slower install is stopped and reported as failed. After an attempt that

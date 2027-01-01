@@ -1,36 +1,10 @@
-# B2B segments (optional layer)
+# Amazon Business mix
 
-Apply **only** when B2B sales (and ideally units) columns are mapped. All thresholds are **tunable** — document in the report.
+Include each available measure by default. Check sales and units independently. An omitted, null or partially populated measure cannot support a complete total. An explicit zero can. Label unavailable measures and continue the sales and traffic analysis.
 
-## B2B share (ASIN level)
+For each measure verify the same scope, attribution, currency where applicable and a subset between zero and total on every contributing row. With compact inputs, accept an explicit upstream validation covering all contributing rows. If only comparable aggregate amounts are known, label their ratio provisional and withhold the residual. If the check fails, show the observed figures separately and withhold the share and residual.
 
-- `b2b_share_pct = 100 * b2b_sales / total_ordered_sales` when `total_ordered_sales > 0`
-
-## Top B2B ASINs
-
-- Rank by **B2B revenue** descending; take top **N** (default 15)
-- Include: ASIN, title (if mapped), total revenue, B2B revenue, B2B share %, B2B units if available
-
-## B2B-heavy products
-
-- ASINs where **B2B share >** user threshold (default **50%**)
-- Sort by B2B revenue or B2B share — state sort
-- Interpretation: may warrant quantity discounts, Business-only offers — **hypothesis**, confirm with catalog strategy
-
-## B2B growth opportunities
-
-- ASINs with **high total revenue** but **low B2B share**
-- Example from legacy spec: total revenue above **median** (or P50) of ASINs with sales **and** B2B share **<** **10%** — replace median/threshold with user rules
-- Frame as "test Business price / eligibility" not guaranteed lift
-
-## Non-B2B residual
-
-- Only set `non_b2b_sales = total_sales - b2b_sales` when:
-  - `total_sales` is the same "ordered product sales" basis as B2B breakdown in the export, and
-  - B2B is a **subset** of total in that report definition
-- If unsure, report **total** and **B2B** only. Do not label the residual "consumer-attributed" or "B2C revenue."
-
-## When B2B columns are missing
-
-- Omit sections 4 and 7 in `report-template.md` or mark **B2B N/A — columns not in file**
-- Continue traffic and sales analysis in full
+- B2B revenue share = 100 × sum of B2B ordered sales / sum of total ordered sales. Apply the same method to units. A zero denominator gives N/A.
+- Label total minus validated B2B as **non-B2B residual**. It does not establish consumer attribution.
+- Rank products by B2B revenue descending. Flag B2B-heavy products at ≥50% of their own sales unless the seller specifies another threshold.
+- For growth questions, screen for products above the median positive sales amount with under 10% B2B share. State the thresholds. Use actual mix and volume to suggest checking eligibility or testing quantity tiers. Avoid promising lift.

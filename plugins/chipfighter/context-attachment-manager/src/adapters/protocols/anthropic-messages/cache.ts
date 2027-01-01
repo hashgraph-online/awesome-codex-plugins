@@ -1,7 +1,7 @@
 // Purpose: v0.10 — keep Claude Code's prompt cache readable after the engine changed the history. Claude Code marks
 // the end of each request for the cache: the last two messages (with two marks in the system prompt, the four
 // allowed). A read lands only where an earlier request wrote a mark; Anthropic looks back from this request's marks
-// for one, but in a long-task eval (docs/v0.10/plan.md) it missed marks 6 places back, while a mark put on the very
+// for one, but in a long-task eval (docs/history/v0.10/plan.md) it missed marks 6 places back, while a mark put on the very
 // place was read every time. When the engine changes a message (an earlier turn's images become placeholders),
 // Claude Code's marks all sit after the change; 7–9 requests a run read only the system prompt and wrote the whole
 // conversation again. So the engine places the message marks itself:
@@ -20,7 +20,7 @@ import { link } from "./thinking.ts";
 type Json = Record<string, any>;
 export type Mark = { message: number; block: number };
 // What a sent request leaves to read: its messages' prefix hashes (hashes[i] covers messages 0..i) and its marks.
-export type SentPrefix = { hashes: string[]; marks: Mark[] };
+export type SentPrefix = { hashes: string[]; marks: Mark[]; through: string[] };
 const MAX_MARKS = 4;
 // How many sent requests a session remembers: a turn's requests, and the turn before.
 export const REMEMBERED = 4;
@@ -42,7 +42,21 @@ function hashesOf(messages: Json[]): string[] {
   return hashes;
 }
 
-export const sentPrefixOf = (messages: Json[]): SentPrefix => ({ hashes: hashesOf(messages), marks: marksOf(messages) });
+// Only cache the few marked boundaries. Reuse the message hash for a final
+// block. For an interior mark include the role, other fields and all preceding
+// blocks, without retaining any request text or images.
+function throughBlock(messages: Json[], hashes: string[], mark: Mark): string {
+  const message = messages[mark.message];
+  const blocks = blocksOf(message);
+  if (!blocks || mark.block === blocks.length - 1) return hashes[mark.message];
+  return link(hashes[mark.message - 1] ?? "", { ...message, content: blocks.slice(0, mark.block + 1) });
+}
+
+export function sentPrefixOf(messages: Json[]): SentPrefix {
+  const hashes = hashesOf(messages), marks = marksOf(messages);
+  const through = marks.slice(0, MAX_MARKS).map(mark => throughBlock(messages, hashes, mark));
+  return { hashes, marks, through };
+}
 
 // Marks a request carries outside its messages: the top-level one (automatic caching), tools, system blocks.
 export function marksOutside(body: Json): number {
@@ -60,13 +74,17 @@ const markable = (messages: Json[], mark: Mark) => {
 
 // The latest remembered mark before where this request first differs from that request; null when this request only
 // adds to the newest one (Claude Code's own marks read its end).
-function readAt(hashes: string[], previous: SentPrefix[]): Mark | null {
+function readAt(messages: Json[], previous: SentPrefix[]): Mark | null {
+  const hashes = hashesOf(messages);
   let target: Mark | null = null;
   for (const [i, sent] of previous.entries()) {
     let kept = 0;
     while (kept < hashes.length && kept < sent.hashes.length && hashes[kept] === sent.hashes[kept]) kept++;
     if (i === 0 && kept >= sent.hashes.length) return null;
-    for (const mark of sent.marks) if (mark.message < kept && (!target || later(mark, target))) target = mark;
+    for (const [index, mark] of sent.marks.entries()) {
+      if (mark.message > kept || (target && !later(mark, target)) || !markable(messages, mark)) continue;
+      if (mark.message < kept || (sent.through[index] && throughBlock(messages, hashes, mark) === sent.through[index])) target = mark;
+    }
   }
   return target;
 }
@@ -83,13 +101,13 @@ function blockBefore(messages: Json[], at: Mark): Mark | null {
 
 export type Placed = { messages: Json[]; marks: { read: Mark | null; prepare: Mark | null; dropped: Mark[] } | null };
 
-export function keepCacheRead(messages: Json[], previous: SentPrefix[], outside: number, volatile: Mark | null = null): Placed {
+export function keepCacheRead(messages: Json[], previous: SentPrefix[], outside: number, volatile: Mark | null = null,
+  preferWrite = false): Placed {
   const none = { messages, marks: null };
   const current = marksOf(messages);
   const end = current.at(-1);
   if (!end) return none;
-  const readCandidate = previous.length ? readAt(hashesOf(messages), previous) : null;
-  const read = readCandidate && markable(messages, readCandidate) ? readCandidate : null;
+  const read = previous.length ? readAt(messages, previous) : null;
   const prepare = volatile ? blockBefore(messages, volatile) : null;
   const wanted: Mark[] = [];
   for (const mark of [read, prepare]) if (mark && !wanted.some((other) => same(other, mark))) wanted.push(mark);
@@ -99,6 +117,12 @@ export function keepCacheRead(messages: Json[], previous: SentPrefix[], outside:
   const chosen = [...wanted];
   if (!chosen.some((mark) => same(mark, end))) chosen.push(end);
   chosen.splice(slots);
+  // Repeated misses on a confirmed prefix can justify trading only a
+  // speculative, newly inserted read for the host's own last write. A
+  // shared read/prepare mark or an existing read is never displaced.
+  const replaceRead = preferWrite && slots > 0 && read && !current.some(mark => same(mark, read)) &&
+    !(prepare && same(prepare, read)) && !chosen.some(mark => same(mark, end));
+  if (replaceRead) chosen[0] = end;
   // Room left: Claude Code's other marks stay, latest first.
   for (const mark of [...current].reverse()) if (chosen.length < slots && !chosen.some((other) => same(other, mark))) chosen.push(mark);
   if (!chosen.length) return none;
@@ -121,5 +145,5 @@ export function keepCacheRead(messages: Json[], previous: SentPrefix[], outside:
       }),
     };
   });
-  return { messages: next, marks: { read, prepare, dropped: current.filter((mark) => !keep(mark)) } };
+  return { messages: next, marks: { read: replaceRead ? null : read, prepare, dropped: current.filter((mark) => !keep(mark)) } };
 }

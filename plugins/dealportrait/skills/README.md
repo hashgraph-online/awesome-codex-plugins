@@ -2,7 +2,7 @@
 
 [![skills.sh](https://img.shields.io/badge/skills.sh-npx%20skills%20add%20dealportrait%2Fskills-E8381B?style=flat-square)](https://skills.sh/)
 [![Official MCP Registry](https://img.shields.io/badge/MCP%20Registry-com.dealportrait%2Fmcp%20v1.5.2-111110?style=flat-square)](https://registry.modelcontextprotocol.io/v0.1/servers?search=com.dealportrait/mcp)
-[![Glama MCP Connector](https://img.shields.io/badge/Glama%20TDQS-Grade%20A-2563EB?style=flat-square)](https://glama.ai/mcp/connectors/com.dealportrait/mcp)
+[![Glama MCP Connector](https://img.shields.io/badge/Glama-Verified%20MCP%20Connector-2563EB?style=flat-square)](https://glama.ai/mcp/connectors/com.dealportrait/mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-16A34A?style=flat-square)](./LICENSE)
 
 Open, auditable **Agent Skills (`SKILL.md`)** that teach AI coding and business agents (**Claude Code**, **Cursor**, **Codex**, **Antigravity**, **OpenClaw**, and any [Agent Skills](https://agentskills.io) compatible client) how to turn a prospect URL and discovery notes into studio-grade B2B sales proposals, agency retainer pitches, audit-to-offer decks, and CFO-ready SaaS ROI business cases.
@@ -40,6 +40,9 @@ npx skills add dealportrait/skills --skill saas-roi-business-case -g
 
 # End-to-end B2B proposal pipeline + buyer-signal follow-up autopilot (CLI or MCP)
 npx skills add dealportrait/skills --skill proposal-autopilot -g
+
+# 1:1 ABM outbound proposal campaign & Master Blueprint batch builder (5 to 25+ accounts)
+npx skills add dealportrait/skills --skill abm-proposal-campaign -g
 ```
 
 ### Claude Code Plugin Marketplace
@@ -53,6 +56,33 @@ npx skills add dealportrait/skills --skill proposal-autopilot -g
 ```bash
 clawhub install b2b-sales-proposal
 clawhub install proposal-autopilot
+clawhub install abm-proposal-campaign
+```
+
+## Example Prompts (Standalone or Connected to DealPortrait MCP / CLI)
+
+### 1. Standalone Proposal or CFO Business Case (Zero Account Required)
+```text
+Use the saas-roi-business-case skill. Read ./discovery-notes.md and https://taktfleet.io,
+then build a CFO-ready business case in Markdown with a conservative/base/upside payback
+table and separate executive summaries for Operations, Finance, and IT Security.
+```
+
+### 2. Live Co-Branded Retainer Deal Room (With Free DealPortrait MCP or CLI)
+```text
+Use the agency-retainer-pitch skill with my DealPortrait MCP tools:
+1. Call get_seller_playbook and upsert_prospect for "TaktFleet" (https://taktfleet.io).
+2. Draft an unpublished interactive retainer room (auto_publish: false) with 90-day
+   milestones, Good/Better/Best ScopeBuilder tiers, and F5 fullscreen call slides.
+3. Run lint_deck and desktop + mobile preview_deck_screenshot before returning the link.
+```
+
+### 3. Curated 10-to-25 Account ABM Wave via CLI (Zero Extra LLM Cost Per Room)
+```bash
+npm install -g dealportrait
+dealportrait login
+dealportrait blueprints dry-run <blueprint_id> --file ./cohort-accounts.json
+dealportrait blueprints render <blueprint_id> --file ./cohort-accounts.json --json
 ```
 
 ## Included Skills
@@ -64,6 +94,7 @@ clawhub install proposal-autopilot
 | [`audit-to-offer`](./skills/audit-to-offer/SKILL.md) | Agencies and specialists converting free or paid audits into retainers | Evidence-first scorecard, inline SVG architecture/diagnostic visuals, P0/P1/P2 remediation roadmap, and Phase 1 / Phase 2 commercial bridge | [`scorecard-and-svg-guide.md`](./skills/audit-to-offer/references/scorecard-and-svg-guide.md) |
 | [`saas-roi-business-case`](./skills/saas-roi-business-case/SKILL.md) | B2B SaaS AEs, solutions engineers, and Champions selling to CFOs | Grounded Cost-of-Inaction model, conservative/base/upside sensitivity table, transparent ROI formula sliders, and buying-committee role tabs | [`roi-assumptions-playbook.md`](./skills/saas-roi-business-case/references/roi-assumptions-playbook.md) |
 | [`proposal-autopilot`](./skills/proposal-autopilot/SKILL.md) | Agencies, consultancies, founders, and OpenClaw / Claude Code users running recurring outbound & follow-ups | Closed-loop pipeline: account research, 70/30 draft generation, lint + screenshot QA, privacy-redacted buyer-signal monitoring, and human-approved warm follow-up drafts (CLI or MCP) | [`signal-followup-playbook.md`](./skills/proposal-autopilot/references/signal-followup-playbook.md) |
+| [`abm-proposal-campaign`](./skills/abm-proposal-campaign/SKILL.md) | GTM/RevOps agencies, outbound teams, and founders pitching a vertical cohort (5 to 25+ accounts) | Cohort Offer Playbook isolation, verified shortlist gate, 5-tier blocked-site Brand Kit fallback, Master Blueprint sign-off, deterministic batch rendering, Contact Sheet QA, and RFC-4180 sequencer CSV export | [`campaign-blueprint-playbook.md`](./skills/abm-proposal-campaign/references/campaign-blueprint-playbook.md) |
 
 ## See Live Output (No Signup Required)
 

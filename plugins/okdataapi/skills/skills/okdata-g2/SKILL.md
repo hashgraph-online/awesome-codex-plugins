@@ -1,6 +1,6 @@
 ---
 name: okdata-g2
-description: "Public G2 data through okdata: products. 3 endpoints, $0.0035 a call. Use when a task needs G2 data. 通过 okdata 取G2公开数据：products。3 个接口，每次 $0.0035。"
+description: "Public G2 data through okdata: products. 5 endpoints, $0.0035 a call. Use when a task needs G2 data. 通过 okdata 取G2公开数据：products。5 个接口，每次 $0.0035。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Business software as its users rate it: search, product profiles, ratings and reviews with pros and cons. (G2：企业软件的用户评分：软件搜索、产品详情、评分，以及带优缺点的用户评论。)
 
-3 endpoints, $0.0035 a call. Nothing here needs a G2 account, cookie or QR login.
+5 endpoints, $0.0035 a call. Nothing here needs a G2 account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -17,6 +17,8 @@ license: MIT
 | G2 software search (G2 软件搜索): Software products on G2 by keyword: name, vendor, star rating, number of reviews, category and description. | `g2.products.search` | `query` | $0.0035 per call · about 10 products per page |
 | G2 software profile (G2 软件详情): One software product on G2: star rating (and out of ten), vendor, pricing plans, features and images. | `g2.products.get` | `url` | $0.0035 per call |
 | G2 software reviews (G2 软件评论): User reviews of a software product on G2: stars, title, what they like and dislike, and the date. No reviewer names or job titles. | `g2.products.reviews.list` | `url` | $0.0035 per call · about 20 reviews per page |
+| G2 product comparison (G2 产品对比): Two or three software products on G2 side by side, in the order asked: each one's star rating out of 5 and review count, and G2's scores out of 10 for meeting requirements, ease of use, setup and admin, quality of support, partnership and product direction, each with how many reviewers gave it (ext.scores). product_id is the G2 product ID that g2.products.get answers with. | `g2.list.product_comparison` | `ids` | $0.0035 per call · about 3 results per page |
+| G2 software alternatives (G2 同类替代软件): The alternatives G2 ranks for a software product, 10 a page in G2's order: each one's name, G2 link and slug (id), maker, star rating (and ext.rating_out_of_ten), number of reviews, logo, G2's description of it, its place (ext.rank) and the entry-level price where G2 shows one (ext.entry_level_price). | `g2.list.product_alternatives` | `url` | $0.0035 per call · about 10 products per page |
 
 ## How to call it
 
@@ -67,4 +69,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every G2 endpoint with its full contract: https://okdata.online/apis/g2/?src=skill-okdata-g2
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

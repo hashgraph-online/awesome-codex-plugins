@@ -8,15 +8,13 @@ import datetime as dt
 import json
 import os
 import platform
-import shutil
 import sys
 import time
-import urllib.request
 
 from .intervals import resolve_timezone
 from .models import format_duration
+from .source import API, get_json
 
-API = "http://127.0.0.1:5600/api/0"
 STALE_SECONDS = 600
 SCREEN_TIME = os.path.expanduser(
     "~/Library/Application Support/Knowledge/knowledgeC.db"
@@ -24,8 +22,7 @@ SCREEN_TIME = os.path.expanduser(
 
 
 def _get(path, timeout=4.0):
-    with urllib.request.urlopen(API + path, timeout=timeout) as response:
-        return json.load(response)
+    return get_json(path, timeout=timeout)
 
 
 def _age(meta, now):
@@ -72,15 +69,15 @@ def collect(now=None, hostname=None, requested_zone=None):
             {
                 "id": "server",
                 "status": "ok",
-                "detail": f"{API} 可达 · 版本 {info.get('version', '未知')} · 主机 {info.get('hostname', '未知')}",
+                "detail": f"{API} 可达",
             }
         )
     except Exception:
         checks.append(
             {"id": "server", "status": "fail", "detail": f"{API} 不可达"}
         )
-        steps.append("open -a ActivityWatch" if os_name == "Darwin" else "启动 ActivityWatch")
-        steps.append("系统设置 → 隐私与安全性 → 辅助功能 中允许 ActivityWatch")
+        steps.append("启动采集前须单独确认，由用户本人启动 ActivityWatch")
+        steps.append("辅助功能授权须单独确认，由用户在系统设置中决定")
         steps.append("首次安装或重启后等待 2 分钟，再运行一次 --doctor")
 
     buckets = {}
@@ -102,9 +99,9 @@ def collect(now=None, hostname=None, requested_zone=None):
                 "id": "buckets",
                 "status": "ok" if not missing else "fail",
                 "detail": (
-                    "、".join(window + afk)
+                    "window / afk"
                     if not missing
-                    else f"缺少 {'/'.join(missing)} 桶（主机 {host}）"
+                    else f"缺少 {'/'.join(missing)} 桶"
                 ),
             }
         )
@@ -115,7 +112,7 @@ def collect(now=None, hostname=None, requested_zone=None):
                 age = _age(buckets[bid], now)
                 if age is None:
                     checks.append(
-                        {"id": f"fresh-{kind}", "status": "warn", "detail": f"{bid} 无 last_updated"}
+                        {"id": f"fresh-{kind}", "status": "warn", "detail": f"{kind} 无 last_updated"}
                     )
                     continue
                 if age > STALE_SECONDS or age < -120:
@@ -123,16 +120,16 @@ def collect(now=None, hostname=None, requested_zone=None):
                         {
                             "id": f"fresh-{kind}",
                             "status": "fail",
-                            "detail": f"{bid} 最新事件 {format_duration(max(0, age))} 前（超过 10 分钟未更新）",
+                            "detail": f"{kind} 最新事件 {format_duration(max(0, age))} 前（超过 10 分钟未更新）",
                         }
                     )
-                    steps.append("open -a ActivityWatch 重启监测器，并确认登录项中有 ActivityWatch")
+                    steps.append("重启监测器须单独确认，由用户本人操作")
                 else:
                     checks.append(
                         {
                             "id": f"fresh-{kind}",
                             "status": "ok",
-                            "detail": f"{bid} 最新事件 {age / 60:.1f} 分钟前",
+                            "detail": f"{kind} 最新事件 {age / 60:.1f} 分钟前",
                         }
                     )
         if not buckets:
@@ -154,6 +151,8 @@ def collect(now=None, hostname=None, requested_zone=None):
             checks.append({"id": "screentime", "status": "info", "detail": "未找到 Screen Time 数据库"})
 
     config = os.path.expanduser("~/.config/computer-usage-summary/projects.json")
+    orca_setting = None
+    codex_setting = None
     if os.path.isfile(config):
         try:
             with open(config, encoding="utf-8") as handle:
@@ -166,12 +165,20 @@ def collect(now=None, hostname=None, requested_zone=None):
             from .matter import parse_topics
 
             parse_topics(data.get("browser_topics", []))
+            from .orca import parse_config
+
+            orca_setting = parse_config(data.get("orca_tasks"))
+            from .codex import parse_config as parse_codex
+
+            codex_setting = parse_codex(data.get("codex_tasks"))
             known = {
                 "timezone",
                 "project_terms",
                 "project_aliases",
                 "matter_summary",
                 "browser_topics",
+                "orca_tasks",
+                "codex_tasks",
                 "deny_apps",
                 "deny_domains",
             }
@@ -182,18 +189,95 @@ def collect(now=None, hostname=None, requested_zone=None):
                 {
                     "id": "config",
                     "status": "ok",
-                    "detail": f"项目词表可读（{len(terms)} 个项目）：{config}",
+                    "detail": f"项目词表可读（{len(terms)} 个项目）",
                 }
             )
         except Exception as error:
             checks.append(
                 {"id": "config", "status": "fail", "detail": f"项目词表无法解析：{error}"}
             )
-            steps.append(f"修好或删掉 {config}（删掉后回到默认，不影响使用）")
+            steps.append("请在本机检查 projects.json")
     else:
         checks.append(
             {"id": "config", "status": "info", "detail": "未配置项目词表（可选；同意后可开启本地事项摘要并把「X 归到 Y 项目」写进词表）"}
         )
+
+    if orca_setting is not None:
+        from .orca import OrcaUnavailable, count_tasks
+
+        if not orca_setting["enabled"]:
+            checks.append(
+                {
+                    "id": "orca",
+                    "status": "info",
+                    "detail": "Orca 任务归因已关闭（orca_tasks.enabled=false）",
+                }
+            )
+        else:
+            try:
+                total_tasks = count_tasks(orca_setting["db"])
+            except OrcaUnavailable as error:
+                checks.append(
+                    {
+                        "id": "orca",
+                        "status": "warn",
+                        "detail": f"Orca 任务库不可用（{error}）；复盘会静默回退旧归因",
+                    }
+                )
+                steps.append(
+                    "检查 projects.json 的 orca_tasks.db 路径，或把 orca_tasks.enabled 改为 false"
+                )
+            else:
+                try:
+                    from .orca import worker_support
+
+                    extra = "，含执行者信息" if worker_support(orca_setting["db"]) else "，无执行者表（AI 协作只能按未知计）"
+                except Exception:
+                    extra = ""
+                checks.append(
+                    {
+                        "id": "orca",
+                        "status": "ok",
+                        "detail": f"Orca 任务库可读（{total_tasks} 个任务{extra}，仅用于项目映射，不写表）",
+                    }
+                )
+
+    if codex_setting is not None:
+        from .codex import CodexUnavailable, count_threads
+
+        if not codex_setting["enabled"]:
+            checks.append(
+                {
+                    "id": "codex",
+                    "status": "info",
+                    "detail": "Codex 会话统计已关闭（codex_tasks.enabled=false）",
+                }
+            )
+        else:
+            try:
+                total_threads = count_threads(codex_setting["db"])
+            except CodexUnavailable as error:
+                checks.append(
+                    {
+                        "id": "codex",
+                        "status": "warn",
+                        "detail": f"Codex 会话库不可用（{error}）",
+                    }
+                )
+                steps.append("检查 projects.json 的 codex_tasks.db 路径，或把 codex_tasks.enabled 改为 false")
+            else:
+                history_ok = bool(codex_setting.get("history")) and os.path.isfile(codex_setting["history"])
+                checks.append(
+                    {
+                        "id": "codex",
+                        "status": "ok" if history_ok else "warn",
+                        "detail": (
+                            f"Codex 会话库可读（{total_threads} 个会话"
+                            + ("，含轮次库" if history_ok else "，缺 thread_history 数据库，无法按轮次计时")
+                            + "）"
+                        ),
+                    }
+                )
 
     ok = all(c["status"] != "fail" for c in checks)
     if not ok:

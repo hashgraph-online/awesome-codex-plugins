@@ -14,7 +14,7 @@ license: MIT
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
-| WeChat Search articles and videos (微信搜一搜综合搜索): WeChat Search results for keywords: Official Account articles and Channels videos mixed (type says which), by relevance, newest or hottest, filtered by time posted, or articles or videos only. Title or description, the source account name, time posted; articles with their link (and a band of reads on some), videos with likes and an export/… ID for wechat_channels.videos.get. WeChat Search gives no account ID. | `wechat.search.posts` | `query` | $0.022 per call · about 20 posts per page |
+| WeChat Search articles and videos (微信搜一搜综合搜索): WeChat Search results for keywords: Official Account articles and Channels videos mixed (type says which), by relevance, newest or hottest, filtered by time posted, or articles or videos only. Title or description, the source account name, time posted; articles with their link (and a band of reads on some), videos with likes and an export/… ID for wechat_channels.videos.get. WeChat Search gives no account ID. | `wechat.search.posts` | `query` | $0.095 per call · about 20 posts per page |
 | WeChat Official Account live search (微信公众号实时查找): Official Accounts and service accounts for keywords, live from WeChat Search, closest first (less related ones may follow): original ID, WeChat ID, name, bio, avatar, whether verified and by whom, number of original articles. Charged per call; no follower or read counts (wechat_mp.accounts.search gives estimates of those). | `wechat.search.accounts` | `query` | $0.022 per call · about 12 accounts per page |
 | WeChat Index (微信指数): A keyword's WeChat Index over the last 30 days, one figure a day (points[].composite_index). The index is WeChat's attention score across Search, articles, Moments and more, not a count of searches, and does not compare with Douyin's or Xiaohongshu's; days are China calendar days (UTC+8). | `wechat.history.index_keyword` | `keyword` | $0.19 per call · about 1 results per page |
 | WeChat Search suggestions (微信搜一搜推荐词): The suggestions WeChat Search lists under its search box for a keyword, in its order, about 9 at a time (the keyword itself left out). Words and their places only, without an index. | `wechat.related.keywords` | `keyword` | $0.19 per call · about 9 results per page |
@@ -31,7 +31,7 @@ license: MIT
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`wechat.search.posts`, $0.022 per call · about 20 posts per page):
+Use `describe` when unsure of a parameter. A `call` looks like this (`wechat.search.posts`, $0.095 per call · about 20 posts per page):
 
 ```json
 {
@@ -71,4 +71,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every WeChat Search endpoint with its full contract: https://okdata.online/apis/wechat/?src=skill-okdata-wechat
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

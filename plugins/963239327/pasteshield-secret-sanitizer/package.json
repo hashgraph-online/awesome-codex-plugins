@@ -1,0 +1,76 @@
+{
+  "name": "pasteshield",
+  "version": "1.2.31",
+  "mcpName": "io.github.963239327/pasteshield-secret-sanitizer",
+  "description": "Mask API keys, tokens and .env secrets before Claude Code, Cursor or ChatGPT see them, and restore them in the reply. Local, reversible, zero-dependency: agent hooks, pre-commit gate, CLI and MCP server.",
+  "main": "./sanitizer-core.js",
+  "files": [
+    "bin/",
+    "sanitizer-core.js"
+  ],
+  "bin": {
+    "pasteshield-secret-sanitizer": "./bin/pasteshield-cli.js",
+    "pasteshield": "./bin/pasteshield-cli.js",
+    "pasteshield-mcp": "./bin/pasteshield-mcp.js"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\"",
+    "test:coverage": "node scripts/unit-coverage.mjs",
+    "check": "node scripts/unit-coverage.mjs --check",
+    "pack:browser": "node scripts/pack-browser.mjs",
+    "e2e:browser": "node scripts/e2e-browser.mjs",
+    "demo": "node ./bin/pasteshield-cli.js demo",
+    "e2e:firefox": "node scripts/e2e-firefox.mjs",
+    "release:stores": "node scripts/release-stores.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "claude-code",
+    "claude-code-hooks",
+    "cursor-hooks",
+    "agent-hooks",
+    "gemini-cli",
+    "pre-commit",
+    "git-hooks",
+    "secrets",
+    "api-key",
+    "mask-secrets",
+    "secret-scanner",
+    "prompt-sanitizer",
+    "ai-security",
+    "chatgpt",
+    "claude",
+    "cursor",
+    "vscode-extension",
+    "dlp",
+    "env",
+    "dotenv",
+    "jwt",
+    "redaction",
+    "privacy"
+  ],
+  "author": "CraftLeaf Studio <963239327@users.noreply.github.com>",
+  "license": "MIT",
+  "homepage": "https://963239327.github.io/craftleaf-studio/extensions/pasteshield/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/963239327/pasteshield-secret-sanitizer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/963239327/pasteshield-secret-sanitizer/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "devDependencies": {
+    "happy-dom": "^21.0.4",
+    "playwright": "1.65.1",
+    "selenium-webdriver": "^4.54.0"
+  }
+}

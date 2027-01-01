@@ -362,11 +362,18 @@ def write_status(phase_dir: str, data: dict) -> None:
         except Exception:
             pass
         try:
-            data["updated_at"] = now_iso()
-            write_in_plan_dir(path, json.dumps(data, indent=2).encode("utf-8"),
-                              mode=0o600, fsync=False, temp_prefix=STATUS_TEMP_PREFIX)
+            _publish(path, data)
         except Exception:
             pass
+
+
+def _publish(path: str, data: Dict[str, Any]) -> None:
+    """Stamp *data* and publish it as the checkpoint *path* in one atomic
+    replacement; raises when it was not published. The caller holds
+    :func:`checkpoint_lock`."""
+    data["updated_at"] = now_iso()
+    write_in_plan_dir(path, json.dumps(data, indent=2).encode("utf-8"),
+                      mode=0o600, fsync=False, temp_prefix=STATUS_TEMP_PREFIX)
 
 
 def update_status(phase_dir: str, updates: dict) -> None:
@@ -794,8 +801,9 @@ class RunConflict(Exception):
     record, or an illegal transition."""
 
 
-def claim_run(phase_dir: str, record: Dict[str, Any]) -> None:
-    """Install a brand-new ``run`` record, replacing any predecessor's.
+def claim_run(phase_dir: str, record: Dict[str, Any]) -> bool:
+    """Install a brand-new ``run`` record, replacing any predecessor's;
+    whether it was published.
 
     The *only* place the whole ``run`` object is replaced. Called once, by the
     worker, immediately after it takes ``{phase}/.lock`` — which is what makes
@@ -804,25 +812,44 @@ def claim_run(phase_dir: str, record: Dict[str, Any]) -> None:
     the liveness+identity probe. Every write after this one is a compare-and-set
     (:func:`update_run`), so a stale process that wakes up later cannot resurrect
     itself over the new run.
+
+    That same compare-and-set refuses the claimant while its predecessor's id
+    is on disk, so a claim that was not published is not a run: ``False`` means
+    the old checkpoint stands and the caller must stop before it dispatches
+    (``RunHandle.start``). A read or a write that fails is tried
+    :data:`CHECKPOINT_READ_ATTEMPTS` times, since a fault that passes must not
+    cost the run (docs/development/runtime.md#status-file-schema).
     """
     # Drop the predecessor's `run` *and* `progress` wholesale: inheriting either
     # would report another run's exit code or another run's step as this one's.
-    # Both writes are one critical section — the same one `update_run`'s
-    # compare-and-set takes — so no writer, in this process or another, can
-    # observe (or write into) the momentary run-less document between them and
-    # mistake it for a dir with no owner.
+    # Retire the predecessor and publish its successor in one rename: status
+    # readers take no checkpoint mutex, so a multi-write claim would expose a
+    # run-less checkpoint and a failed final write would leave it that way.
     # The run-scoped results go with them (`RUN_SCOPED_KEYS`): the top-level
     # `state` this keeps would let a poll relay them as the new run's. So does
     # a refusal close-out, its `state` word included (`REFUSAL_STATES`,
     # `REFUSAL_KEYS`): kept, it is read as this run's refusal
     # (docs/development/runtime.md, "Status file schema").
     with checkpoint_lock(phase_dir):
-        update_status(phase_dir, {"run": None, "progress": None})
+        try:
+            document = load_status(phase_dir, attempts=CHECKPOINT_READ_ATTEMPTS) or {}
+        except CheckpointUnreadable:
+            return False
         retired = [*RUN_SCOPED_KEYS, *REFUSAL_KEYS]
-        if read_status(phase_dir).get("state") in REFUSAL_STATES:
+        if document.get("state") in REFUSAL_STATES:
             retired.append("state")
-        remove_status_keys(phase_dir, retired)
-        update_status(phase_dir, {"run": dict(record)})
+        for key in retired:
+            document.pop(key, None)
+        document.update(run=dict(record), progress=None)
+        for attempt in range(CHECKPOINT_READ_ATTEMPTS):
+            if attempt:
+                time.sleep(_CHECKPOINT_RETRY_DELAY * 2 ** (attempt - 1))
+            try:
+                _publish(status_path(phase_dir), document)
+                return True
+            except Exception:  # noqa: BLE001 - reported, for the caller to refuse on
+                continue
+        return False
 
 
 def update_run(

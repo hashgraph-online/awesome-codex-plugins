@@ -1,15 +1,18 @@
 """Version 1 Perform catalog parsing, layering, and materialization."""
 
 import copy
+import hashlib
 import json
 import pathlib
 import re
+import stat
 import types
 
 from . import _values as values_module
 from . import diagnostics as diagnostics_module
 from . import discovery as discovery_module
 from . import launching as launching_module
+from . import paths as paths_module
 from . import rendering, validation
 from .diagnostics import Diagnostic, PerformRequestError
 
@@ -143,7 +146,7 @@ class ActionSummary:
 
 
 class ActionDefinitionSource(values_module.FrozenValue):
-    """Portable-catalogue metadata for one defining JSON file."""
+    """Provenance of the latest JSON file defining an effective variant."""
 
     __slots__ = ("_is_frozen", "directory", "filename", "kind", "source_order")
     directory: str
@@ -158,6 +161,11 @@ class ActionDefinitionSource(values_module.FrozenValue):
         self.filename = filename
         self.source_order = source_order
         self._freeze()
+
+    def to_dict(self, repository_root=None):
+        """Return portable file provenance with a zero-based source index."""
+        path = paths_module.portable_source_path(self, repository_root)
+        return {"kind": self.kind, "path": paths_module.escape_path_controls(path), "source_order": self.source_order}
 
 
 class ActionCatalogueEntry(ActionSummary, values_module.FrozenValue):
@@ -204,22 +212,50 @@ class _ActionEntry:
     __slots__ = ("action", "definition_source", "precedence_independent", "renderer")
 
     def __init__(self, action, renderer, precedence_independent, definition_source=None):
-        """Store one action with its rendering, precedence, and catalogue policies."""
+        """Store one action with its renderer, precedence policy, and defining source."""
         self.action = action
         self.renderer = renderer
         self.precedence_independent = precedence_independent
         self.definition_source = definition_source
 
+    def revision(self, repository_root):
+        """Identify the canonical selector, effective fields, and displayed defining source."""
+        provenance = _source_payload(self.definition_source, repository_root)
+        identity = [self.action.selector, self.action.fields, provenance]
+        encoded = json.dumps(identity, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
+        return hashlib.sha256(encoded).hexdigest()
+
+    def render_prompt(self, variables, qualification):
+        """Bind variables and qualification using the selected entry's renderer."""
+        return self.renderer(self.action.fields, variables, PLACEHOLDER_PATTERN, qualification)
+
+    def launch_config(self):
+        """Snapshot the resolved entry's standalone launch fields."""
+        return launching_module.ActionLaunchConfig(self.action)
+
+    def prepare_launch(self, variables, qualification):
+        """Build a standalone launch from this entry without selecting it again."""
+        prompt, normalized_qualification = self.render_prompt(variables, qualification)
+        return launching_module.ActionLaunchSpec(self.launch_config(), prompt, normalized_qualification)
+
+
+def _source_payload(source, repository_root):
+    """Serialize portable defining provenance, or return None for an immutable action."""
+    return None if source is None else source.to_dict(repository_root)
+
 
 class ActionInspection:
     """Exact base prompt and metadata shown before semantic binding."""
 
-    __slots__ = ("action", "base_prompt")
+    __slots__ = ("_repository_root", "action", "base_prompt", "definition_revision", "definition_source")
 
-    def __init__(self, action, base_prompt):
-        """Store an inspected action and its automatically prefixed base prompt."""
+    def __init__(self, action, base_prompt, definition_source=None, repository_root=None, definition_revision=None):
+        """Store the base prompt, typed provenance, repository display context, and revision."""
         self.action = action
         self.base_prompt = base_prompt
+        self.definition_source = definition_source
+        self._repository_root = repository_root
+        self.definition_revision = definition_revision
 
     def to_dict(self):
         """Return only the details consumed while preparing execution."""
@@ -230,7 +266,12 @@ class ActionInspection:
             mode = "goal"
         else:
             mode = "default"
-        result = {"prompt": self.base_prompt, "mode": mode}
+        result = {
+            "prompt": self.base_prompt,
+            "mode": mode,
+            "definition_source": _source_payload(self.definition_source, self._repository_root),
+            "definition_revision": self.definition_revision,
+        }
         if fields["prompt_vars"]:
             result["prompt_vars"] = copy.deepcopy(fields["prompt_vars"])
         if fields["notes"]:
@@ -241,21 +282,28 @@ class ActionInspection:
 class RenderedAction:
     """Final prompt plus user-facing metadata kept outside it."""
 
-    __slots__ = ("action", "prompt", "qualification")
+    __slots__ = ("_repository_root", "action", "definition_revision", "definition_source", "prompt", "qualification")
 
-    def __init__(self, action, prompt, qualification):
-        """Store final literal prompt and normalized optional qualification."""
+    def __init__(self, action, prompt, qualification, definition_source=None, repository_root=None, definition_revision=None):
+        """Store final prompt and qualification with typed provenance, display context, and revision."""
         self.action = action
         self.prompt = prompt
         self.qualification = qualification
+        self.definition_source = definition_source
+        self._repository_root = repository_root
+        self.definition_revision = definition_revision
 
     def to_dict(self):
-        """Return the authoritative rendered prompt."""
-        return {"prompt": self.prompt}
+        """Return the authoritative rendered prompt, defining source, and revision."""
+        return {
+            "prompt": self.prompt,
+            "definition_source": _source_payload(self.definition_source, self._repository_root),
+            "definition_revision": self.definition_revision,
+        }
 
 
-def _file_diagnostic(source, filename, code, message, severity="error", json_path=None, selector=None, fatality="file_fatal"):
-    """Create a diagnostic with file and deterministic precedence metadata."""
+def _file_diagnostic(source, filename, code, message, severity="error", json_path=None, selector=None, fatality="file_fatal", blocked_identity=None):
+    """Create a file diagnostic with precedence metadata and an optional blocked action/language pair."""
     return Diagnostic(
         severity=severity,
         code=code,
@@ -266,6 +314,7 @@ def _file_diagnostic(source, filename, code, message, severity="error", json_pat
         fatality=fatality,
         source_order=source.source_order,
         filename_sort_key=filename.encode("utf-8", errors="surrogateescape"),
+        blocked_identity=blocked_identity,
     )
 
 
@@ -282,7 +331,9 @@ def _origin_for_fields(field_origins, definition_origin, implicated_fields):
 def _origin_diagnostic(field_origins, definition_origin, implicated_fields, action, language, code, message):
     """Create one variant-local diagnostic at a coherent causal location."""
     origin = _origin_for_fields(field_origins, definition_origin, implicated_fields)
-    return _file_diagnostic(origin.source, origin.filename, code, message, json_path=origin.json_path, selector="{}[{}]".format(action, language), fatality="variant_fatal")
+    return _file_diagnostic(
+        origin.source, origin.filename, code, message, json_path=origin.json_path, selector="{}[{}]".format(action, language), fatality="variant_fatal", blocked_identity=(action, language)
+    )
 
 
 def _prompt_variable_issues(prompt_vars, prompt):
@@ -591,7 +642,7 @@ def _load_json_file(source, filename):
         data = loads_unique_json(text)
     except DuplicateKeyError as exc:
         return None, [_file_diagnostic(source, filename, "duplicate_key", "Action file contains duplicate key {!r}; the entire file was ignored.".format(exc.key))]
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, RecursionError) as exc:
         return None, [_file_diagnostic(source, filename, "invalid_json", "Action file is not valid JSON: {}".format(exc))]
     if not isinstance(data, dict):
         return None, [_file_diagnostic(source, filename, "invalid_root", "The version 1 root must be a JSON object.", json_path="")]
@@ -682,6 +733,7 @@ def _apply_file(data, source, filename, patches, diagnostics):
                     json_path=action_path,
                     selector=action,
                     fatality="variant_fatal",
+                    blocked_identity=(action, None),
                 )
             )
             continue
@@ -691,7 +743,14 @@ def _apply_file(data, source, filename, patches, diagnostics):
             if not is_language_name(language):
                 diagnostics.append(
                     _file_diagnostic(
-                        source, filename, "invalid_language_name", "Language names must match {}.".format(LANGUAGE_NAME_REGEX), json_path=language_path, selector=selector, fatality="variant_fatal"
+                        source,
+                        filename,
+                        "invalid_language_name",
+                        "Language names must match {}.".format(LANGUAGE_NAME_REGEX),
+                        json_path=language_path,
+                        selector=selector,
+                        fatality="variant_fatal",
+                        blocked_identity=(action, language),
                     )
                 )
                 continue
@@ -705,6 +764,7 @@ def _apply_file(data, source, filename, patches, diagnostics):
                         json_path=language_path,
                         selector=selector,
                         fatality="variant_fatal",
+                        blocked_identity=(action, language),
                     )
                 )
                 continue
@@ -725,6 +785,13 @@ def _apply_file(data, source, filename, patches, diagnostics):
 def _materialize(patches, diagnostics):
     """Apply agnostic inheritance and final validation to accumulated patches."""
     entries = {}
+    invalid_base_ranks = {}
+    for diagnostic in diagnostics:
+        identity = diagnostic.blocked_identity
+        if identity is not None and identity[1] == "agnostic":
+            name = identity[0]
+            rank = (diagnostic.source_order, diagnostic.filename_sort_key)
+            invalid_base_ranks[name] = max(rank, invalid_base_ranks.get(name, rank))
     patches_by_action = {}
     for (action, language), patch in patches.items():
         patches_by_action.setdefault(action, {})[language] = patch
@@ -732,14 +799,29 @@ def _materialize(patches, diagnostics):
         action_patches = patches_by_action[action]
         languages = sorted(action_patches, key=lambda value: value.encode("ascii"))
         base = action_patches.get("agnostic")
+        invalid_base_rank = invalid_base_ranks.get(action)
+        stale_base = base is not None and invalid_base_rank is not None and base.definition_origin.rank() <= invalid_base_rank
         for language in languages:
             patch = action_patches[language]
             if language == "agnostic":
                 fields = copy.deepcopy(patch.fields)
                 field_origins = dict(patch.field_origins)
             else:
-                fields = copy.deepcopy(base.fields) if base is not None else {}
-                field_origins = dict(base.field_origins) if base is not None else {}
+                if stale_base and validation.ACTION_FIELD_SET - patch.fields.keys():
+                    diagnostics.append(
+                        _origin_diagnostic(
+                            patch.field_origins,
+                            patch.definition_origin,
+                            (),
+                            action,
+                            language,
+                            "invalid_inherited_base",
+                            "This variant needs fields from an agnostic base superseded by an invalid definition.",
+                        )
+                    )
+                    continue
+                fields = copy.deepcopy(base.fields) if base is not None and not stale_base else {}
+                field_origins = dict(base.field_origins) if base is not None and not stale_base else {}
                 for field, value in patch.fields.items():
                     fields[field] = copy.deepcopy(value)
                     field_origins[field] = patch.field_origins[field]
@@ -756,7 +838,7 @@ def _materialize(patches, diagnostics):
 class ActionCatalog:
     """Effective Perform actions, diagnostics, discovery, and rendering API."""
 
-    __slots__ = ("_entries", "diagnostics", "discovery", "precedence_incomplete")
+    __slots__ = ("_blocked_identities", "_blocked_names", "_entries", "diagnostics", "discovery", "precedence_incomplete")
 
     def __init__(self, entries, diagnostics, discovery, precedence_incomplete=False):
         """Store validated action entries and deterministic diagnostics."""
@@ -774,18 +856,37 @@ class ActionCatalog:
         self.diagnostics = diagnostics_module.sorted_unique_diagnostics(list(discovery.diagnostics) + list(diagnostics))
         self.discovery = discovery
         self.precedence_incomplete = precedence_incomplete or discovery.precedence_incomplete or any(diagnostic.fatal for diagnostic in self.diagnostics)
+        self._blocked_identities = {diagnostic.blocked_identity for diagnostic in self.diagnostics if diagnostic.blocked_identity is not None}
+        self._blocked_names = {name for name, _language in self._blocked_identities}
+
+    def blocked_action_names(self):
+        """Return sorted action names unavailable for bare or natural-language selection."""
+        return sorted(self._blocked_names)
+
+    def _variant_blocked(self, name, language):
+        """Return whether an exact variant is blocked by its identity or whole action."""
+        return (name, language) in self._blocked_identities or (name, None) in self._blocked_identities
+
+    def require_unblocked_selection(self, name, language=None):
+        """Reject a blocked bare action or an exact variant of a blocked identity."""
+        blocked = name in self._blocked_names if language is None else self._variant_blocked(name, language)
+        if blocked:
+            request = name if language is None else "{}[{}]".format(name, language)
+            raise PerformRequestError("invalid_override", "An invalid action definition blocks {!r}; fix the catalog diagnostic before retrying.".format(request))
 
     def list_actions(self, name=None):
-        """Return all summaries or variants of one exact bare action name."""
+        """Return valid summaries for all actions or one exact bare name, including valid siblings."""
         if name is not None and not is_action_name(name):
             raise PerformRequestError("invalid_name", "Action-name filters must match {}.".format(ACTION_NAME_REGEX))
-        summaries = [entry.action.summary() for entry in self._entries.values() if name is None or entry.action.name == name]
+        summaries = [entry.action.summary() for (action_name, language), entry in self._entries.items() if (name is None or action_name == name) and not self._variant_blocked(action_name, language)]
         return sorted(summaries, key=lambda summary: (summary.name.encode("ascii"), summary.language.encode("ascii")))
 
     def catalogue_entries(self):
-        """Return stable read-only action entries with catalogue-only provenance."""
+        """Return stable read-only action entries when the entire catalogue is valid."""
         if self.precedence_incomplete:
             raise PerformRequestError("fatal_catalog", "Catalog precedence is incomplete; fix the fatal discovery or file diagnostic before generating an action catalogue.")
+        if self._blocked_names:
+            raise PerformRequestError("invalid_override", "Fix invalid action definitions before generating an action catalogue.")
         entries = []
         for entry in self._entries.values():
             action = entry.action
@@ -797,56 +898,62 @@ class ActionCatalog:
         if self.precedence_incomplete:
             raise PerformRequestError("fatal_catalog", "Catalog precedence is incomplete; fix the fatal discovery or file diagnostic before selecting or using a mutable action.")
 
-    def _select_entry(self, name, requested_selector=None):
-        """Select one action entry after request syntax has been normalized."""
-        available = sorted((entry for entry in self._entries.values() if entry.action.name == name), key=lambda entry: entry.action.language.encode("ascii"))
-        independent = bool(available) and all(entry.precedence_independent for entry in available)
-        alternatives = [entry.action.selector for entry in available]
-        if requested_selector is not None:
-            for entry in available:
-                if entry.action.selector == requested_selector:
-                    if not entry.precedence_independent:
-                        self._require_complete_precedence()
-                    return entry
-            if not independent:
+    def _select_entry(self, name, language=None):
+        """Select one action entry from a normalized bare name or exact language."""
+        entry = self._entries.get((name, language if language is not None else "agnostic"))
+        if entry is not None:
+            if not entry.precedence_independent:
                 self._require_complete_precedence()
-            raise PerformRequestError("not_found", "No effective action matches strict selector {}.".format(requested_selector), alternatives=alternatives)
-        if not independent:
+            self.require_unblocked_selection(name, language)
+            return entry
+
+        available = sorted(
+            (entry for (action_name, variant_language), entry in self._entries.items() if action_name == name and not self._variant_blocked(name, variant_language)),
+            key=lambda entry: entry.action.language,
+        )
+        if not available or not all(entry.precedence_independent for entry in available):
             self._require_complete_precedence()
-        if len(available) == 1:
-            return available[0]
-        agnostic = "{}[agnostic]".format(name)
-        for entry in available:
-            if entry.action.selector == agnostic:
-                return entry
-        if not available:
-            raise PerformRequestError("not_found", "No effective action is named {!r}.".format(name))
+        self.require_unblocked_selection(name, language)
+        if language is None:
+            if len(available) == 1:
+                return available[0]
+            if not available:
+                raise PerformRequestError("not_found", "No effective action is named {!r}.".format(name))
+        alternatives = [candidate.action.selector for candidate in available]
+        if language is not None:
+            raise PerformRequestError("not_found", "No effective action matches strict selector {}[{}].".format(name, language), alternatives=alternatives)
         raise PerformRequestError("ambiguous_language", "Action {!r} has multiple language variants; use --language or a strict selector.".format(name), alternatives=alternatives)
 
     def _resolve_entry(self, selector):
         """Resolve one strict selector without constructing derived prompt data."""
-        name, _language, canonical = parse_selector(selector)
-        return self._select_entry(name, requested_selector=canonical)
+        name, language, _canonical = parse_selector(selector)
+        return self._select_entry(name, language)
 
     def inspect(self, selector):
-        """Return the exact effective base prompt for one strict selector."""
-        action = self._resolve_entry(selector).action
-        return ActionInspection(action, rendering.build_base_prompt(action.fields["prompt"], action.fields["no_edits"]))
+        """Return the effective base prompt and defining source for one strict selector."""
+        entry = self._resolve_entry(selector)
+        action = entry.action
+        repository_root = self.discovery.repository_root
+        prompt = rendering.build_base_prompt(action.fields["prompt"], action.fields["no_edits"])
+        return ActionInspection(action, prompt, entry.definition_source, repository_root, entry.revision(repository_root))
 
     def launch_config(self, selector):
         """Return every effective field needed by a standalone launcher."""
-        return launching_module.ActionLaunchConfig(self._resolve_entry(selector).action)
+        return self._resolve_entry(selector).launch_config()
 
-    def render(self, selector, variables, qualification=None):
-        """Render one exact action after binding and qualification validation."""
+    def render(self, selector, variables, qualification=None, expected_revision=None):
+        """Render one action, requiring the inspected definition revision when supplied."""
         entry = self._resolve_entry(selector)
-        prompt, normalized_qualification = entry.renderer(entry.action.fields, variables, PLACEHOLDER_PATTERN, qualification)
-        return RenderedAction(entry.action, prompt, normalized_qualification)
+        repository_root = self.discovery.repository_root
+        revision = entry.revision(repository_root)
+        if expected_revision is not None and revision != expected_revision:
+            raise PerformRequestError("action_changed", "The action definition changed after inspection. Inspect it again before rendering.")
+        prompt, normalized_qualification = entry.render_prompt(variables, qualification)
+        return RenderedAction(entry.action, prompt, normalized_qualification, entry.definition_source, repository_root, revision)
 
     def prepare_launch(self, selector, variables, qualification=None):
         """Render one action and retain its complete launcher configuration."""
-        rendered = self.render(selector, variables, qualification=qualification)
-        return launching_module.ActionLaunchSpec(launching_module.ActionLaunchConfig(rendered.action), rendered.prompt, rendered.qualification)
+        return self._resolve_entry(selector).prepare_launch(variables, qualification)
 
 
 def _list_source_files(source, diagnostics):
@@ -882,7 +989,16 @@ def _list_source_files(source, diagnostics):
                 )
             )
             continue
-        if name.endswith(".json") and entry.is_file():
+        if not name.endswith(".json"):
+            continue
+        try:
+            file_mode = entry.stat().st_mode
+        except (FileNotFoundError, NotADirectoryError):
+            continue
+        except OSError as exc:
+            diagnostics.append(_file_diagnostic(source, name, "action_file_unreadable", "Could not determine whether the action path is a file: {}.".format(exc)))
+            continue
+        if stat.S_ISREG(file_mode):
             filenames.append((encoded, name))
     return [name for _encoded, name in sorted(filenames, key=lambda item: item[0])]
 

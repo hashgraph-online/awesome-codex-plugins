@@ -1,0 +1,45 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "software-market-research",
+  "version": "1.0.1",
+  "description": "Research software markets from your AI agent: app reviews from the Apple App Store and Google Play as themes with counts, sample size and short anonymous quotes; iPad App Store search with price, rating and version by country; software alternatives from AlternativeTo with likes, licenses and platforms; GitHub repositories by keyword, language, topic, license and last push; developer questions from Stack Overflow and rants from devRant; and tech news briefs from Techmeme and Slashdot with a link for every item. User names of reviewers and authors are never shown, every theme comes with its sample size, and stars, likes and ratings are not presented as quality scores. Reads public pages only; never posts, votes or signs in, and never asks for a GitHub token. Pay per result on your Apify account.",
+  "author": {
+    "name": "FuelMyAgent",
+    "email": "info@fuelmyagent.com",
+    "url": "https://fuelmyagent.com"
+  },
+  "homepage": "https://github.com/FuelMyAgent/software-market-research#readme",
+  "repository": "https://github.com/FuelMyAgent/software-market-research",
+  "license": "MIT",
+  "keywords": [
+    "app reviews",
+    "app store reviews",
+    "google play reviews",
+    "review analysis",
+    "app store",
+    "aso",
+    "ipad apps",
+    "software alternatives",
+    "alternativeto",
+    "competitor research",
+    "open source",
+    "github search",
+    "github repositories",
+    "stack overflow",
+    "devrant",
+    "developer research",
+    "tech news",
+    "techmeme",
+    "slashdot",
+    "apify"
+  ],
+  "extensions": {
+    "com.nousresearch.hermes": {
+      "servers": {
+        "software-market-data": {
+          "trust": "untrusted"
+        }
+      }
+    }
+  }
+}
