@@ -45,6 +45,8 @@ Bundled files (load on demand):
 /awesome-content-publisher <posts-folder> [--dry-run] [--platforms <slug,slug>] [--now] [--harvest]
 ```
 
+The command is written as a standalone install names it. Installed as a plugin it carries the plugin's prefix (`/awesome-agent-skills:awesome-content-publisher` in Claude Code), and an agent without slash commands takes the same arguments after the skill's name.
+
 - `<posts-folder>` — folder of post files; a `campaign.md` manifest beside them is used when present. No argument → ask for the source (folder, or another location the user names).
 - `--dry-run` — run every preflight and print the full run plan; nothing is posted.
 - `--platforms` — restrict to a subset of the canonical slugs.

@@ -131,6 +131,7 @@ Required gate at L4 was reading an empty file that looked maintained.
     provenance:                                  # REQUIRED by schema — an OBJECT, not a string
       evidence_type: speculation|anecdotal|data-supported|test-validated|launch-validated
       evidence_sources: ["<where this came from — skill run, incident, code read, review>"]
+      source_classes: [internal_desk]            # one per source, same order; external_data for an incident or advisory
       captured_at: "<ISO-8601>"                  # optional
       confidence: 0.0                            # optional
       notes: "<why the confidence is what it is>"   # optional

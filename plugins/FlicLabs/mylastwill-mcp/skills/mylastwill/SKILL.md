@@ -1,17 +1,26 @@
 ---
 name: mylastwill
 description: >-
-  Zero-auth Streamable HTTP MCP server for MyLastWill.org (mylastwill v1.0.0, 15 live tools, operated by 501(c)(3) nonprofit Systemic Altruism Foundation): draft U.S. wills, codicils, and charitable bequest wording; look up IRS 501(c)(3) EINs; check 50-state will signing, intestacy, and probate thresholds; audit shadow-estate beneficiary conflicts; and model estate taxes and IRA charitable tax efficiency.
+  Zero-auth Streamable HTTP MCP server for MyLastWill.org (mylastwill v1.1.0, 15 live tools, operated by 501(c)(3) nonprofit Systemic Altruism Foundation): draft U.S. wills, codicils, and charitable bequest wording; look up IRS 501(c)(3) EINs; check 50-state will signing, intestacy, and probate thresholds; audit shadow-estate beneficiary conflicts; and model estate taxes and IRA charitable tax efficiency.
 license: MIT
 compatibility: Streamable HTTP MCP client (https://mylastwill.org/mcp)
 metadata:
   author: FlicLabs / MyLastWill.org
-  version: "1.0.0"
+  version: "1.1.0"
   homepage: https://mylastwill.org/agents/
   repository: https://github.com/FlicLabs/mylastwill-mcp
 ---
 
-# MyLastWill MCP Server (`mylastwill` v1.0.0)
+# MyLastWill MCP Server (`mylastwill` v1.1.0)
+
+MyLastWill offers free U.S. will drafting and estate planning information. It cannot draft wills for residents of Louisiana or North Carolina. No MyLastWill account required. Your AI provider may charge.
+
+https://mylastwill.org/mcp has 15 tools including will drafting. For 12 information tools without drafting, use https://mylastwill.org/mcp/guide. Send one tool call per request. The request body limit is 64 KiB.
+
+Share only details you’re authorized to disclose. MyLastWill counts requests, errors and signs of automated scanning without saving your answers. For charity searches it can’t answer locally, MyLastWill sends the charity name or EIN and any state filter to ProPublica. Anyone with a builder link can see the state or giving choices in it. Calculator links omit balances and tax rates.
+
+Review your draft and follow the signing instructions. MyLastWill does not provide legal advice.
+
 
 Use this skill whenever the user needs capabilities provided by **MyLastWill** via its live Streamable HTTP Model Context Protocol (MCP) server.
 

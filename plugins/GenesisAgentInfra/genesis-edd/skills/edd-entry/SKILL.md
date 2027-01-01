@@ -50,7 +50,7 @@ are blocked execution and must not be reported as business failures.
 A change remembers Cloud (`cloud` or `instabox`) or local Docker, not consent.
 `workflow status` and `workflow check` only preview `--env`. For Cloud `run verify`
 and `eval check`, review the payload and get permission before adding
-`--authorize-upload` each time. Inherited Cloud `run start` needs the same flag;
+`--authorize-upload` each time. For `eval check` preview the entire batch with `--plan-upload` and obtain one decision for its exact plan, not one per case. Inherited Cloud `run start` needs the same flag;
 explicit `run start --env instabox` itself authorizes one upload. Never turn a
 status suggestion into permission. Do not retry locally on Cloud failure.
 

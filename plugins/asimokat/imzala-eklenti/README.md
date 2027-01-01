@@ -48,6 +48,14 @@ Arşivde **11,7 milyon** Türk yargı ve düzenleyici kurul kararı, madde madde
 
 ## Kurulum
 
+> **Google Antigravity için önce Antigravity CLI'yi kurun.** `agy` komutu bu araçla gelir; kurulu değilse `agy plugin install` komutu "agy is not recognized" (komut bulunamadı) hatası verir.
+>
+> - **Windows (PowerShell):** `irm https://antigravity.google/cli/install.ps1 | iex`
+> - **Windows (Komut İstemi / CMD):** `curl -fsSL https://antigravity.google/cli/install.cmd -o install.cmd && install.cmd && del install.cmd`
+> - **macOS / Linux:** `curl -fsSL https://antigravity.google/cli/install.sh | bash`
+>
+> Kurulumdan sonra PowerShell'i (veya terminali) kapatıp yeniden açın, ardından `agy --version` ile kurulumu kontrol edin. Sürüm numarası görünüyorsa aşağıdaki `agy plugin install` komutunu çalıştırabilirsiniz. Ayrıntılar: [Antigravity CLI kurulum belgesi](https://antigravity.google/docs/getting-started).
+
 | Araç | Kurulum |
 |---|---|
 | **Google Antigravity** | `agy plugin install https://github.com/asimokat/imzala-eklenti` ya da depoyu `~/.gemini/config/plugins/imzala` klasörüne kopyalayın. |

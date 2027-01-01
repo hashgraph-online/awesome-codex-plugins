@@ -37,7 +37,7 @@ If `bgs-archive` is not on PATH, locate the GitHub Release-installed binary unde
 or build from the source tree:
 
 ```powershell
-cd D:\awesome-bgs-mod-master\tools\bgs-archive
+cd <REPO_ROOT>\tools\bgs-archive
 $env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
 cargo build --release
 target\release\bgs-archive.exe --json capabilities

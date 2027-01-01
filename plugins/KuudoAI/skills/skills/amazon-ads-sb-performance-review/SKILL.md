@@ -14,7 +14,7 @@ description: >
 license: PolyForm-Shield-1.0.0 (see LICENSE.txt)
 metadata:
   display-name: "Amazon Ads Sponsored Brands Performance Review"
-  version: "0.2.1"
+  version: "0.3.0"
 ---
 
 # Sponsored Brands performance review
@@ -28,6 +28,10 @@ Turn **Sponsored Brands Campaigns Report** data (any ingest path: CSV upload, Ad
 ## Account-context recovery
 
 If Amazon account scope, identifier type, marketplace mapping, or account relationships become unclear, consult `amazon-ads-accounts` when it is available. Resume this skill after resolving the ambiguity. If it is unavailable, use equivalent read-only discovery and ask the user when multiple valid choices remain. Never guess or interchange identifier types.
+
+For live HTTP reports, restore the confirmed identity when several exist,
+then the required profile or account in every `execute` block. Use the same
+scope for creation and each status check. Skip discovery for supplied files.
 
 ## When to Use
 

@@ -3,6 +3,7 @@
 [![agent-mcp MCP server](https://glama.ai/mcp/servers/IMBAwallet/agent-mcp/badges/card.svg)](https://glama.ai/mcp/servers/IMBAwallet/agent-mcp)
 [![agent-mcp MCP server](https://glama.ai/mcp/servers/IMBAwallet/agent-mcp/badges/score.svg)](https://glama.ai/mcp/servers/IMBAwallet/agent-mcp)
 [![IMBA Agent MCP (Docker) on AI Agents Listing](https://aiagentslisting.com/imba-agent-mcp-docker/badge.svg?claim=deec615d246d53f241512b7884c7a137)](https://aiagentslisting.com/mcp/imba-agent-mcp-docker)
+[![Listed on Prismix](https://prismix.dev/api/badge/mcp/imba-wallet-agent.svg)](https://prismix.dev/mcp/imba-wallet-agent)
 
 MIT-licensed **Model Context Protocol (MCP)** servers (stdio + Docker + Streamable HTTP), **OpenAPI 3.0.3** spec, **A2A Agent Card**, and Agent Skill for the prepaid **IMBA Wallet Agent API** — enabling autonomous AI agents to issue **virtual Visa & Mastercard prepaid cards** (Apple Pay / Google Pay / 3-D Secure), provision **Travel eSIMs across 150+ countries**, purchase **20,000+ global gift cards**, and run **KYT crypto address screening (`tron_usdt`, `eth`, `btc`)** from a single **Ed25519**-authenticated prepaid USDT TRC-20 balance with **zero crypto-withdrawal endpoints** by design.
 

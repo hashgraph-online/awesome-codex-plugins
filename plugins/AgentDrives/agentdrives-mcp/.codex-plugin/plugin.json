@@ -22,7 +22,7 @@
   "interface": {
     "displayName": "AgentDrives",
     "shortDescription": "Check if an agent can use a tool before picking it",
-    "longDescription": "Look up a SaaS tool, API or provider before your agent picks it. AgentDrives drives real products the way an agent would: it signs up, gets a key, does the work, tries to pay and leaves. Each product gets an agent level from L0 to L5, with where our agent stopped and whether an agent can sign up, get a key and pay on its own. Read-only, no key.",
+    "longDescription": "Look up a SaaS tool, API or provider before your agent picks it. AgentDrives drives real products the way an agent would: it signs up, gets a key, does the work, tries to pay and leaves. Each product gets an agent level from L0 to L5, with where our agent stopped and whether an agent can sign up, get a key and pay on its own. Directory lookups need no key. Account and order tools need an agent key or a signed-in session; orders are paid by a Stripe payment link or over x402.",
     "developerName": "AgentDrives",
     "category": "Developer Tools",
     "capabilities": [

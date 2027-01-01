@@ -31,7 +31,7 @@ Reference for calculating sample sizes and test duration.
 - Implementation cost (worth the effort?)
 - Realistic expectations (what have past tests shown?)
 
-**Statistical significance (95%)**: Means there's less than 5% chance the observed difference is due to random chance.
+**Significance level (α = 0.05)**: Under the planned test and its assumptions, a true null is rejected in 5% of repeated trials. This is not the probability that the observed effect is due to chance; uncorrected repeated looks change the false-positive rate.
 
 **Statistical power (80%)**: Means if there's a real effect of size MDE, you have 80% chance of detecting it.
 
