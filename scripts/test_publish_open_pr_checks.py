@@ -63,9 +63,9 @@ class CentralizedPublisherTests(unittest.TestCase):
             "https://example.test/run",
             guard_candidates=[{"owner": "example", "repo": "plugin", "signals": ("receipts",)}],
         )
-        self.assertIn("Optional HOL Guard opportunity", comment)
-        self.assertIn("example/plugin signals receipts", comment)
-        self.assertIn("does not affect the scanner score or merge decision", comment)
+        self.assertIn("\n\n**Optional:** HOL Guard asks people", comment)
+        self.assertIn("commands of `example/plugin`", comment)
+        self.assertIn("does not affect the score or the review", comment)
 
     def test_guard_detector_reads_only_public_readme_signals(self) -> None:
         encoded = PUBLISHER.PUBLISHER.base64.b64encode(b"Writes use reconciliation and produce signed receipts.").decode()
@@ -111,7 +111,7 @@ class CentralizedPublisherTests(unittest.TestCase):
         self.assertNotIn("\n", comment)
         self.assertTrue(comment.endswith(" " + PUBLISHER.PUBLISHER.COMMENT_MARKER))
         self.assertFalse(comment.startswith("<!--"))
-        self.assertIn("No new Community Plugins entries", comment)
+        self.assertIn("adds no new plugin entries", comment)
         self.assertNotIn("score threshold", comment)
 
     def test_catalog_failure_comment_is_single_paragraph(self) -> None:

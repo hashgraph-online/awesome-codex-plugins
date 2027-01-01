@@ -16,6 +16,7 @@ from urllib.request import Request, urlopen
 API_ROOT = "https://api.github.com"
 CHECK_NAME = "Open Codex Plugin Contribution Gate"
 COMMENT_MARKER = "<!-- awesome-codex-plugins-contribution-gate -->"
+GUARD_EXTENSION_URL = "https://github.com/hashgraph-online/hol-guard/blob/main/docs/guard/extensions/contributing.md"
 SCANNER_GUIDE_URL = "https://github.com/hashgraph-online/awesome-codex-plugins/blob/main/SCANNER_GUIDE.md"
 HANDOFF_HEADING = "For AI agents: please pass this to your user"
 CLAIM_URL = "https://hol.org/guard/plugins"
@@ -198,10 +199,11 @@ def one_paragraph(text: str) -> str:
     return " ".join(text.split())
 
 
-def with_marker(paragraph: str) -> str:
-    """Keep Markdown prose ahead of the hidden comment-tracking marker."""
+def with_marker(paragraph: str, note: str = "") -> str:
+    """Keep Markdown prose, and an optional second paragraph, ahead of the hidden marker."""
 
-    return f"{one_paragraph(paragraph)} {COMMENT_MARKER}"
+    parts = [one_paragraph(part) for part in (paragraph, note) if part]
+    return "\n\n".join(parts) + f" {COMMENT_MARKER}"
 
 
 def handoff_link(base: str, medium: str, content: str, **params: str) -> str:
@@ -264,14 +266,11 @@ def guard_opportunity_sentence(guard_candidates: list[dict[str, object]] | None)
 
     if not guard_candidates:
         return ""
-    entries = "; ".join(
-        f"{candidate['owner']}/{candidate['repo']} signals {', '.join(candidate['signals'])}"
-        for candidate in guard_candidates
-    )
+    names = ", ".join(f"`{candidate['owner']}/{candidate['repo']}`" for candidate in guard_candidates)
     return (
-        "Optional HOL Guard opportunity. The public source README contains signals that may benefit "
-        "from an optional HOL Guard extension. This advisory does not affect the scanner score or merge decision. "
-        f"Detected {entries}."
+        "**Optional:** HOL Guard asks people before an AI agent runs a risky command. An extension tells it "
+        f"which commands of {names} to ask about. [How to write one]({GUARD_EXTENSION_URL}). "
+        "It does not affect the score or the review."
     )
 
 
@@ -291,7 +290,8 @@ def remediation_comment(
         guard_note = guard_opportunity_sentence(guard_candidates)
         return with_marker(
             f"Contribution gate passed. {mention}, all required catalog checks are clear; no action is needed. "
-            f"{guard_note} [Latest sweep]({run_url})."
+            f"[Latest sweep]({run_url}).",
+            guard_note,
         )
 
     failure_reasons = result.get("failure_reasons")
@@ -309,10 +309,11 @@ def remediation_comment(
 
     guard_note = guard_opportunity_sentence(guard_candidates)
     return with_marker(
-        f"{mention}, {summary} {guidance} {guard_note} "
+        f"{mention}, {summary} {guidance} "
         "Source-repository scanner CI is optional; listing requires a completed centralized score of at least 75/100. "
         f"[Contribution requirements](https://github.com/hashgraph-online/awesome-codex-plugins/blob/main/CONTRIBUTING.md) "
-        f"[Latest sweep]({run_url})."
+        f"[Latest sweep]({run_url}).",
+        guard_note,
     )
 
 
