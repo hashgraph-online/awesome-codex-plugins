@@ -18,6 +18,7 @@ fact from a current authoritative source with its URL and check date.
 - DevHunt
 - Fazier
 - Uneed
+- RankInPublic (https://rankinpublic.xyz — DR 55, keyless Agent API `POST /api/agent/submit`, `/llms.txt`, free dofollow via badge/social)
 
 Research when the user has a real launch milestone. Verify product eligibility,
 account rules, scheduling, required assets, form limits, solicitation policy,
