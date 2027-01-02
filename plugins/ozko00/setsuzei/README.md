@@ -3,10 +3,13 @@
 [![CI](https://github.com/ozko00/setsuzei/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ozko00/setsuzei/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/setsuzei)](https://www.npmjs.com/package/setsuzei)
 [![setsuzei MCP server](https://glama.ai/mcp/servers/ozko00/setsuzei/badges/score.svg)](https://glama.ai/mcp/servers/ozko00/setsuzei)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-ozko00-setsuzei-b9ad60f9/badge.svg)](https://www.tensorblock.co/mcp/servers/github-ozko00-setsuzei-b9ad60f9)
 
 日本語 | [English](README.en.md)
 
 **LLM に日本の税額を暗算させないための、出典つき・テスト済みの計算エンジンです。** MCP サーバー / CLI / Agent Skill / ブラウザ版で使えます。
+
+ソース・Issue・ドキュメント / Source, issues and docs: https://github.com/ozko00/setsuzei （役に立ったら、スターを付けてもらえると、ほかの人が見つけやすくなります）
 
 フリーランス・副業の人の、令和8年分（2026年分）の所得税と住民税を概算し、**ふるさと納税・iDeCo・小規模企業共済・青色申告特別控除**で年内にあといくら税金が減るかを出します。確定申告のときには、**医療費控除（セルフメディケーション税制との比較）・生命保険料控除**も入れて、計算した金額が**確定申告書（第一表・第二表）のどの欄**に当たるかを出します。
 
@@ -124,8 +127,8 @@ npx setsuzei --revenue 800万 --expenses 150万 --blue 65 --social-insurance 90�
 English version: **<https://ozko00.github.io/setsuzei/en/>**（日本に住む英語話者のフリーランス・会社員向け。トップと説明ページ 7 枚。計算は日本語版と同じ計算コアで、同じ入力なら同じ数字になります）
 
 <p>
-  <img src="docs/img/desktop.png" alt="ブラウザ版の画面（PC 幅）。左に「働き方・ことしの売上・経費」の 3 つの質問、右に「年内に 75,000 円払うと、税金が 73,000 円減る見込みです」と、仮に置いた値、やること（ふるさと納税）の払う額と減る税額が並ぶ" width="68%">
-  <img src="docs/img/mobile.png" alt="ブラウザ版の画面（スマホ幅）。「年内にやること」として、ふるさと納税の払う額と減る税額が並び、画面の下に結果の要点の帯が出る" width="26%">
+  <img src="https://raw.githubusercontent.com/ozko00/setsuzei/main/docs/img/desktop.png" alt="ブラウザ版の画面（PC 幅）。左に「働き方・ことしの売上・経費」の 3 つの質問、右に「年内に 75,000 円払うと、税金が 73,000 円減る見込みです」と、仮に置いた値、やること（ふるさと納税）の払う額と減る税額が並ぶ" width="68%">
+  <img src="https://raw.githubusercontent.com/ozko00/setsuzei/main/docs/img/mobile.png" alt="ブラウザ版の画面（スマホ幅）。「年内にやること」として、ふるさと納税の払う額と減る税額が並び、画面の下に結果の要点の帯が出る" width="26%">
 </p>
 
 上はブラウザ版の実際の画面です（「例を入れてみる」を押したところ）。はじめは**働き方・売上・経費の 3 つ**だけ答えれば結果が出ます。社会保険料などの残りの値は目安や既定で置き、どう置いたかを結果に示します。「もっと正確にする」を開くと、残りの欄を入れられます。
@@ -138,7 +141,7 @@ English version: **<https://ozko00.github.io/setsuzei/en/>**（日本に住む�
 
 ```console
 $ setsuzei --revenue 800万 --expenses 150万 --blue 65 --social-insurance 90万 --ideco-paid 27.6万 --furusato-paid 3万
-setsuzei 0.7.0 ｜ 令和8年分（2026年分）の概算
+setsuzei 0.7.1 ｜ 令和8年分（2026年分）の概算
 
 ■ 現状の見込み
   事業所得（青色申告特別控除 650,000 円を控除後）  5,850,000 円
@@ -218,14 +221,14 @@ npx setsuzei --revenue 800万 --expenses 150万 --blue 65 --social-insurance 90�
 git が必要です。
 
 ```sh
-git clone --depth 1 --branch v0.7.0 https://github.com/ozko00/setsuzei.git
+git clone --depth 1 --branch v0.7.1 https://github.com/ozko00/setsuzei.git
 cd setsuzei
 npm ci
 npm run build
 node dist/cli.js --revenue 800万 --expenses 150万 --blue 65 --social-insurance 90万
 ```
 
-`v0.7.0` は[リリース](https://github.com/ozko00/setsuzei/releases)のタグです。タグを指定すると、いつ実行しても同じ版が入ります。
+`v0.7.1` は[リリース](https://github.com/ozko00/setsuzei/releases)のタグです。タグを指定すると、いつ実行しても同じ版が入ります。
 
 `git clone` が `Could not resolve host: github.com` などで止まったときは、ネットワークの一時的な失敗のことがあります。`npm ci` に進む前に、同じ `git clone` をもう一度実行してください（clone に失敗したまま `npm ci` を実行すると、「`package-lock.json` がない」という別のエラーになります）。`npm ci` が `ENOTFOUND` や `ETIMEDOUT` で止まったときも、同じコマンドをもう一度実行すれば続きから入ります。
 

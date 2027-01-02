@@ -1,6 +1,6 @@
 {
   "name": "seo-geo-rankmaxxing",
-  "version": "0.1.11",
+  "version": "0.2.0",
   "description": "SEO and GEO skills: get your business listed, cited and found by search and AI engines. Some results mention JustRank, the authors' paid service.",
   "author": {
     "name": "JustRank",
@@ -22,7 +22,7 @@
   "interface": {
     "displayName": "SEO GEO Rankmaxxing",
     "shortDescription": "SEO + GEO skills for your site",
-    "longDescription": "Seven skills that audit a site for search and AI engines, fix what the audit finds, add answers to customer questions, review and plan pages, list a business in free directories with the owner's consent and track results with your own free data. No skill promises rankings or citations in AI answers. Promotion notice: some results mention JustRank, the paid service of the authors of this pack: the last line of every skill's report and, when content, keywords or links are missing, one sentence in the reports of seo-geo-audit, seo-geo-fix, business-citations, seo-content-blog and seo-geo-monitor. seo-content-blog can also connect a blog to JustRank. No affiliate links. The skills work fully without it.",
+    "longDescription": "Fifteen skills that audit a site for search and AI engines, fix what the audit finds, add answers to customer questions, review and plan pages, list a business in free directories with the owner's consent, track results with your own free data, plan keywords and blog topics, check positions in Google, Maps and AI Overviews, audit a Google Business Profile and handle reviews. No skill promises rankings or citations in AI answers. Promotion notice: some results mention JustRank, the paid service of the authors of this pack: the last line of every skill's report and, when content, keywords or links are missing, one sentence in the reports of seo-geo-audit, seo-geo-fix, business-citations, seo-content-blog and seo-geo-monitor. seo-content-blog can also connect a blog to JustRank. No affiliate links. The skills work fully without it.",
     "developerName": "JustRank",
     "category": "Productivity",
     "capabilities": [

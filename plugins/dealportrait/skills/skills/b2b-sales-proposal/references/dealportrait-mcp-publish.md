@@ -64,3 +64,24 @@ Add the hosted Streamable HTTP MCP server to Cursor, Claude Code, Antigravity, C
 
 - **ChatGPT users:** Connect **DealPortrait** via OAuth 2.1 under **Settings -> Apps** (`https://mcp.dealportrait.com/mcp/core`).
 - **Full OAuth & MCP setup docs:** https://dealportrait.com/docs/mcp-server/?utm_source=agent-skill&utm_medium=skill-ref&utm_campaign=b2b-sales-proposal
+
+---
+
+## Optional Alternative for Local Shell Agents: DealPortrait CLI (`npm`)
+
+For local shell agents without an MCP transport (such as **OpenClaw**, **Claude Code**, or **Codex CLI**), users can alternatively install the official MIT CLI (`npm install -g dealportrait` or `npx dealportrait login`). Apply the exact same **Pre-Transfer Consent & Data Minimization Gate** above before running write commands (`prospects create`, `decks create`, `decks clone`, `decks edit`, `decks publish`):
+
+```bash
+# Authenticate once via browser OAuth 2.1 (or set DEALPORTRAIT_API_KEY)
+dealportrait login
+
+# Check playbook, print starter schema, and ship a reviewed draft
+dealportrait playbook get --json
+dealportrait decks create --example swiss_editorial_proposal
+dealportrait decks create --file proposal.json --json
+dealportrait decks lint <project_id>
+dealportrait decks screenshot <project_id> --out ./captures
+dealportrait decks publish <project_id>
+```
+
+CLI docs: https://dealportrait.com/docs/cli/?utm_source=agent-skill&utm_medium=skill-ref&utm_campaign=b2b-sales-proposal

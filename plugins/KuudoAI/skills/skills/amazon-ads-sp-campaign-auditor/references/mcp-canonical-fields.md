@@ -5,7 +5,7 @@ Use this reference when collecting Sponsored Products campaign data through the 
 ## Execution sequence
 
 1. Inspect the available Amazon Ads MCP tools and their input schemas.
-2. Establish identity and advertiser profile. The region comes with the identity. Selections last for the MCP session, so a new session or reconnect starts without them; re-select the identity when a call reports none active.
+2. Resolve the user's identity and profile. The region follows the identity. Start each HTTP `execute` block, including report retrieval, with `set_active_identity` if there are several identities, then `set_active_profile` for the confirmed profile. A sole identity is automatic.
 3. Resolve the advertiser-account identifier required by report creation. A numeric profile ID is not interchangeable with an `amzn1.ads-account.g.*` advertiser account ID. Account listings are paged; follow `nextToken`.
 4. Start from the field set below, with `adProduct.value` filtered to `SPONSORED_PRODUCTS`. A field the audit needs beyond it comes from Amazon's Reporting API v1 Dimensions and Metrics documentation. When Amazon Agent Atlas is connected, its `amazon_ads` collection carries these pages under topic `reporting` (titled like "Campaign (Level of detail)").
 5. Submit the complete field list to report creation. It validates the list and rejects a bad one with a 400 before creating anything; fix the list from the error and resubmit, never unchanged.
@@ -85,7 +85,7 @@ The MCP's `execute` block can't fetch URLs. Download the signed link in the clie
 
 ## Context and status safeguards
 
-- Re-select the identity and profile when the server reports no active identity, such as after a reconnect.
+- If the block lacks scope, restore the same confirmed identity and profile before retrying the read.
 - Resolve marketplace and region from the selected advertiser profile rather than inferring them from a name.
 - Use `campaign.deliveryStatus` only as a report-side delivery proxy. A true enabled/paused state requires a campaign-management source.
 - A completed report with zero rows is a valid empty result. Check account/profile scope, date window, product filter, and campaign eligibility before concluding that the account has no campaigns.

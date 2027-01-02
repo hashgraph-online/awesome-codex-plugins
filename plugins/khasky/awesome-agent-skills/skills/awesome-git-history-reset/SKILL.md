@@ -33,6 +33,8 @@ Four invariants hold throughout:
 /awesome-git-history-reset <repository-url> [branch] [--message "Initial commit"]
 ```
 
+The command is written as a standalone install names it. Installed as a plugin it carries the plugin's prefix (`/awesome-agent-skills:awesome-git-history-reset` in Claude Code), and an agent without slash commands takes the same arguments after the skill's name.
+
 - `<repository-url>` — required. HTTPS or SSH (`https://github.com/owner/repo.git` or `git@github.com:owner/repo.git`).
 - `[branch]` — optional. Defaults to the remote's detected default branch. Only pass this to target a non-default branch.
 - `--message` — optional. The single commit's message. If omitted, Phase 0 asks for it at preflight (default `Initial commit`).

@@ -2,6 +2,8 @@
 
 # 可灵 AI 国内版 Claude 插件（Kling AI CN）
 
+> **🔥 已全面支持可灵 4.5 Preview（会员与非会员均可用）** — 单次直出 **3–45 秒电影级完整叙事视频**，支持 **16,000 tokens 超长提示词精准遵循**、**原生音画同出**（多语种对白与口型同步、立体声配乐与环境音效）、**480p 样片模式一键升 1080p 正片**、**首帧/首尾帧控制**与**多图参考**（以账号实时 `who_am_i` 为准）；同时完整支持 **可灵图片 4.0**、**可灵 4.0 全能参考**、**可灵 Audio 1.0** 与**动作控制**。
+
 在 Claude 里用自然语言生成或编辑图片、生成视频、复用主体，并用可灵 Audio 1.0 生成和编辑音频，查询任务进度和灵感值。本插件使用 `klingai.com` 的国内版账号。若你的账号在 `kling.ai`，请选择 [国际版插件](https://github.com/klingai-tech/claude-plugin)。两区的账号、灵感值和任务各自独立。
 
 [可灵 MCP & CLI 官方使用指南（国内版）](https://klingai.com/app/mcp/guide)
@@ -61,9 +63,11 @@ gemini extensions install https://github.com/klingai-dev/antigravity-plugin --re
 ### 第一次使用
 
 - **检查连接** · “帮我查看当前可灵账号、可用模型和灵感值余额。”
-- **生成图片** · “用可灵生成一张午后咖啡馆的照片，窗边坐着一只柴犬，光线柔和。”
-- **可灵 4.5 Preview 长视频（会员）** · “使用可灵 4.5 Preview 生成一段 30 秒、1080p 电影感视频：机甲战士从高空重砸地面，冲击波瞬间震开碎石与尘雾，镜头快速推近。”（仅有效会员可用；若当前账号不支持，会按策略提供开通会员或降级至可灵 4.0 / Flash 两种方案。）
-- **图片转视频** · 附上一张图，发送“用可灵把这张图作为首帧，做成一段 5 秒短片，镜头缓慢推近。”
+- **可灵 4.5 Preview 文生视频** · “使用可灵 4.5 Preview 生成一条写实电影风的古埃及金字塔知识科普视频，同步生成旁白、背景乐和音效。”（会员默认 `1080p` + `30s`，非会员默认 `480p` + `10s`，均以当前账号实时 `who_am_i` 返回为准。）
+- **可灵 4.5 Preview 穿搭 UGC 视频** · “使用可灵 4.5 Preview 把我的穿搭图片生成一条自然逼真的电商 UGC 视频，女主在时尚现代的家里展示服装。”
+- **可灵 4.0 全能参考（视频复刻）** · “使用可灵 4.0 全能参考，参考我提供的视频复刻爆火的中式天宫美学大片，并保留原视频的 BGM。”
+- **可灵 4.0 全能参考（主体库 MV）** · “使用可灵 4.0 全能参考，调用我主体库里的两个角色制作一条日系双女主剧情 MV 视频，保持角色形象一致。”
+- **可灵图片 4.0 概念组图** · “使用可灵图片 4.0 生成 3 张爆火中式天宫美学概念组图：云海宫阙、仙雾长阶与金殿日出。”
 - **音频创作** · “用可灵 Audio 1.0 专业模式制作一段中文旁白，背景保留雨声和轻钢琴。先给我确认台词和音色。”实际支持的模式、编辑与下载格式以当前账号为准。
 - **HDR 视频** · 用可灵 4.0 生成一段 5 秒、1080p 的 HDR 视频。雨后的街道映着霓虹灯，镜头沿路面缓慢向前移动。
 
@@ -150,11 +154,11 @@ native MCP OAuth flow. The client needs to support Streamable HTTP and OAuth.
 
 Try one of these prompts in Claude.
 
-- Use Kling Image 4.0 to generate three separate, coherent images in one request. Keep the same red panda, vintage spacesuit, and lighting throughout. In image 1, the red panda exits the space station. In image 2, it drifts past a porthole. In image 3, it turns to look at the blue Earth.
-- Use Kling 4.5 Preview to generate a 30-second, 1080p cinematic video. A mech warrior falls from high above and slams into the ground. A shockwave sends rubble and dust outward on impact as the camera rapidly pushes in on the mech.
-- Use Kling 4.0 Flash to generate a 20-second, 720p video with my sneaker product photo as the first frame. Slowly orbit the shoe, keeping its shape, color, and logo consistent, and end on a close-up of the upper.
-- Use Kling AI to browse the motion library and preview saved motions. After I select one, apply it to my subject image with an available motion-control model to generate a video.
-- Use Kling AI to save the front and side views of my character as my first reusable Element, named “Xiaobai”, to help keep the character consistent in later creations.
+- Use Kling 4.5 Preview to create a cinematic explainer on the ancient Egyptian pyramids with narration, music, and SFX.
+- Use Kling 4.5 Preview to turn my uploaded outfit photo into a natural, realistic UGC video in a modern home.
+- Use Kling 4.0 Omni-Ref with my reference video to recreate the viral Chinese Celestial Palace aesthetic and keep its BGM.
+- Use Kling 4.0 Omni-Ref with Girl A and Girl B from my Kling Elements to create a cohesive Japanese story music video.
+- Use Kling Image 4.0 to create 3 cinematic concept stills for a claymation explainer on Odysseus's journey.
 
 [中文推荐提示词](skills/kling-ai/references/prompt-examples.md#suggested-prompts-in-chinese) · [More examples](skills/kling-ai/references/prompt-examples.md#natural-language-requests)
 
@@ -165,13 +169,13 @@ a subject image and exactly one motion source. Available models, arguments,
 and resource limits always come from the live MCP tools.
 
 - **Kling Image 4.0** supports Series Mode (up to 10 related images in one generation) at the resolutions declared by `who_am_i`. The plugin checks the current account's MCP for the model and the requested combination of resolution, count, series mode, and references, and asks before changing resolution if a requested value such as `4K` or `8K` is unsupported. When no model is specified, it prefers Kling Image 4.0 for image generation and editing if available and compatible, then a compatible live default or another compatible model.
-- **Kling 4.5 Preview (`kling-video-v4_5_preview`, active members)** supports text-to-video, image-to-video with a required first frame (`first_image`, plus optional `tail_image`), and 480p-to-1080p draft upgrades via `draft_to_final_video` (`source_work` `workRef`). It supports 3–45 seconds in 1-second steps (active member defaults: `1080p` and `30s`; optional `480p` draft with `sampleInfo` expiration metadata and `canUpscaleFinal`).
+- **Kling 4.5 Preview (`kling-video-v4_5_preview`)** supports text-to-video, image-to-video with a required first frame (`first_image`, plus optional `tail_image`), and 480p-to-1080p draft upgrades via `draft_to_final_video` (`source_work` `workRef`, where supported). Output defaults and caps follow live `who_am_i`: members default to `1080p` and `30s` (`3`–`45`s in 1-second steps, optional `480p` draft with `sampleInfo` expiration metadata and `canUpscaleFinal`), while non-members default to `480p` and `10s`.
 - **Kling 4.0** supports text-to-video, image-to-video with first, last, or intermediate keyframes, and omni reference (including video modification from `works[].url` with short edge `>= 700px` and `3`–`30`s duration) with images, videos, audio, and Elements. Output duration, resolutions (such as 720p and 1080p, plus higher resolutions where declared), and optional HDR (such as 1080p or another live-declared HDR resolution) follow `who_am_i` for the connected account.
 - **Kling 4.0 Flash** supports text-to-video, image-to-video with a single first frame, and omni reference with images, videos, and Elements. It supports 3–20 seconds at 720p.
 - **Kling Audio 1.0** (rolling out gradually by account) supports fast mixed audio or professional four-track stems when available in live `tools/list` and `who_am_i`. Professional works marked editable can be used as the source for an audio edit. Ask for MP3 or WAV for a completed work.
 - Both Kling 4.0 and Kling 4.0 Flash support smart shot splitting in omni reference, with a choice between generating synchronized sound and retaining source-video audio. A separate audio reference requires a declared audio input slot, as offered by Kling 4.0 omni reference.
 
-Video discovery includes `omni_ref_video` and `draft_to_final_video` when available. Visibility and availability of `kling-video-v4_5_preview` and `draft_to_final_video` strictly follow live `who_am_i` and account membership (`query_membership_and_credits`): depending on the account, they may not appear in `who_am_i` at all or may appear in discovery while requiring an active Kling membership (`AUTH.MembershipNeed`) to run. When no remote `skill_catalog` workflow is active and the user leaves the model open, active Kling members whose live `who_am_i` includes `kling-video-v4_5_preview` default to Kling 4.5 Preview (`1080p` and `30s`) on pure text-to-video and single-first-frame or first-and-tail-frame image-to-video (`first_image` required), and default to Kling 4.0 (`kling-video-v4_0`) for multi-image, video, audio/voice, or Element references, intermediate keyframes, HDR, or video modification (`480p` drafts upgrade via `draft_to_final_video` first). If an account does not support `kling-video-v4_5_preview` (absent from `who_am_i` or non-member) and the model was left unspecified, the plugin automatically falls back to a compatible model in that account's live `who_am_i` (such as Kling 4.0 or Kling 4.0 Flash) and states the chosen model in the proposed settings. If an unsupported or non-member account explicitly requests Kling 4.5 Preview, `31`–`45`s duration, or `draft_to_final_video`, Claude does not silently switch models—it explains the membership requirement and presents two options: (1) upgrade to Kling Membership via the official website (preferring any dynamic official URL from MCP metadata, or `https://klingai.com/app/membership/membership-plan?r=26`) and continue in the same session, or (2) confirm a downgrade to an available model in live `who_am_i` (such as `kling-video-v4_0` up to `30s`/`1080p` or `kling-video-v4_0_flash` up to `20s`/`720p`). Kling 4.0 Flash is preferred when speed or credit savings matter and its capabilities fit.
+Video discovery includes `omni_ref_video` and `draft_to_final_video` when available. Visibility and availability of `kling-video-v4_5_preview` and `draft_to_final_video` are determined strictly by live `who_am_i.availableModels` (server authority)—the plugin never locally pre-blocks `kling-video-v4_5_preview` because `query_membership_and_credits` shows a non-member. When no remote `skill_catalog` workflow is active and the user leaves the model open, accounts whose live `who_am_i` includes `kling-video-v4_5_preview` (both members and non-members) default to Kling 4.5 Preview using that account's live `who_am_i` defaults (`1080p` + `30s` for members; `480p` + `10s` for non-members) on pure text-to-video and single-first-frame or first-and-tail-frame image-to-video (`first_image` required), and default to Kling 4.0 (`kling-video-v4_0`) for multi-image, video, audio/voice, or Element references, intermediate keyframes, HDR, or video modification (`480p` drafts upgrade via `draft_to_final_video` first). If `kling-video-v4_5_preview` is absent from live `who_am_i` and the model was left unspecified, the plugin automatically falls back to a compatible model in that account's live `who_am_i` (such as Kling 4.0 or Kling 4.0 Flash) and states the chosen model in the proposed settings. Only when a requested model or higher-tier setting is omitted from `who_am_i` or gated by the server (such as `kling-video-v4_5_preview` absent from `who_am_i`, or a non-member requesting `1080p`, `30s`/`31`–`45`s, or `draft_to_final_video` and hitting a live cap or `AUTH.MembershipNeed`), Claude does not silently switch models/settings—it explains the account-tier limit and presents two options: (1) upgrade to Kling Membership via the official website (preferring any dynamic official URL from MCP metadata, or `https://klingai.com/app/membership/membership-plan?r=26`) and continue in the same session, or (2) use the account's live-supported `kling-video-v4_5_preview` settings (such as `480p`/`10s`) or confirm a compatible model in live `who_am_i` (such as `kling-video-v4_0` up to `30s`/`1080p` or `kling-video-v4_0_flash` up to `20s`/`720p`). Kling 4.0 Flash is preferred when speed or credit savings matter and its capabilities fit.
 
 The Skills require explicit approval of the final settings before a
 credit-consuming generation and submit each approved intent at most once.
@@ -261,3 +265,9 @@ If Kling AI CN is already installed in Claude Code, run `agy plugin import claud
 The plugin connects to the declared China MCP server at `https://klingai.com/mcp/plugin`. Prompts and reference media are sent to Kling AI for processing. When the server returns an upload ticket, the host sends the selected file and ticket directly to the provider-supplied upload URL; this is an additional HTTP upload step outside the MCP transport. Do not log the ticket or signed URL.
 
 Image, video and audio generation consumes Kling AI credits. The bundled skills do not implement checkout, payment, or credit purchases. Refer to the China service policies for account, content storage, deletion, and paid-service terms. The privacy policy does not specify a fixed retention period for data received from Claude.
+
+## 商标与许可范围
+
+Kling, KLING AI, 可灵 and related marks are trademarks of KLING AI Pte Ltd and
+its affiliates. This license covers the plugin source in this repository only,
+not the Kling AI service or its generated content.

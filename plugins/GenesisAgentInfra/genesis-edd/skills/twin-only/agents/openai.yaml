@@ -1,0 +1,4 @@
+interface:
+  display_name: "Genesis Twin Only"
+  short_description: "Bind an existing Harbor task to Genesis Twin services"
+  default_prompt: "Use $twin-only to inspect or configure mock services for this existing Harbor task without rewriting its Spec or verifier."

@@ -38,7 +38,7 @@ Do not paste the original generation prompt wholesale: it may request the backgr
 
 ## Execute once and compare
 
-Use the connected creation MCP at `https://mcp.magichour.ai/`; [setup](https://github.com/magichourhq/magic-hour-mcp/blob/main/user.md). For API fallback, keep credentials outside chat/source code. Read the [live schema](https://docs.magichour.ai/api-reference/openapi.json) for model eligibility, resolution, aspect ratio, reference count, and cost. Web-app settings do not prove API support. Check both selected settings and omitted-field defaults against the account's effective tier. When the user leaves the model open, omit it or use `default` so the API chooses its current plan-eligible default. Preserve explicitly chosen model, resolution and image-count settings, and check their eligibility and cost. Credits do not unlock paid-only models or resolutions. After a tier restriction, avoid an unchanged retry or blind field removal. Change settings only within delegated choices; ask before changing explicit model/resolution requirements.
+Use the connected creation MCP at `https://mcp.magichour.ai/`; [setup](https://github.com/magichourhq/magic-hour-mcp/blob/main/user.md). For API fallback, keep credentials outside chat/source code. Read the [live schema](https://docs.magichour.ai/api-reference/openapi.json) for model eligibility, resolution, aspect ratio, reference count, and cost. Web-app settings do not prove API support. Check both selected settings and omitted-field defaults against the account's effective tier. When the user leaves the model open, omit it or use `default` so the API chooses its current plan-eligible default. Preserve explicitly chosen model, resolution and image-count settings, and check their eligibility and cost. A Free account can have Creator access after a qualifying pack purchase or successful Auto Reload. A credit balance alone does not confirm access. After a tier restriction, avoid an unchanged retry or blind field removal. Change settings only within delegated choices; ask before changing explicit model/resolution requirements.
 
 For local inputs, call `get_upload_urls`, PUT raw bytes to `upload_url`, verify success, and use its `file_path`. Never send the API bearer token to storage. Direct API creation is `POST /v1/ai-image-editor`; retrieval is `GET /v1/image-projects/{id}`. Retain the ID, use `wait_for_image_project` or retrieve that same job, and never repeat an ambiguous creation request automatically.
 
@@ -61,6 +61,14 @@ If it fails, name the failure. Revise from the original when identity drifted; u
 | Floating object or retained old reflection                 | Describe the new contact surface and shadow/reflection treatment; keep unrelated details fixed.                       |
 
 Use the exact download URL, retrieve the same project if it expires, and save a durable file when requested. Return the edited image, project ID, and limitations. If you cannot inspect the image, say so rather than reporting it as verified.
+
+## Make different edits of one original
+
+When the user asks for alternatives, name each one and start from the same original. Each `edit_image` request takes one prompt. Use separate requests for different prompts, with one output per prompt unless the user specifies otherwise.
+
+Before spending, use `estimate_image` (`GET /v1/estimate/image`) with `tool=ai-image-editor` and the same model, resolution and image count as each planned request. Reuse the quote for identical settings and count it once per request. Check plan eligibility and balance separately. If the total exceeds the authorized budget, narrow the set within the user's instructions or ask which alternatives to keep.
+
+Keep each name with its project ID and `credits_charged` in a private record. Recover missing files by ID. Leave uncertain submissions pending until reconciled. Check each result against the original, deliver the files under distinct names and report the total charged and any unresolved costs.
 
 ## Apply the same edit to a folder
 

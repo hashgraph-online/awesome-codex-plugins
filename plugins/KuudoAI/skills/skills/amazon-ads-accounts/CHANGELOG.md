@@ -13,6 +13,18 @@ Bump rules:
 
 Every bump also updates the `evals/evals.json` `skill_version`.
 
+## [1.3.1] - 2026-12-19
+
+### Changed
+
+- Align the account-link simulator and evaluation with `allv1_QueryAccountLink`.
+
+## [1.3.0] - 2026-12-19
+
+### Changed
+
+- Restore selections per HTTP block and verify account filter results. Model block boundaries, identity switches and top-level argument rejection in the offline simulator.
+
 ## [1.2.1] - 2026-11-25
 
 ### Fixed

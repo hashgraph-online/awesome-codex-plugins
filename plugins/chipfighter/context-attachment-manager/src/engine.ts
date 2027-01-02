@@ -231,7 +231,7 @@ let wmiFailed = false;
 const WMI_START_MS = 10_000;
 // v0.12: how an engine was started, for the plugin service's log: through WMI or as a child; how long the WMI start took,
 // and why it gave no engine when it did not (PowerShell would not start, it took too long, Win32_Process.Create's
-// return value, or the first line PowerShell wrote on its error output).
+// return value, or the stage PowerShell failed at). Never log the launch payload or raw shell errors.
 export type StartNote = { via: "wmi" | "child"; wmiMs?: number; wmiError?: string };
 let lastWmiStart: { ms: number; error?: string } | null = null;
 
@@ -240,22 +240,41 @@ let lastWmiStart: { ms: number; error?: string } | null = null;
 // v0.13.3: and no console at all (DETACHED_PROCESS, as a detached child gets): ShowWindow = 0 alone left a visible
 // node.exe console on Windows 10 (issue #24); WMI refuses CREATE_NO_WINDOW. What the engine starts itself is
 // started with windowsHide, so it opens no console of its own either.
-const WMI_DETACHED_PROCESS = 8;
+// Windows PowerShell 5.1 can truncate a long line of commands on stdin (#24). It also runs
+// subsequent lines after a failed command, which could start a process without the startup flags.
+// Use one fixed command and reserve the pipe for a UTF-8 document, independent of the console code page.
+const wmiStart = `
+$ErrorActionPreference = 'Stop'
+$stage = 'input'
+try {
+  $reader = [IO.StreamReader]::new([Console]::OpenStandardInput(), [Text.UTF8Encoding]::new($false, $true))
+  $request = ConvertFrom-Json -InputObject $reader.ReadToEnd()
+  $stage = 'startup'
+  $startup = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{
+    ShowWindow = [uint16]0
+    CreateFlags = [uint32]8
+    EnvironmentVariables = [string[]]$request.vars
+  }
+  if ($null -eq $startup -or $startup.CreateFlags -ne 8 -or $startup.ShowWindow -ne 0) { throw 'invalid startup' }
+  $stage = 'create'
+  $r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{
+    CommandLine = $request.commandLine
+    CurrentDirectory = $request.cwd
+    ProcessStartupInformation = $startup
+  }
+  [Console]::WriteLine(('started {0} {1}' -f $r.ReturnValue, $r.ProcessId))
+} catch {
+  [Console]::WriteLine('failed ' + $stage)
+  exit 1
+}
+`;
+
 export function startOutsideJob(commandLine: string[], cwd: string, env: NodeJS.ProcessEnv = process.env): Promise<number | null> {
-  const quote = (text: string) => `'${text.replaceAll("'", "''")}'`;
   const vars = Object.entries(env).filter(([, value]) => value !== undefined).map(([name, value]) => `${name}=${value}`);
-  const script = [
-    "$ErrorActionPreference = 'Stop'",
-    `$vars = ConvertFrom-Json ${quote(JSON.stringify(vars))}`,
-    `$startup = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0; CreateFlags = [uint32]${WMI_DETACHED_PROCESS}; EnvironmentVariables = [string[]]$vars }`,
-    `$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = ${quote(windowsCommandLine(commandLine))}; CurrentDirectory = ${quote(cwd)}; ProcessStartupInformation = $startup }`,
-    "Write-Output \"started $($r.ReturnValue) $($r.ProcessId)\"",
-    "",
-  ].join("\n");
+  const input = JSON.stringify({ commandLine: windowsCommandLine(commandLine), cwd, vars });
   return new Promise((resolve) => {
     const begun = Date.now();
     let out = "";
-    let err = "";
     let settled = false;
     const done = (pid: number | null, error = "no process id") => {
       if (settled) return;
@@ -265,19 +284,24 @@ export function startOutsideJob(commandLine: string[], cwd: string, env: NodeJS.
       lastWmiStart = { ms: Date.now() - begun, ...(pid === null ? { error } : {}) };
       resolve(pid);
     };
-    const shell = spawn("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", "-"], { windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
+    const shell = spawn("powershell.exe", ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", wmiStart], { windowsHide: true, stdio: ["pipe", "pipe", "ignore"] });
     const timer = setTimeout(() => { shell.kill(); done(null, "timed out"); }, WMI_START_MS);
     shell.on("error", (error) => done(null, `powershell: ${error.message}`));
     shell.stdout.on("data", (chunk) => { out += chunk; });
-    shell.stderr.on("data", (chunk) => { if (err.length < 4000) err += chunk; });
-    shell.on("close", () => {
-      const match = /started (\d+) (\d+)/.exec(out);
-      if (match && match[1] === "0" && Number(match[2]) > 0) { done(Number(match[2])); return; }
-      const said = (text: string) => text.split(/\r?\n/).map((line) => line.trim()).find(Boolean);
-      done(null, (match ? `Win32_Process.Create returned ${match[1]}` : said(err) ?? said(out) ?? "no output").slice(0, 300));
+    shell.on("close", (code) => {
+      const result = out.trim();
+      const match = /^started (\d+) (\d*)$/.exec(result);
+      const pid = Number(match?.[2]);
+      if (code === 0 && match?.[1] === "0" && Number.isInteger(pid) && pid > 0 && pid <= 0xffffffff) {
+        done(pid);
+        return;
+      }
+      if (/^failed (input|startup|create)$/.test(result)) done(null, `powershell: ${result}`);
+      else if (match && match[1] !== "0") done(null, `Win32_Process.Create returned ${match[1]}`);
+      else done(null, "no valid process id");
     });
     shell.stdin.on("error", () => {});
-    shell.stdin.end(script);
+    shell.stdin.end(input, "utf8");
   });
 }
 

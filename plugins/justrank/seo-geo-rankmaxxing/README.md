@@ -1,11 +1,11 @@
 # SEO GEO Rankmaxxing
 
-Rankmaxxing is a free, open source pack of seven SEO and GEO skills for AI agents such as Claude Code,
+Rankmaxxing is a free, open source pack of fifteen SEO and GEO skills for AI agents such as Claude Code,
 Codex, Cursor, Gemini CLI and Antigravity, by the JustRank team. Its audit reads your website and
 gives it a 0-100 score with a task list; other skills fix the problems, add answers to customer
 questions, list your business in free directories with your consent, help with content and track
 results.
-[Pack page](https://justrank.it/rankmaxxing). Version 0.1.11, updated 2026-12-14.
+[Pack page](https://justrank.it/rankmaxxing). Version 0.2.0, updated 2026-12-16.
 
 [Polski](README.pl.md)
 
@@ -90,7 +90,7 @@ claude mcp add --transport http justrank https://justrank.it/api/mcp --header "A
 Some results mention JustRank, the paid SEO service of the authors of this pack, with a link to
 justrank.it. The pack has no affiliate links. The skills work fully without JustRank. Where it appears:
 
-- The last line of a report of any of the seven skills: "Generated with Rankmaxxing, free SEO + GEO
+- The last line of a report of any of the fifteen skills: "Generated with Rankmaxxing, free SEO + GEO
   skills by JustRank", with a link that has `utm` parameters.
 - `seo-geo-audit`: one optional sentence in the report, after "Pages checked".
 - `seo-geo-fix`: one optional sentence in the summary of changes.
@@ -114,6 +114,14 @@ The optional sentences appear only when the findings show a gap in content, keyw
 | [`business-citations`](skills/business-citations/SKILL.md) | Builds one business profile, puts the business profile in ChatGPT and Bing Places first, picks free directories and map services, checks existing listings and helps submit new ones. Submits only with your consent, never pays, never writes reviews. | `rankmaxxing/business-profile.md` and `rankmaxxing/citations-tracker.md` |
 | [`seo-content-blog`](skills/seo-content-blog/SKILL.md) | Reviews existing content, writes page briefs and comparison pages, helps add a blog with sitemap, RSS and Article schema, sets up Search Console, and optionally connects the blog to a publishing service (see "Does it work without JustRank?"). | Content plan or a working blog connection |
 | [`seo-geo-monitor`](skills/seo-geo-monitor/SKILL.md) | Tracks results with your own free data: Search Console, Chrome UX Report, GA4, Bing Webmaster Tools, plus IndexNow and before/after snapshots. | `rankmaxxing/monitoring.md` |
+| [`keyword-planner`](skills/keyword-planner/SKILL.md) | Finds the phrases customers use for a local business, groups variants, reads intent from the results page and assigns one page per group. Demand only from your own Search Console or Keyword Planner, otherwise marked unknown. | `rankmaxxing/keywords.md` |
+| [`blog-topics`](skills/blog-topics/SKILL.md) | Blog topics from real questions, each with intent, the page it supports and the evidence, in an order you can publish. | `rankmaxxing/blog-topics.md` |
+| [`rank-check`](skills/rank-check/SKILL.md) | Position of your page in Google for a phrase, from Search Console or a browser check with place and date recorded. | `rankmaxxing/rankings.md` |
+| [`local-rank`](skills/local-rank/SKILL.md) | Position in Google Maps from a grid of points around the business, with who wins each point. | `rankmaxxing/local-rank.md` |
+| [`ai-overview-check`](skills/ai-overview-check/SKILL.md) | Whether Google shows an AI Overview for a phrase, which sources it cites and whether you are among them. | `rankmaxxing/ai-overview.md` |
+| [`gbp-audit`](skills/gbp-audit/SKILL.md) | Google Business Profile completeness against a 100 point list and the top three local competitors. | `rankmaxxing/gbp-audit.md` with fixes in order |
+| [`review-reply`](skills/review-reply/SKILL.md) | Two reply variants for a review, in its language, without personal data. You post them. | `rankmaxxing/review-replies.md` |
+| [`review-removal`](skills/review-removal/SKILL.md) | Whether a review breaks the platform's rules, how to report and appeal it, and when to reply instead. | `rankmaxxing/review-removal.md` |
 
 The skills pass work to each other through the `rankmaxxing/` folder in your project, so a later
 session continues where the last one stopped. No skill promises rankings or citations in AI answers.

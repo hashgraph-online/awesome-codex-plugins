@@ -1,0 +1,82 @@
+{
+  "knight": {
+    "idle": 1,
+    "windup": 0.84,
+    "attack": 0.9,
+    "recover": 0.94,
+    "hurt": 0.97,
+    "death": 0.37
+  },
+  "warrior": {
+    "idle": 1,
+    "windup": 0.82,
+    "attack": 0.91,
+    "recover": 0.96,
+    "hurt": 0.98,
+    "death": 0.46
+  },
+  "slime": {
+    "idle": 1,
+    "windup": 0.63,
+    "attack": 0.86,
+    "recover": 1.13,
+    "hurt": 0.89,
+    "death": 0.42
+  },
+  "spark": {
+    "idle": 1.0,
+    "windup": 0.9,
+    "attack": 0.898,
+    "recover": 0.972,
+    "hurt": 0.935,
+    "death": 0.521
+  },
+  "tidekeeper": {
+    "idle": 1.0,
+    "windup": 0.91,
+    "attack": 0.91,
+    "recover": 0.995,
+    "hurt": 0.98,
+    "death": 0.69
+  },
+  "solara": {
+    "idle": 1.0,
+    "windup": 0.917,
+    "attack": 0.913,
+    "recover": 1.002,
+    "hurt": 0.983,
+    "death": 0.263
+  },
+  "ember": {
+    "idle": 1.0,
+    "windup": 0.898,
+    "attack": 0.89,
+    "recover": 0.973,
+    "hurt": 0.957,
+    "death": 0.374
+  },
+  "ronin": {
+    "idle": 1.0,
+    "windup": 0.924,
+    "attack": 0.96,
+    "recover": 1.006,
+    "hurt": 1.0,
+    "death": 0.456
+  },
+  "cyber": {
+    "idle": 1.0,
+    "windup": 0.91,
+    "attack": 0.945,
+    "recover": 0.997,
+    "hurt": 0.971,
+    "death": 0.38
+  },
+  "golem": {
+    "idle": 1.0,
+    "windup": 0.917,
+    "attack": 0.952,
+    "recover": 0.954,
+    "hurt": 0.949,
+    "death": 0.402
+  }
+}

@@ -33,6 +33,7 @@ amq drain --root .agent-mail/demo --me bob --include-body
   routing, and receipts. The optional factory layer covers the fleet board,
   seat worktrees, and one-way action policy. Your orchestrator or lead seat
   owns task decomposition, scheduling, and merges.
+- **Learn owner permission choices.** [Permission learning](docs/permission-learning.md) remembers choices without changing settings. The signed write-consent option and its `amq permissions forget` command stay gated until deployed readers accept them.
 
 ## Run a fleet
 

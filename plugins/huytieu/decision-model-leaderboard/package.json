@@ -1,6 +1,6 @@
 {
   "name": "decision-model-leaderboard",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "description": "The list you give your coding agent so it picks the right decision model for a job. MCP server, agent skill, CLI and a benchmarked catalog of typed, calibrated decision models.",
   "keywords": [
     "decision-model",

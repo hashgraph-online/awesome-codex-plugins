@@ -1,4 +1,4 @@
 interface:
   display_name: "Computer Usage Summary"
-  short_description: "Local activity reports with apps, timelines, and browser pages"
-  default_prompt: "Use $computer-usage-summary to summarize my recent Mac activity in local-time copyable tables, including daily work, apps, and foreground browser pages."
+  short_description: "Local daily/weekly computer-usage reviews (ActivityWatch); 本地每日/每周电脑使用复盘"
+  default_prompt: "Use $computer-usage-summary to review my computer usage (today / this week); for first-time users show the onboarding card and say what is missing."

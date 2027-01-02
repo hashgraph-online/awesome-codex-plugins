@@ -7,6 +7,7 @@ import type { IncomingHttpHeaders } from "node:http";
 import { ownRequest } from "../../core/engine/transport.ts";
 import { dataDir } from "../../core/paths.ts";
 import { changeUpdate, updateView } from "../../core/update.ts";
+import { readUsage } from "../../core/usage.ts";
 import { webPanelPage } from "../../panel/page.ts";
 import { claudePanelLanguage } from "../../panel/panel-language.ts";
 import { applyClaudeSelection, claudeImageFor, loadClaudePanelState, type ClaudePanelOptions } from "./panel.ts";
@@ -35,6 +36,7 @@ export function claudePanelApi(method: string, url: string, headers: IncomingHtt
   const lang = claudePanelLanguage({ settingsFiles: options.panelLocaleFiles });
   const update = () => updateView("claude", options.version ?? null, options.dataRoot ?? dataDir());
   try {
+    if (method === "GET" && parsed.pathname === "/__cam/claude/stats") return { status: 200, body: readUsage(options.dataRoot ?? dataDir()) };
     if (method === "GET" && parsed.pathname === "/__cam/claude/panel") return { status: 200, body: { ...loadClaudePanelState(session, options), lang, update: update() } };
     if (method === "GET" && parsed.pathname === "/__cam/claude/image") {
       const max = Number(parsed.searchParams.get("max") ?? 160);

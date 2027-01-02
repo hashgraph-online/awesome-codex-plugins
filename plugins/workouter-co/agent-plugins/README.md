@@ -1,7 +1,7 @@
 # Workouter for Codex
 
-Build structured workouts and training plans with Codex and send them to your
-Apple Watch through [Workouter](https://workouter.co). Describe a session in
+Build structured workouts and training plans with Codex and request Apple
+Watch delivery through [Workouter](https://workouter.co). Describe a session in
 plain language, such as "6 x 800 m at 5K pace with 2 minutes easy between",
 and Codex builds the warmup, intervals, recoveries and cooldown, with time or
 distance goals and heart-rate, pace or power alerts where your watch supports
@@ -18,10 +18,11 @@ dependencies, no credentials and no background jobs.
 ## Requirements
 
 - A Workouter account. You sign in with OAuth when Codex first connects.
+  MCP tool calls require Pro access.
 - The Workouter iPhone app, signed in, with an Apple Watch paired, for
   workouts to reach the watch automatically. Without a registered watch,
-  Workouter returns a link to open on your iPhone, which also needs the
-  Workouter app.
+  use the handoff link when supplied. Check the Watch for the workout itself
+  after requesting delivery. Saving a workout for later uses no transfer slot.
 
 ## Install
 

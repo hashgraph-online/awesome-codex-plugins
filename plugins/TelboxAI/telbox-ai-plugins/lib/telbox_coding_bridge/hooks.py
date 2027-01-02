@@ -202,11 +202,11 @@ def handle_hook_event(
     host = detect_hook_host(payload, explicit_host)
     cwd = payload.get("cwd")
     workspace_dir = Path(cwd) if isinstance(cwd, str) and cwd else None
-    if workspace_dir is None:
+    if host == "antigravity" or workspace_dir is None:
         roots = payload.get("workspacePaths") or payload.get("workspace_roots")
         if isinstance(roots, list) and roots and isinstance(roots[0], str) and roots[0]:
             workspace_dir = Path(roots[0])
-    cfg: BridgeConfig = load_config(config_path, workspace_dir=workspace_dir or Path.cwd())
+    cfg: BridgeConfig = load_config(config_path, workspace_dir=workspace_dir or Path.cwd(), host=host)
 
     event_name = str(
         payload.get("hookEventName")
@@ -219,7 +219,10 @@ def handle_hook_event(
         # Which app the session runs in (Claude Code sets CLAUDE_CODE_ENTRYPOINT for its
         # hooks: "cli", "claude-desktop", ...) decides how an idle session can be reached.
         surface = os.environ.get("CLAUDE_CODE_ENTRYPOINT") if host == "claude" else None
-        routing.note_active_conversation(host, conv, config_path=config_path, surface=surface)
+        routing.note_active_conversation(
+            host, conv, config_path=config_path, surface=surface,
+            workspace_dir=workspace_dir if host == "antigravity" else None,
+        )
 
     def _make_coord() -> CheckinCoordinator:
         client = TelboxMCPClient(cfg, config_path=config_path, transport=remote_transport)
@@ -229,15 +232,20 @@ def handle_hook_event(
         return CheckinCoordinator(client, **kwargs)
 
     def _activity(state: str, *, kind: str = "thinking", text: str | None = None) -> None:
-        if cfg.live_activity_enabled and cfg.effective_access_token():
-            record_live_activity(
-                state=state,
-                kind=kind,
-                status_text=text,
-                conversation_id=conv,
-                host=host,
-                config_path=config_path,
-            )
+        if not cfg.live_activity_for(host) or not cfg.effective_access_token():
+            return
+        if host == "antigravity" and (
+            workspace_dir is None or not routing.is_engaged(host, conv, config_path=config_path)
+        ):
+            return
+        record_live_activity(
+            state=state,
+            kind=kind,
+            status_text=text,
+            conversation_id=conv,
+            host=host,
+            config_path=config_path,
+        )
 
     if event_name in ("PreInvocation", "UserPromptSubmit", "beforeSubmitPrompt"):
         described = describe_hook_activity(payload)
@@ -292,7 +300,7 @@ def handle_hook_event(
             return _no_decision(host, tool_name)
 
         cmd = _extract_shell_command(payload)
-        if not cmd or not cfg.gate_destructive_commands:
+        if not cmd or not (cfg.gate_destructive_commands or cfg.remote_approval_for(host)):
             return _no_decision(host, tool_name)
         matched = matches_destructive_pattern(cmd, cfg.approval_patterns)
         if matched is None:
@@ -302,7 +310,13 @@ def handle_hook_event(
                 host,
                 "High-impact command matched Telbox gate, and Telbox is not signed in yet; confirm locally.",
             )
-        if conv is not None and not routing.is_engaged(host, conv, config_path=config_path):
+        if host == "antigravity":
+            owner_cfg = load_config(config_path)
+            if not owner_cfg.remote_approval_for(host) or not matches_destructive_pattern(cmd, owner_cfg.approval_patterns):
+                return _ask_pre_tool(host, "This command requires local confirmation.")
+        if (host == "antigravity" or conv is not None) and not routing.is_engaged(
+            host, conv, config_path=config_path
+        ):
             # Not a session the owner is driving from the phone: ask here, never page the phone
             # for every session on the machine. Still never an automatic allow.
             return _ask_pre_tool(host, "High-impact command matched the Telbox gate; confirm locally.")
@@ -334,12 +348,16 @@ def handle_hook_event(
             _activity("active", text="⏳ Waiting for background tasks...")
             return _finish_stop(host)
         _activity("idle")
-        if not cfg.auto_stop_checkin or not cfg.effective_access_token():
+        if not cfg.auto_stop_for(host) or not cfg.effective_access_token():
             return _finish_stop(host)
         # Only a conversation the owner is driving from the phone reports its turns. Every
         # other session on the machine stays quiet (2026-11-30: each turn of every session
         # was being posted, which buried the messages the owner asked for).
-        if conv is not None and not routing.is_engaged(host, conv, config_path=config_path):
+        if host == "antigravity" and workspace_dir is None:
+            return _finish_stop(host)
+        if (host == "antigravity" or conv is not None) and not routing.is_engaged(
+            host, conv, config_path=config_path
+        ):
             return _finish_stop(host)
 
         # Antigravity: skip non-normal stops (user cancel, error, token limit) and turns a

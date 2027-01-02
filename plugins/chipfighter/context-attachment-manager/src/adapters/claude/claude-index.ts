@@ -665,7 +665,7 @@ function blockPixels(block: Json, digest: ReturnType<typeof imageDigest>): strin
   return stored ? stored.pixels : pixelHashOfData(digest, block.source.data);
 }
 
-function compactRecord(record: ClaudeRecord, file: string, start: number, length: number): ClaudeRecord {
+export function compactRecord(record: ClaudeRecord, file: string, start: number, length: number): ClaudeRecord {
   const media = [];
   let retained = length;
   for (const found of [...imageBlocks(record.message?.content), ...documentBlocks(record.message?.content)]) {

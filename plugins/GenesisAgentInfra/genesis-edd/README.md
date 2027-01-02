@@ -49,6 +49,26 @@ and notifications, and Genesis records that case as `unknown`.
 
 You need Node.js 22.20.0 or later.
 
+**Windows (Cloud client):** Use PowerShell with Git, Node.js and Python 3.10+
+(`python`, `python3` or `py -3`) on PATH. Choose `--env instabox` to run
+Linux tasks remotely, without installing WSL, Bash, Docker or Harbor locally.
+Run `genesis-edd cloud login` and then `genesis-edd cloud status` from the same Windows account.
+A WSL login is separate. Windows encrypts the Cloud session with user-scoped
+DPAPI. For model-backed runs, let the coding agent start the approved Cloud
+run with `--model-source prompt`. Enter a dedicated key once in the local
+masked dialog. No PowerShell variable or key in chat is needed. A cancelled
+or unavailable dialog stops the run. Explicit `environment` access is also
+available. Saved model keys require macOS Keychain or Linux Secret Service.
+
+Approve the scope (cases, attempts, and loop limits) and possible charges,
+not a guessed price. Optional `--max-cost` is a loop stop based on reported
+cost after runs, not a hard cap. Missing cost is unknown, not zero.
+For an interrupted Cloud eval use `genesis-edd run reconcile NAME --run ID`
+to check saved requests without resubmitting, even if a job ID was lost.
+For checkpointed direct runs, `genesis-edd run resume NAME --run ID --plan`
+shows verified jobs to recover and any starts still needing authorization.
+For Cloud Check, preview again with `--plan-upload` to identify existing jobs. See [recovery](skills/run-eval/references/runs.md#direct-cloud-recovery).
+
 In Claude Code, enter these in a session, then start a new one.
 
 ```text
@@ -105,7 +125,7 @@ The agent recommends one of two paths, and you pick.
 | --- | --- | --- |
 | Good for | Small, deterministic changes a reviewer can read: rules, formats, error handling | Behavior that depends on an outside environment or a model, and long-lived code many people change |
 | Checked by | Your project's own tests, run by the CLI | One happy path against the candidate, with before-and-after comparison for an existing change |
-| You need | Git, and a test command that writes a JUnit XML report | Git, plus Docker and [Harbor](https://docs.harborframework.com) for local runs or a Genesis run ticket for hosted runs |
+| You need | Git, and a test command that writes a JUnit XML report | Git, plus Docker and [Harbor](https://docs.harborframework.com) for local runs; hosted runs use `genesis-edd cloud login` |
 
 On the direct path, the agent implements the change, the CLI runs the tests
 named in the plan, and you accept or decline. The tests run on your machine
@@ -120,8 +140,9 @@ brief. For a manual declaration use `genesis-edd prepare <change> --repo <app>
 
 **Check startup before writing the first eval.** For an existing Node, Python or Dockerfile-artifact CLI
 or HTTP server that exchanges JSON, with your approval the Runner can execute one
-safe request: `genesis-edd run verify <change> --repo <app> --env docker
---input .genesis/inputs/probe.json`. This checks install, build, startup and
+safe request: `genesis-edd run verify <change> --repo <app> --env instabox
+--authorize-upload --input .genesis/inputs/probe.json`. For local execution
+replace both Cloud flags with `--env docker`. This checks install, build, startup and
 JSON exchange, not the business result. Use `genesis-edd catalog slack` to
 inspect a bundled mock offline and add `--service slack` to `prepare` to use
 it in verification and evals. `ready` means healthy but unused; `observed`
@@ -138,9 +159,19 @@ To update a generated kit, preview `prepare <change> --refresh --dry-run`.
 to resolve the runtime without writing or running anything. See the [request
 format and Docker execution options](skills/agent-spec/references/prepare.md#run-a-standalone-request). Only the optional [managed agent](skills/agent-spec/references/prepare.md#optional-managed-agent) contacts a configured model endpoint.
 
-**After write-eval, EDD asks where to run the eval.** Choose **Run locally** or **Run in the cloud**. Nothing starts until you choose. For local runs, pass `--env docker`, start Docker and install Harbor with `uv tool install harbor==0.27.0`. A local run needs no Genesis ticket or cloud account.
+**Choose once for the change.** `--env instabox` (alias `cloud`) selects the
+[hosted runner](skills/run-eval/references/runs.md#instabox) after GitHub sign-in with `genesis-edd cloud login`. Follow the device prompt in your terminal. The default Cloud endpoint needs no setup. New sign-ins last seven days without automatic renewal. Use `genesis-edd cloud status` to check the local session and `genesis-edd cloud logout` to remove it.
+`--env docker` selects local execution with Docker and Harbor (`uv tool install harbor==0.27.0`).
+`prepare <change>`, `eval environment`, `run verify`, `eval check` and `run start`
+can save the selection. `workflow status --env` only previews it. Cloud failures
+never trigger a local run.
 
-To run a sealed package in the cloud, add `--env instabox` to `run start`. The [hosted runner](skills/run-eval/references/runs.md#instabox) accepts a Genesis run ticket, runs the package on a disposable VM and returns the evidence. Omitting the flag returns the choices without starting a run.
+**Approve each upload separately.** Review the files before using `--authorize-upload`
+with Cloud `run verify` or `eval check`. For example, after Cloud verification use
+`genesis-edd eval check <change> --authorize-upload`. A local proof is not a Cloud
+proof. Inherited Cloud `run start` also requires `--authorize-upload`; explicitly
+passing `run start <change> --env instabox` still approves that one upload.
+Without a selection, `run start` offers both choices and starts nothing.
 
 **New project.** Once you confirm the Spec, your coding-agent host can start
 two separate sessions together. One implements the candidate. The other
@@ -213,7 +244,7 @@ The guide has [the full list](guide/how-it-works.md#your-decisions).
 | [How it works](guide/how-it-works.md) | The two paths and the two tiers in detail, one small change step by step, and every decision point |
 | [Setup](guide/setup.md) | Docker and Harbor options, using it with [Genesis Map](https://github.com/GenesisAgentInfra/genesis), installing from a checkout, and updating |
 | [Reference](guide/reference.md) | Every command, and every file it writes in your project |
-| [Hosted runs](services/runner/README.md) | Run a sealed evaluation on managed InstaBox with a Genesis ticket |
+| [Hosted runs](services/runner/README.md) | Sign in with GitHub and run a sealed evaluation on managed InstaBox |
 | [Simulation services](services/twins/README.md) | Run isolated HTTP fixtures, seed data, inspect evidence and reset a session |
 | [Changelog](CHANGELOG.md) | What changed in each version. Some versions change a file format, so read it before you update a project with work in progress |
 

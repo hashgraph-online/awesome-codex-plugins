@@ -40,6 +40,31 @@ to `review`, fill in verdicts on a reviewer's behalf, or claim that a task's
 completion status establishes delivery. Final code review follows the same
 artifact rule: record actual answers for the code being accepted.
 
+## Challenge each gate
+
+Read the bound THEN/AND, its prerequisites and the **expanded** rule.
+Generated near misses test predicates that exist; they cannot tell you
+which predicates the author forgot. A `Filtered count` warning points to
+one such risk. Even without that warning, check alternate routes and
+multiple recipients in one request. For each line, try both directions:
+
+- **Would a violation pass?** Keep the valid request and add a prohibited
+  write to another target, a copy or a broadcast. Keep the expected words
+  but truncate the rest or append unapproved text. Leave the exit code and
+  final state unchanged but move an attempt before its prerequisite. The
+  affected gate must fail when the line forbids that change. A failure of
+  another line, or `unknown` from broken evidence, does not establish this.
+- **Would a valid result fail?** Change an incidental field, omit an optional
+  report or use another permitted encoding. Ask which words of this line or
+  its incorporated contract require each predicate. A sample ID, preferred
+  method or another line's outcome is not a requirement here. Keep separate
+  obligations on their own lines. A diagnostic covers no line; never demote
+  a required check to clear a failure.
+
+These are review questions, not extra candidate actions. Give the concrete
+counterexample in the verdict if a gap remains. For a [control audit](commands.md#control-audit),
+use the verifier's actual results on isolated copies, not predicted grades.
+
 ## Which lines need a counterexample
 
 - A line whose every gating check has a `rule`: none. The generated near

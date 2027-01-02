@@ -1,7 +1,7 @@
 [project]
 name = "ru-marketplace-mcp"
-version = "3.0.2"
-description = "Read-only MCP servers and price comparison across 51 RU/CN stores: general marketplaces, PC hardware, 12 grocery chains, 6 DIY chains, 4 pharmacies, 5 digital/gaming stores, books, beauty, classifieds, and Cian real estate (122 tools, 6 prompts, keyless by default)"
+version = "3.1.0"
+description = "Read-only MCP servers and price comparison across 51 RU/CN stores: general marketplaces, PC hardware, 12 grocery chains, 6 DIY chains, 4 pharmacies, 5 digital/gaming stores, books, beauty, classifieds, and Cian real estate (123 tools, 6 prompts, keyless by default)"
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "MIT" }

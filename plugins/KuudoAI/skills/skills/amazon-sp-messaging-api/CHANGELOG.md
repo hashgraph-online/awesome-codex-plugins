@@ -13,6 +13,18 @@ Bump rules:
 
 Every bump also updates the `evals/evals.json` `skill_version`.
 
+## [0.4.0] - 2026-12-19
+
+### Changed
+
+- Use Orders 2026-01-01 for scoped order lookup and paginated discovery. Match embedded items without requesting buyer data.
+
+## [0.3.0] - 2026-12-19
+
+### Changed
+
+- Restore the approved marketplace in upload and send blocks and keep batches within one marketplace.
+
 ## [0.2.2] - 2026-10-28
 
 ### Added

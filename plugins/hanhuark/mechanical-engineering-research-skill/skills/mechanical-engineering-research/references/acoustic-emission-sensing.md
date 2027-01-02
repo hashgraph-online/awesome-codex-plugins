@@ -1,6 +1,6 @@
 # Acoustic Emission Sensing
 
-Use this reference for acoustic emission (AE) measurements in thermal-fluid experiments: boiling, condensation, two-phase flow, cavitation, and heat-transfer surfaces. It covers hit-based features, acquisition settings, checks of hit data against continuous waveforms, AE methods figures, and the wording of AE methods. Pair it with [experimental-design-and-uncertainty.md](experimental-design-and-uncertainty.md) for the measurement model and uncertainty budget.
+Use this reference for acoustic emission (AE) measurements in thermal-fluid experiments: boiling, condensation, two-phase flow, cavitation, and heat-transfer surfaces. It covers hit-based features, time-driven features (RMS and ASL), acquisition settings, checks of hit data against continuous waveforms, AE methods figures, and the wording of AE methods. Pair it with [experimental-design-and-uncertainty.md](experimental-design-and-uncertainty.md) for the measurement model and uncertainty budget.
 
 ## State The Physics First
 
@@ -26,6 +26,21 @@ Define each feature in the methods. Vendors, standards, and papers use different
 
 Rates are counts of discrete detections, not periodic phenomena. Give the AE hit rate (hits per second) and the AE count rate (counts per second) in s^-1, not Hz. The SI Brochure reserves the hertz for periodic phenomena. The AE count rate equals the hit rate times the mean counts per hit, so it combines how often transients occur with how strong each one is.
 
+## Time-Driven Features: RMS And ASL
+
+The RMS and the average signal level (ASL) describe the continuous signal, including emission that stays below the threshold. The MISTRAS manuals (AEwin and AEwin64) define them as follows:
+
+- **RMS:** root-mean-square voltage over a software-programmable time constant, referred to the input of the signal-processing board, after the preamplifier. It is given in volts.
+- **ASL:** the RMS converted to the dB_AE scale, where 0 dB_AE is 1 µV at the sensor before any amplification.
+
+The software records both as hit features, read when a hit occurs, and as time-driven data at a fixed rate whether or not a hit occurs. The time-driven ASL depends on neither the detection threshold nor the hit timing. It can therefore test whether a trend in the hit features comes from the source or from the threshold and dead time, such as the hit-rate plateau under Timing Parameters.
+
+- **Time constant.** It sets how fast the RMS and ASL follow a change in the signal. A step in the input takes about one time constant to register. AEwin allows 10 to 1000 ms in 10 ms steps, and the EasyAE default is 500 ms. Report it with the time-driven rate, which can be set from 10 ms to 1800 s.
+- **Statistics.** Time-driven records closer together than the time constant are not independent samples. Summarize a state over intervals longer than the time constant (see Statistics And Error Bars).
+- **Resolution.** EasyAE stores the ASL in 0.1 dB steps and the time-driven RMS in 0.2 mV steps at the board input. For low signal levels, use the ASL.
+- **Absolute level.** dB_AE is the scale of the peak amplitude. Before quoting an ASL as an RMS voltage in µV, compare it with the RMS of the calibrated continuous stream (step 2 under the waveform checks), averaged with the same time constant. An offset near 3.0 dB, or 20 log10 √2, is consistent with the ASL expressing the RMS as the amplitude of a sine with the same RMS. In one EasyAE data set, the recorded ASL sat about 2.9 dB above the stream RMS on both sensors. Treat that as a lab observation and re-test it on each system. A constant offset changes neither trends nor rank correlations.
+- **Wording.** Follow the vendor definition and name the scale, for example: "The ASL is the root-mean-square voltage of the sensor signal, averaged with a [value] ms time constant and converted to the dB_AE scale of the peak amplitude [vendor manual]." Do not write it as 20 log10 of the RMS in µV unless the check above confirms it.
+
 ## Timing Parameters
 
 The timing parameters decide how a burst becomes one hit, several hits, or none. They set the dead time between hits.
@@ -42,9 +57,10 @@ The dead time after an ordinary hit is HDT + HLT. After a hit cut at the maximum
 Read the settings from the acquisition software's own report. Do not decode them from a binary data file. A decoded value can match one check by coincidence. For example, the smallest gap between hits may come from a special class, such as hits cut at the maximum duration, rather than from every hit.
 
 - MISTRAS AEwin64 (EasyAE): **Post Analysis -> Create Reports -> Report**, then choose the .DTA file. The report lists the per-channel hardware setup: threshold type and value, preamplifier gain, analog filter band, sample rate, waveform pre-trigger and length, PDT, HDT, HLT, and maximum duration. The timing values are in µs and the maximum duration is in ms.
+- The report may omit the time-driven rate and the RMS/ASL time constant. Read them in the hardware setup dialog, on the data-set page, under Constants. In EasyAE V1.00 .DTA files, the hardware-setup message (ID 42) holds the time-driven rate in ms as sub-record 102. In one lab's files, sub-record 103 held 500, the EasyAE default time constant. The AEwin64 data-file appendix lists ID 103 as not used, so confirm the value in the dialog before reporting it.
 - Confirm the settings against the hit file. After ordinary hits, the gap from a hit's last crossing to the next hit's start should never fall below HDT + HLT. After hits cut at the maximum duration, it should never fall below the HLT.
 
-Report per channel: sensor model and resonance or band, couplant and mounting, preamplifier gain, analog filter band, threshold, sample rate, PDT, HDT, HLT, maximum duration, waveform or stream settings, and the sensor verification, such as a pencil-lead break (Hsu-Nielsen source) at a stated distance.
+Report per channel: sensor model and resonance or band, couplant and mounting, preamplifier gain, analog filter band, threshold, sample rate, PDT, HDT, HLT, maximum duration, time-driven rate and RMS/ASL time constant when RMS or ASL is reported, waveform or stream settings, and the sensor verification, such as a pencil-lead break (Hsu-Nielsen source) at a stated distance.
 
 ## Check Hit Features Against The Continuous Waveform
 
@@ -77,13 +93,13 @@ A wrong timing parameter shows up as a rate mismatch, and as "unused" threshold 
   - counts equal to the convention;
   - no other hit inside the plotted span.
   A reader checks the definitions against the figure literally.
-- Add a spectrogram of the same window with a perceptually uniform colormap, such as viridis, and the hit spectrum with its frequency centroid.
+- Add a spectrogram, with a perceptually uniform colormap such as viridis, or the hit spectrum only when a reported result is computed from it. A methods panel that no result uses raises questions the paper does not answer.
 
 ## Statistics And Error Bars
 
 Hit-level features (amplitude, counts, duration, centroid) are right-skewed and are not independent across hits. Report per-state values with the statistic, the sampled unit, and the number of hits or intervals:
 
-- For rates, use equal sub-intervals that tile the state window, and give the mean and standard deviation over the intervals.
+- For rates and time-driven features such as the ASL, use equal sub-intervals that tile the state window, each longer than the RMS/ASL time constant, and give the mean and standard deviation over the intervals.
 - For per-hit features, give the mean over the hits with their standard deviation, or the median with the interquartile range. Use one convention per document.
 
 Pool sensors the same way for every feature and state how, for example by summing hits and counts over the pair and averaging per-hit features.
@@ -101,7 +117,7 @@ Check the current edition before citing.
 - EN 13554, Non-destructive testing - Acoustic emission testing - General principles.
 - BIPM, The International System of Units (SI Brochure), 9th edition, for hertz versus s^-1.
 
-Vendor documentation (MISTRAS AEwin64 user manual and its appendix on the AE timing parameters) defines the timing parameters and the hit start. Cite it for the settings, and cite a standard or the measured check for each feature definition.
+Vendor documentation (MISTRAS AEwin64 user manual and its appendix on the AE timing parameters) defines the timing parameters, the hit start, and the RMS and ASL. Cite it for the settings and the time-driven features, and cite a standard or the measured check for each feature definition.
 
 ## Practical Notes: MISTRAS AEwin And EasyAE
 

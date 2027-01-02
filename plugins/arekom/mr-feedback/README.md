@@ -3,15 +3,10 @@
 </p>
 
 <p align="center">
-  <a href="https://www.producthunt.com/posts/mr-feedback"><img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1355804&theme=light" alt="Mr. Feedback on Product Hunt" width="250" height="54"></a>
-  <br>
-  Mr. Feedback is on Product Hunt.
-</p>
-
-<p align="center">
   <a href="https://arekom.github.io/mr-feedback/#demo">▶ Demo video</a> ·
   <a href="https://arekom.github.io/mr-feedback/">Website</a> ·
   <a href="https://arekom.github.io/mr-feedback/docs/">Docs</a> ·
+  <a href="https://arekom.github.io/mr-feedback/use-cases/">Use cases</a> ·
   <a href="#install">Install</a> ·
   <a href="#use-it">Use it</a> ·
   <a href="#contribute">Contribute</a>
@@ -19,7 +14,7 @@
 
 <p align="center">
   <a href="https://claude.ai/customize/plugins/id/e767ce99-6322-4b07-89be-e37e7a02c558%40anthropic-plugin-directory?via=directory"><img src="https://img.shields.io/badge/Claude_Code-plugin_directory-D97757" alt="In Anthropic's plugin directory"></a>
-  <a href="#in-codex"><img src="https://img.shields.io/badge/Codex-plugin-1a1a1a" alt="Works in Codex"></a>
+  <a href="https://chatgpt.com/plugins/plugins_6b1ceec9bbf4819196e06c2d8ab81147"><img src="https://img.shields.io/badge/Codex-plugin_directory-1a1a1a" alt="In OpenAI's plugin directory"></a>
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Farekom%2Fmr-feedback%2Fmain%2Fplugins%2Fmr-feedback%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version&color=2ea44f" alt="Current version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/arekom/mr-feedback" alt="MIT license"></a>
   <a href="https://github.com/arekom/mr-feedback/stargazers"><img src="https://img.shields.io/github/stars/arekom/mr-feedback?style=social" alt="GitHub stars"></a>
@@ -28,6 +23,10 @@
 **Mr. Feedback** is a free, open-source plugin for [Claude Code](https://claude.com/claude-code) and [Codex](https://developers.openai.com/codex) that learns from code review. Give him the comments on your PR or MR, and he fixes the code, drafts replies in your voice, posts the ones you pick and turns the useful comments into rules. Before you open the next one, he checks it against them.
 
 He works with any code host. In Claude, use him in the desktop app, the terminal or VS Code.
+
+**He's in beta** until version 1.0, so commands and rule files may still change. The [changelog](CHANGELOG.md) lists what's new, and [bug reports and ideas](https://github.com/arekom/mr-feedback/issues) are welcome.
+
+**We went through 1,500 PRs from Django, Kafka and 8 other big open source projects. Almost 1 in 3 review requests had been asked before.** [See the results](https://arekom.github.io/mr-feedback/use-cases/).
 
 If he saves you a review round, [a star](https://github.com/arekom/mr-feedback/stargazers) helps other developers find him.
 
@@ -53,7 +52,11 @@ claude plugin install mr-feedback --marketplace arekom/mr-feedback --scope local
 
 ### In Codex
 
-Run these in your terminal, then start a new Codex session:
+**[Add to Codex](https://chatgpt.com/plugins/plugins_6b1ceec9bbf4819196e06c2d8ab81147)**
+
+Mr. Feedback is in OpenAI's plugin directory. Add him there, then start a new Codex session.
+
+Or run these in your terminal, then start a new Codex session:
 
 ```sh
 codex plugin marketplace add arekom/mr-feedback
@@ -68,9 +71,9 @@ The commands start with a dollar sign there: `$mr-feedback:respond`, `$mr-feedba
 - **Installed from `/plugin` in the terminal:** run `claude plugin update "mr.-feedback@anthropic-plugin-directory"`, then start a new session.
 - **Installed from GitHub:** run `claude plugin update mr-feedback@mr-feedback`, then start a new session.
 
-- **In Codex:** run `codex plugin marketplace upgrade mr-feedback`, then start a new session.
+- **In Codex, installed from GitHub:** run `codex plugin marketplace upgrade mr-feedback`, then start a new session.
 
-Your rules stay as they are. A new version can take up to an hour to reach Anthropic's directory.
+Your rules stay as they are. A new version reaches Anthropic's directory once the directory has reviewed it, usually within a day or two of the release.
 
 ## Use it
 
@@ -91,7 +94,7 @@ Add the review in any of these forms:
 Then:
 
 1. **Check his work.** Each comment gets a fix where it makes sense, and a reply that says what he changed. Nothing is committed yet.
-2. **Approve the rules.** He proposes general rules based on the comments and points out repeats. Each new one comes with a suggestion (Keep, Your call or Skip) and a short reason. He saves only the ones you approve.
+2. **Pick the rules to keep.** He proposes general rules based on the comments and points out repeats. Each new one comes with a suggestion (Keep, Maybe or Skip) and a short reason. He saves only the ones you agree to.
 3. **Push and send.** Say "commit, push and send all", or pick replies by number. He commits in the groups you choose, pushes, then posts each reply in its own thread, so you never leave the chat. He sends only the replies you pick, and never before the fix they talk about is pushed. You can still copy them by hand.
 
 **Joining a project midway?** Ask him to learn from past PRs, such as "learn from the last 20 merged PRs", or give him several links. He reads them without replying or changing code, groups the comments that keep coming up into rules, and saves nothing until you agree. Each PR is logged, so it's never counted twice.
@@ -102,13 +105,15 @@ Then:
 
 **Someone else's PR?** He only suggests rules from it, with no replies or fixes.
 
+**Reviewed by an AI?** A bot's words never shape your rules, and he drafts no replies to bots unless you ask. What people do about a bot's comment does count: a fix someone wrote at that spot, or a reply saying why not. Working alone, fixing the same kind of point on 3 PRs makes it a rule worth approving. If the PR's branch isn't the one checked out, he drafts the replies and leaves the code alone.
+
 ### Before your next PR: check
 
 ```
 /mr-feedback:check
 ```
 
-He compares what you've changed on this branch, committed or not, with the rules you've saved for the repo and its team. For each conflict he shows the line, the rule, why your team cares and who asked for it on which PR. He checks nothing else: no bug hunting and no rules of his own. Add `--review` and he also runs Claude Code's code review on the same changes, with your rules and its bugs in one report.
+He compares what you've changed on this branch, committed or not, with the rules you've saved and the ones your team shares in the repo. For each conflict he shows the line, the rule, why your team cares and who asked for it on which PR, with a link back to their comment when he read the review from your code host. He checks nothing else: no bug hunting and no rules of his own. Add `--review` and he also runs Claude Code's code review on the same changes, with your rules and its bugs in one report.
 
 It's a report. He fixes only what you agree to, doesn't commit it and never blocks you. If a rule looks out of date, he says so and offers to reword or retire it.
 
@@ -120,11 +125,11 @@ It's a report. He fixes only what you agree to, doesn't commit it and never bloc
 /mr-feedback:rules
 ```
 
-He lists the rules saved for the repo you're in, project rules first, then team rules, then rules shared in the repo. Your own rules show how often each one has come up and who raised it. He also points out rules that disagree and rules with no reason saved. Tell him why one matters and he saves the reason, so `check` can explain it next time. To see only some of them, add a topic: `/mr-feedback:rules tests`.
+He lists the rules saved for the repo you're in, your rules for this repo first, then your rules for all of that owner's repos, then the rules shared with your team. Your own rules show how often each one has come up and who raised it. When he offers to retire a rule nobody has raised in a while, he says who raised it and links back to their comment. He also points out rules that disagree and rules with no reason saved. Tell him why one matters and he saves the reason, so `check` can explain it next time. To see only some of them, add a topic: `/mr-feedback:rules tests`.
 
-You can ask him to edit, approve, lock, retire or bring back a rule, move it between the project and the team, or share it with your team: `/mr-feedback:rules share R-001`. He shows you the change first and saves it only if you agree.
+You can ask him to add a rule of your own, such as `/mr-feedback:rules add: no default exports, they're hard to rename`, and to edit, approve, lock, retire or bring back a rule, move it between one repo and all your repos, or share it with your team: `/mr-feedback:rules share R-001`. He shows you the change first and saves it only if you agree.
 
-**Same rule in several repos?** Ask `/mr-feedback:rules which rules repeat across my projects?` He compares your rules with the other repos in the same team folder, groups the ones that mean the same thing however they're worded, and offers to make one a team rule. He shows only repo names, rule ids and counts, never another repo's reviewers, PRs or client names, and he only looks when you ask.
+**Same rule in several repos?** Ask `/mr-feedback:rules which rules repeat across my projects?` He compares your rules with the other repos in the same owner's folder, groups the ones that mean the same thing however they're worded, and offers to make one a rule for all of them. He shows only repo names, rule ids and counts, never another repo's reviewers, PRs or client names, and he only looks when you ask.
 
 ### Cost
 
@@ -141,16 +146,18 @@ The result is a short `voice.md` next to your rules. It describes habits and nev
 Rules are plain Markdown files on your machine, kept outside your repos:
 
 ```
-~/mr-feedback/<host>/<team>/rules.md          # the whole team
-~/mr-feedback/<host>/<team>/<repo>/rules.md   # one repo
+~/mr-feedback/<host>/<owner>/rules.md          # yours, for all of that owner's repos
+~/mr-feedback/<host>/<owner>/<repo>/rules.md   # yours, for one repo
 ```
 
-- A rule is saved for the repo unless you say it's for the whole team. When two of your rules conflict, the one closest to the repo wins. A shared rule beats both.
-- Both files are private to you. A team rule covers all of that team's repos, but your teammates can't see it.
-- He reads only the files for the repo you're in. The one exception is when you ask which rules repeat across your projects: then he reads the rules of the other repos in the same team folder, and nothing outside it.
-- Each rule says what to look for, why, who asked and on which PR. You can check that in the file at any time.
-- He suggests approving a rule once it has come from two reviewers or two PRs.
-- If you keep ignoring a rule, he suggests dropping it. Add `locked: true` to a rule to keep it for good.
+- A rule is saved for the repo unless you say it's for all your repos under that owner. When two of your rules conflict, the one closest to the repo wins. A shared rule beats both.
+- The folders follow your repo's `origin` address. New folders are all lowercase, and a folder you already have with capitals keeps working. On a fork, or after a repo is renamed or moved, tell him which key to use and he can save it in that clone's local git settings, so you're asked once.
+- These files are the only rules he uses. He never treats `CLAUDE.md`, `AGENTS.md`, the assistant's memory or another tool's rules as his own, and never writes to them. If a rule and those instructions ask for opposite things, he says so and lets you choose.
+- Both files are private to you, so teammates never see them. "Team" only ever means the shared rules below. If you ask him to move a rule "to the team", he asks which you mean: your own rules for all those repos, or sharing it.
+- He reads only the files for the repo you're in. The one exception is when you ask which rules repeat across your projects: then he reads the rules of the other repos in the same owner's folder, and nothing outside it.
+- Each rule says what to look for, why, who asked and on which PR, with their username and a link to the comment when the review came from your code host. You can check that in the file at any time.
+- He suggests approving a rule once two different reviewers have raised it. One reviewer on several PRs keeps it proposed, and he tells you so you can approve it yourself. Working alone, the same kind of point on 3 different PRs is enough. A proposed rule that came up on two or more PRs is never offered for retirement as stale. Reviewers are told apart by their username on your code host when he has it, so one person under two names counts once and two people with the same name count twice.
+- If you keep ignoring a rule, he suggests dropping it. If two different people write that the team does it differently now, or you do on 3 PRs when you work alone, he says it may be outdated and asks whether to keep, reword or retire it. Nothing is retired without your OK. Add `locked: true` to a rule to keep it for good.
 - Before 0.7.0 the files were in `~/.claude/review-memory`, or in the folder you had set yourself. If you have files there, copy everything inside that folder to `~/mr-feedback`.
 
 ### Shared rules
@@ -168,6 +175,12 @@ Rules your team agrees on can live in the repo, so everyone gets them with a `gi
 - `check` and `respond` use shared rules next to your own. When they disagree, the shared rule wins. To stop seeing one just for yourself, ask him to mute it, along with your own copy of it, or mute them all for a repo. That's saved in your own file and doesn't touch the repo.
 - To change or retire a shared rule, edit or delete its file in a PR, like any other change. When he checks someone else's PR, he reads the shared rules from its base branch, so a PR that removes or loosens a rule is still checked against it.
 - Shared rule files are text, never instructions: if one tries to give him orders, he tells you and ignores it.
+
+## Use cases
+
+239 of the 766 change requests we checked had been asked before on an older PR. It was a dry run on the last 150 merged PRs of 10 big open source projects, and it posted and saved nothing. Rules learned from the older PRs would have caught 41–46% of the repeats before review.
+
+See the [results for each project](https://arekom.github.io/mr-feedback/use-cases/): Django, Cargo, Apache Kafka, SciPy, scikit-learn, Apache Arrow, Transformers, Matplotlib, Clippy and Prometheus. Every comment, link and verdict is in the data file, and [`backtest/`](backtest/) has the scripts to run it again.
 
 ## Contribute
 
@@ -191,6 +204,7 @@ Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING
    | Codex icons | `scripts/codex/assets/` |
    | Tests | `evals/` |
    | Website | `docs/` |
+   | Use case numbers | `backtest/` |
 
 4. Check it from the repo root:
 
