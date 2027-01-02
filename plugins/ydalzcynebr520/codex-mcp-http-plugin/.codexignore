@@ -1,0 +1,15 @@
+.git/
+.github/
+node_modules/
+config.json
+data/
+logs/
+runtime/
+screenshots/
+certs/
+*.pfx
+*.pem
+*.key
+*.bak*
+*.broken-*
+.env

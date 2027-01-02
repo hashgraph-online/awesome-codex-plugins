@@ -153,7 +153,9 @@ Recorded in `no-frd-type-prd-scope-rule.adr`.
 
 ## Status
 
-A `prd` is created with `status: draft`; the `closeout.accept` gate
+A `prd` is created with `status: accepted` when the user said the team agreed on its
+outcome, and with `status: draft` otherwise (`skills/_shared/gate-contract.md`,
+Execution rule 3a). For a draft, the `closeout.accept` gate
 (`skills/_shared/tracks/closeout.md`) performs the draft → accepted transition
 after the user confirms it, per `document-status-transitions.adr`.
 

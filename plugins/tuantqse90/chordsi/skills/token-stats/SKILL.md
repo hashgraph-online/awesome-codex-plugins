@@ -60,7 +60,7 @@ Example: `python3 scripts/token_stats.py monad WMON`
 
 One to three calls: one for the token, one for the windows (skip with `--quick`), one for the CoinGecko reference on
 Avalanche, Base, BNB Chain, Arbitrum and Ethereum, plus one for a Solana symbol. `billableCalls` says how many it used.
-Token lists and the chain directory are free. 300 calls a month are free; then $0.006 a call from your ChordSI credit.
+Token lists and the chain directory are free. 10,000 calls a month are free; then $0.0003 a call from your ChordSI credit.
 If the script exits with code 4, show the person the message: their credit is empty or a limit was reached, and
 chordsi.xyz/me is where they top up.
 

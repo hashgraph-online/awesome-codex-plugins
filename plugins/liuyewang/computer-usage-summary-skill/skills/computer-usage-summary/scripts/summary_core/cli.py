@@ -92,6 +92,8 @@ def build_parser():
     parser.add_argument(
         "--review", action="store_true", help="Local daily or calendar review"
     )
+    parser.add_argument("--include-titles", action="store_true",
+                        help="Include untrusted window titles in local browser/timeline reports only with permission")
     parser.add_argument("--screen-time", help="Daily app totals in JSON or CSV")
     parser.add_argument(
         "--evidence", help="Timestamped output summaries in JSON or CSV"
@@ -287,6 +289,10 @@ def main(argv=None, *, on_report=None):
             parser.error(str(output_error))
         return 1
 
+    from .review import _policy
+
+    allowed = _policy({k: v for k, v in args.review_config.items() if k in ("deny_apps", "deny_domains")})
+    window_events = [e for e in window_events if allowed(e.get("data", {}))]
     summary = summarize_period(
         window_events,
         afk_events,
@@ -315,7 +321,10 @@ def main(argv=None, *, on_report=None):
 
     filter_browser_pages(summary, args.min_tab_seconds)
     try:
-        _write_result(render_table(summary, args.format, args.table), args.output, args.output_root)
+        rendered = render_table(
+            summary, args.format, args.table, include_titles=args.include_titles
+        )
+        _write_result(rendered, args.output, args.output_root)
     except (OSError, ValueError) as error:
         parser.error(str(error))
     if on_report is not None and summary["coverage_seconds"] > 0:

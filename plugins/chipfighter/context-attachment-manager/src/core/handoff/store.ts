@@ -20,7 +20,7 @@ export type Batch = {
 export type Ledger = { profiles: string; actors: Partial<Record<Host, string>>; batches: Batch[] };
 
 const directory = (root: string) => join(root, "state", "handoff");
-const indexFile = /^[a-f0-9]{64}\.json$/;
+const indexFile = /^[a-f0-9]{64}(?:\.review)?\.json$/;
 const present = (path: string) => !!lstatSync(path, { throwIfNoEntry: false });
 export const seal = (key: Buffer, ...value: unknown[]) => createHmac("sha256", key).update(JSON.stringify(value)).digest("hex");
 
@@ -113,7 +113,7 @@ export function setHandoff(root: string, enabled: boolean, project?: string) {
     writeFileSync(flag, "", { flag: "wx", mode: 0o600 });
   }
   // Re-enable from an empty index too. Never follow a path supplied by the ledger.
-  const files = id && [id + ".json", pairId(key, id, "antigravity") + ".json"];
+  const files = id && [id + ".json", id + ".review.json", pairId(key, id, "antigravity") + ".json"];
   for (const name of readdirSync(dir)) {
     if (indexFile.test(name) && (!files || files.includes(name))) unlinkSync(join(dir, name));
   }

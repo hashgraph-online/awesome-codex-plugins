@@ -28,11 +28,8 @@ The first word selects the run: `import` or `refresh`. These two words are the c
 
 **Not init** (route elsewhere):
 
-- Recording a specific decision → `/archcore:document`.
-- Planning a feature → `/archcore:plan`.
-- Documenting one module → `/archcore:document`.
-- Codifying a team standard → `/archcore:document` (offers rule + guide continuation).
-- Filing one external material or a finished report → `/archcore:document <the report or material>`.
+- Planning a feature, recording a specific decision, documenting one module, or codifying a team standard → `/archcore:plan`.
+- Filing one external material or a finished report → `/archcore:plan <the report or material>`.
 - Reading applicable context before coding → automatic; the code-alignment hook injects it on file edits.
 - Docs health audit → `/archcore:review`.
 
@@ -68,8 +65,7 @@ Scale routing (small / medium / large, and what each seeds) lives in `_shared/gr
 | Import one folder only | `/archcore:init import <path>` |
 | Add facts that appeared since first init | `/archcore:init refresh` |
 | Drill into another domain (large) | `/archcore:init refresh <domain>` |
-| Capture another module, record a decision, codify a convention | `/archcore:document` |
-| Plan a feature | `/archcore:plan` |
+| Plan a feature, capture another module, record a decision, codify a convention | `/archcore:plan` |
 | Scope queries to a domain (large) | `mcp__archcore__search_documents` with the domain tag |
 | See what's loaded | `/archcore:review` |
 

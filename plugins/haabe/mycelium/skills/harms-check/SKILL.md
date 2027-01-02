@@ -40,6 +40,12 @@ Check the design against the recognised, regulated catalog (deceptive.design; FT
 
 Any hit = the design manipulates or coerces → Happier-NEGATIVE. Redesign for the honest default.
 
+**A clean list is not a clean design.** The catalog names patterns that have been seen before, and a design can mislead with none of them present. Whether a person was deceived is settled by what they believed would happen, not by which pattern was used (Kohler, NN/g: deception "comes down to people's mental models"; someone who thought they had unsubscribed and is still subscribed feels tricked whatever the page said). So for each step where the person commits to something (pays, subscribes, starts a trial, consents, shares, cancels, deletes), answer two questions:
+- What would a **first-time user believe** happens when they take this step, going only by what the screen shows them at that moment? Plan for them to know less than you think.
+- What happens **later** that they would not expect from that: a charge, a renewal, a message sent in their name, data passed on, access ending?
+
+A gap between the two that would leave the person feeling tricked is a hit, the same as a ticked box above, and it goes in the output table as an expectation gap. Fix it at the step, by saying there what will happen. You can answer both questions from the design, and that answer is your reading of it. The people who can say what they believed are users, asked afterwards (an interview with a long-standing customer, a diary study, hearing someone think aloud at the step). A conversion test cannot show it: a variant can win because its wording is unclear. `/mycelium:service-check` asks the same of the service as a whole (Downe: *Sets expectations*, *Familiar*).
+
 ### 2. Consequence scanning (doteveryone) — intended AND unintended
 
 - Intended consequences — which to amplify?
@@ -63,6 +69,7 @@ Scope trigger: [user-facing | persuasion/retention flow | vulnerable users | N/A
 | Pattern | Present? | Honest redesign |
 |---------|----------|-----------------|
 | ... | yes/no | ... |
+| Expectation gap at [step]: believes [...], later [...] | yes/no | ... |
 
 ### Consequences & foreseeable misuse
 | Harm | Who (incl. non-users / vulnerable) | Working-as-designed or misuse | Mitigation |
@@ -104,6 +111,7 @@ This gate **educates** a builder who reached for a manipulative pattern without 
 ## Theory Citations
 
 - Brignull: Deceptive (Dark) Patterns
+- Kohler (NN/g): deception is judged by what the person believed would happen and whether they are surprised later, not by a list of patterns (Tanner Kohler with Therese Fessenden, "Find the Sludge: Designing Easier Decisions", NN/g UX Podcast, 2026-12-18; the report behind it was not read)
 - doteveryone: Consequence Scanning
 - Microsoft: Harms Modeling (foreseeable misuse; vulnerable- and non-user harm)
 - Smart: BVSSH — the "Happier" dimension (this gate is its design-time front-end)

@@ -2,12 +2,9 @@
 id: unknown-coverage-review
 name: unknown-coverage-review
 description: |
-  完成した差分・PR・検証証拠に残る Unknown（未確認の前提・調査されていない影響・
-  不足している証拠）を横断合成する evidence-sufficiency のメタ観点。個別 defect の
-  検出は既存 skill へ委譲し、本 skill は「そのリスク種別を調査した証拠が残っているか」
-  の meta 評価のみを行う。通常は finding verification 後の generic 合成ステップとして、
-  明示的 Security Audit では SecurityAuditCoverage 専用 profile として report-only で実行する。
-  残存 Unknown は既存 Unknown Coverage 構造へ出力し、新しい語彙・schema は作らない。
+  差分・PR・検証証拠に残る Unknown（未確認の前提・調査されていない影響・不足している証拠）を
+  横断合成する report-only のメタ観点。river-review が finding verification の後に委譲するほか、
+  明示的な Security Audit の証拠充足の評価にも使う。個別の不具合検出には使わない（専門 skill が担う）。
 category: midstream
 phase: [upstream, midstream, downstream]
 severity: major

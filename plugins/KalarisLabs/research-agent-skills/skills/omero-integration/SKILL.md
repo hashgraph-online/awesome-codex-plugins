@@ -239,7 +239,3 @@ Read [`references/scripts.md`](references/scripts.md) before using them.
 - Never trigger physical actions, orders or charges without explicit user confirmation.
 - Treat version-specific details here as possibly outdated: confirm them against the official documentation for the installed version.
 - Ask before actions that cost money, consume shared GPUs or cloud quota, touch personal or patient data, or cannot be undone.
-
-## Related skills
-
-- `labarchive-integration`: Securely integrate with the official LabArchives ELN REST-like API and Inventory API v1.

@@ -5,17 +5,17 @@
 <h1 align="center">Awesome Game Skill</h1>
 
 <p align="center">
-  <b>37 Free MIT Game-Dev Agent Skills (<code>SKILL.md</code>) · Game Character 1.3 (10 Fighters) · GameBrain 60 Auditor · 28 Live 60fps Labs</b><br>
-  <i>精选 AI 游戏开发 Agent Skill（SKILL.md）：1 张立绘变 6 姿态角色管线、60 条 3A 隐形设计审计、WebGL2/Godot 着色器与 28 个 60fps 实验台</i><br><br>
-  <a href="./README.md"><b>English</b></a> · <a href="./README.zh-CN.md"><b>简体中文</b></a> · <a href="https://gameskill.dev/game-character-skill?utm_source=github&utm_medium=character_hero&utm_campaign=awesome-game-skill"><b>🥊 Game Character 1.3 (10 Fighters)</b></a> · <a href="https://gameskill.dev/game-brain?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill"><b>🧠 GameBrain 60</b></a> · <a href="https://gameskill.dev/styles?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill"><b>🎨 GameStyle Shaders</b></a> · <a href="https://gameskill.dev/labs?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill"><b>🕹️ 28 Live Labs</b></a>
+  <b>49 Free MIT Game-Dev Agent Skills (<code>SKILL.md</code>) · Game Character 1.3 (10 Fighters) · GameBrain 60 Auditor · 40 Live 60fps/3D Labs</b><br>
+  <i>精选 AI 游戏开发 Agent Skill（SKILL.md）：1 张立绘变 6 姿态角色管线、60 条 3A 隐形设计审计、WebGL2/Godot 着色器与 40 个 60fps/3D 交互实验台</i><br><br>
+  <a href="./README.md"><b>English</b></a> · <a href="./README.zh-CN.md"><b>简体中文</b></a> · <a href="https://gameskill.dev/game-character-skill?utm_source=github&utm_medium=character_hero&utm_campaign=awesome-game-skill"><b>🥊 Game Character 1.3 (10 Fighters)</b></a> · <a href="https://gameskill.dev/game-brain?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill"><b>🧠 GameBrain 60</b></a> · <a href="https://gameskill.dev/styles?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill"><b>🎨 GameStyle Shaders</b></a> · <a href="https://gameskill.dev/labs?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill"><b>🕹️ 40 Live Labs</b></a>
 </p>
 
 <p align="center">
   <a href="https://awesome.re"><img src="https://awesome.re/badge.svg" alt="Awesome"></a>
   <a href="https://github.com/gdfsdjj145/awesome-game-skill/stargazers"><img src="https://img.shields.io/github/stars/gdfsdjj145/awesome-game-skill?style=flat&color=ffd23f" alt="stars"></a>
   <a href="https://gameskill.dev/game-character-skill?utm_source=github&utm_medium=character_hero&utm_campaign=awesome-game-skill"><img src="https://img.shields.io/badge/Game%20Character-10%20Playable%20Fighters-b6f23b" alt="10 Playable Fighters"></a>
-  <a href="https://gameskill.dev/labs?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill"><img src="https://img.shields.io/badge/Live%20Labs-28%20Playable%2060fps-4ade80" alt="28 Live Labs"></a>
-  <a href="#37-个免费-mit-skill-与-28-个在线-60fps-实验台--37-free-mit-agent-skills--28-live-labs"><img src="https://img.shields.io/badge/Free%20Skills-37%20CLI%20Ready-10b981" alt="37 Free Skills"></a>
+  <a href="https://gameskill.dev/labs?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill"><img src="https://img.shields.io/badge/Live%20Labs-40%20Playable%2060fps%2F3D-4ade80" alt="40 Live Labs"></a>
+  <a href="#49-个免费-mit-skill-与-40-个在线-60fps3d-实验台--49-free-mit-agent-skills--40-live-labs"><img src="https://img.shields.io/badge/Free%20Skills-49%20CLI%20Ready-10b981" alt="49 Free Skills"></a>
   <a href="https://gameskill.dev/pro?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill"><img src="https://img.shields.io/badge/Pro%20Packs-12%20Shipped-f8d147" alt="12 Pro Packs"></a>
   <a href="https://x.com/kajianAI"><img src="https://img.shields.io/badge/X-@kajianAI-000000?logo=x&logoColor=white" alt="Follow @kajianAI on X"></a>
   <a href="https://trustmrr.com/founder/kajianAI"><img src="https://img.shields.io/badge/Revenue-TrustMRR%20Verified-10b981" alt="TrustMRR Verified"></a>
@@ -64,10 +64,12 @@ Give your coding agent **one transparent 8-bit RGBA PNG** and build a playable *
 - **[`game-style-balatro-crt`](./skills/game-style-balatro-crt/SKILL.md)** — Production 5-file art-style shader pack (**WebGL2 `.glsl` + Godot 4 `.gdshader` + Unity `.hlsl` + CSS tokens**). Sumi-e Wuxia & Cyberpunk HUD shader packs unlock in Pro ([Live WebGL2 Studio](https://gameskill.dev/styles?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill)).
 - **Engine &amp; Agent Setup Hubs**: [OpenAI Codex Skills](https://gameskill.dev/agents/codex) · [Claude Code Skills](https://gameskill.dev/agents/claude-code) · [Cursor Skills](https://gameskill.dev/agents/cursor) · [Game Engine MCP Comparison](https://gameskill.dev/mcp) · [Unity MCP Compared](https://gameskill.dev/blog/unity-mcp-comparison) · [Godot MCP Guide](https://gameskill.dev/blog/godot-mcp-and-skills).
 
-### 🎄 Advent of Game Feel (Live Dec 9–25) — 12 Playable Daily Doors
+### 🆕 Just Shipped: 12 New 60fps & 3D Game-Feel Labs (`EP36–EP47`, 40 Live Labs Total)
 
-Unwrap 1 playable 60fps game-feel lab + MIT `SKILL.md` every day until Christmas: **[gameskill.dev/advent](https://gameskill.dev/advent?utm_source=github&utm_medium=readme&utm_campaign=advent-2026)** · Full 2-Month Steam Roguelike Suite (**28 Labs · 15 Pro Kits · 89 Master WAVs · 12 Shaders**): **[gameskill.dev/game-feel-skill](https://gameskill.dev/game-feel-skill?utm_source=github&utm_medium=readme&utm_campaign=roguelike-graduation)** (code `XMAS20` for 20% off Pro → `$39.20/yr` / `$3.27/mo`).
-- 🔥 **New (Dec 12, 2026) — [Awesome GPT-6.3 Astra Games](https://github.com/gdfsdjj145/awesome-gpt-6.3-astra-games)**: 12 viral `gpt-6.3-astra` Three.js / Blender-Python / WebGPU / UE5 builds + Persistent Mode prompts + [`gpt-6-3-astra-game-feel`](./skills/gpt-6-3-astra-game-feel/SKILL.md) 60fps guardrails.
+We just added **12 new zero-signup interactive browser labs + MIT `SKILL.md` playbooks** covering classic AAA "invisible game design" tricks: **Explosion LoS Raycast (`EP47`)**, **Off-Screen Companion Teleport (`EP46`)**, **Fall Damage Cancel (`EP45`)**, **Aim Assist & Bullet Magnetism (`EP44`)**, **DDA Director (`EP43`)**, **Hidden Loading Corridor (`EP42`)**, **Asymmetric Jump Gravity (`EP41`)**, **Racing Rubber Banding (`EP40`)**, **Hit-Stop Freeze-Frames (`EP39`)**, **Lag Compensation Rewind (`EP38`)**, **Combat Input Buffer (`EP37`)**, and **Invisible Wall Boundary (`EP36`)** → **[Play All 40 Live Labs](https://gameskill.dev/labs?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill)**.
+
+- ⭐ **If these 49 free MIT skills save you hours of fixing stiff AI-coded games, please Star this repo** so more game devs (and awesome-list maintainers) can discover it!
+- 🔥 **Companion Repo — [Awesome GPT-6.3 Astra Games](https://github.com/gdfsdjj145/awesome-gpt-6.3-astra-games)**: 12 viral `gpt-6.3-astra` Three.js / Blender-Python / WebGPU / UE5 builds + Persistent Mode prompts + [`gpt-6-3-astra-game-feel`](./skills/gpt-6-3-astra-game-feel/SKILL.md) 60fps guardrails.
 
 ### ⚡ Why AI-Coded Games Feel Broken — See the 60fps Contrast Live
 
@@ -99,19 +101,23 @@ Raw LLM code writes `if (isGrounded) jump()`, lets 10 enemies attack on the same
   </tr>
 </table>
 
-### 🚀 Install All 37 Free MIT Game-Dev Skills in 1 Command
+### 🚀 Install All 49 Free MIT Game-Dev Skills in 1 Command
 
 ```bash
-# Universal (Claude Code / Cursor / Codex / Windsurf / Gemini CLI / Antigravity)
+# Universal (GitHub Copilot / OpenAI Codex CLI / Claude Code / Cursor / Windsurf / Gemini CLI)
 npx skills add gdfsdjj145/awesome-game-skill
 
-# Or pick flagship skills individually
+# OpenAI Codex CLI (global ~/.codex/skills/ or project .agents/skills/)
+npx skills add gdfsdjj145/awesome-game-skill -a codex
+
+# Or pick flagship & latest viral skills individually
 npx skills add gdfsdjj145/awesome-game-skill --skill game-character
 npx skills add gdfsdjj145/awesome-game-skill --skill game-brain-60
 npx skills add gdfsdjj145/awesome-game-skill --skill game-style-balatro-crt
-npx skills add gdfsdjj145/awesome-game-skill --skill hit-feel
+npx skills add gdfsdjj145/awesome-game-skill --skill aim-assist-magnetism
+npx skills add gdfsdjj145/awesome-game-skill --skill hit-stop-freeze-frames
+npx skills add gdfsdjj145/awesome-game-skill --skill asymmetric-jump-gravity
 npx skills add gdfsdjj145/awesome-game-skill --skill dodge-roll-iframes
-npx skills add gdfsdjj145/awesome-game-skill --skill coyote-time-jump-buffer
 ```
 
 Or paste one line directly into your AI coding agent chat (zero signup):
@@ -120,7 +126,7 @@ Or paste one line directly into your AI coding agent chat (zero signup):
 Read https://gameskill.dev/install.md and install the game-dev skill(s) for our current project.
 ```
 
-- 🎮 **37 Free CLI-Ready Skills (`skills/`: Game Character 1.3 + GameBrain 60 Free + GameStyle Balatro CRT + 28 Live 60fps/3D Labs + 3 MIT Web Game Kits + 3 Steam/Nano-Banana/GPT-6.3 Guides) + 126 Curated Community Entries**: Every original skill is extracted from real Steam production (*Zhaoshi Wulin* / 《招式武林》) and verified before shipping.
+- 🎮 **49 Free CLI-Ready Skills (`skills/`: Game Character 1.3 + GameBrain 60 Free + GameStyle Balatro CRT + 40 Live 60fps/3D Labs + 3 MIT Web Game Kits + 3 Steam/Nano-Banana/GPT-6.3 Guides) + 126 Curated Community Entries**: Every original skill is extracted from real Steam production (*Zhaoshi Wulin* / 《招式武林》) and verified before shipping.
 - 💎 **Need full runnable Godot 4 / Unity C# / Web source ZIPs + 89 mastered 44.1kHz WAVs + AI-BGM seamless loop CLI + 12 2D combat shaders (24 files)?** Unlock all **12 shipped [GameSkill Pro Packs](https://gameskill.dev/game-feel-skill?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill)** at **50% OFF Founder Early-Bird**: **`$4.08/mo` (`$49/yr`)**, **`$6.9/mo`**, or **`$79` Founder Lifetime** (WeChat Pay & Card · [View Pricing](https://gameskill.dev/pricing?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill)).
 - 🐦 **Follow build-in-public 60fps demos**: **[@kajianAI on X](https://x.com/kajianAI)** · [Verified TrustMRR](https://trustmrr.com/founder/kajianAI) · [抖音 @Kajian AI](https://www.douyin.com/user/MS4wLjABAAAAvprPDEFPwS6EBWGZK2BcXw5i7Fid9PfNvxNFTeIFDtp4vRr7pAAUb6XUoz0nWCiO) · 姐妹仓库：[awesome-gpt-6.3-astra-games](https://github.com/gdfsdjj145/awesome-gpt-6.3-astra-games) · [awesome-kimi-k3-game](https://github.com/gdfsdjj145/awesome-kimi-k3-game)
 - 🤖 **Machine-readable index**: [`data/skills.json`](data/skills.json) · [`gameskill.dev/llms.txt`](https://gameskill.dev/llms.txt)
@@ -174,7 +180,7 @@ Read https://gameskill.dev/install.md and install the game-dev skill(s) for our 
 
 ## 目录 / Contents
 
-- [37 个免费 MIT Skill 与 28 个在线 60fps 实验台 / 37 Free MIT Agent Skills & 28 Live Labs](#37-个免费-mit-skill-与-28-个在线-60fps-实验台--37-free-mit-agent-skills--28-live-labs)（37）
+- [49 个免费 MIT Skill 与 40 个在线 60fps/3D 实验台 / 49 Free MIT Agent Skills & 40 Live Labs](#49-个免费-mit-skill-与-40-个在线-60fps3d-实验台--49-free-mit-agent-skills--40-live-labs)（49）
 - [gameskill.dev 站内托管与路线图 / Hosted on gameskill.dev](#gameskilldev-站内托管与路线图--hosted-on-gameskilldev)
 - [gameskill.dev 官方技能包 / gameskill.dev Packs](#gameskilldev-官方技能包--gameskilldev-packs)（24）
 - [合集与插件 / Collections & Plugins](#合集与插件--collections--plugins)（27）
@@ -193,16 +199,28 @@ Read https://gameskill.dev/install.md and install the game-dev skill(s) for our 
 - [贡献指南 / Contributing](#贡献指南--contributing)
 - [许可证 / License](#许可证--license)
 
-## 37 个免费 MIT Skill 与 28 个在线 60fps 实验台 / 37 Free MIT Agent Skills & 28 Live Labs
+## 49 个免费 MIT Skill 与 40 个在线 60fps/3D 实验台 / 49 Free MIT Agent Skills & 40 Live Labs
 
-先在浏览器里零登录亲手切换开关对比手感与数值差异，满意后直接在本仓库 [`skills/`](./skills) 目录读取对应 MIT 开源 `SKILL.md`，或运行 `npx skills add gdfsdjj145/awesome-game-skill` 一键安装全部 **37 个免费 Skill**。
+先在浏览器里零登录亲手切换开关对比手感与数值差异，满意后直接在本仓库 [`skills/`](./skills) 目录读取对应 MIT 开源 `SKILL.md`，或运行 `npx skills add gdfsdjj145/awesome-game-skill` 一键安装全部 **49 个免费 Skill**。
 
 | 期数 | 在线交互实验台 / Live Playground | 本仓库 MIT `SKILL.md` |
 |---|---|---|
 | **Flagship** | **[Game Character 1.3 · 10 Fighters (Web & Godot 4)](https://gameskill.dev/game-character-skill?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill)** | [`game-character`](./skills/game-character/SKILL.md) |
 | **Flagship** | **[GameBrain 60 · AAA Design Auditor CLI (0–100)](https://gameskill.dev/game-brain?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill)** | [`game-brain-60`](./skills/game-brain-60/SKILL.md) |
 | **Flagship** | **[GameStyle Studio · Balatro CRT (WebGL2/Godot/Unity)](https://gameskill.dev/styles?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill)** | [`game-style-balatro-crt`](./skills/game-style-balatro-crt/SKILL.md) |
-| EP35 🆕 | [Dodge Roll I-Frames & Hurtbox 翻滚无敌帧与受击盒实验台（迎面穿巨剑 0 掉血）](https://gameskill.dev/labs/dodge-roll-iframes?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill) | [`skills/dodge-roll-iframes/SKILL.md`](./skills/dodge-roll-iframes/SKILL.md) |
+| EP47 🆕 | [Explosion LoS Raycast 贴脸大爆炸躲细柱不掉血？5 点多射线采样与气浪绕射实验台](https://gameskill.dev/labs/explosion-los-raycast?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill) | [`skills/explosion-los-raycast/SKILL.md`](./skills/explosion-los-raycast/SKILL.md) |
+| EP46 🆕 | [Off-Screen Companion Teleport 卡死跟班一转头贴脸？双视锥盲区静默瞬移实验台](https://gameskill.dev/labs/companion-offscreen-teleport?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill) | [`skills/companion-offscreen-teleport/SKILL.md`](./skills/companion-offscreen-teleport/SKILL.md) |
+| EP45 🆕 | [Fall Damage Cancel 高塔落地前二段跳免摔伤？下落速度清零物理实验台](https://gameskill.dev/labs/fall-damage-cancel?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill) | [`skills/fall-damage-cancel/SKILL.md`](./skills/fall-damage-cancel/SKILL.md) |
+| EP44 🆕 | [Aim Assist & Bullet Magnetism 准星减速摩擦圈与子弹空中磁吸拐弯 3D 靶场](https://gameskill.dev/labs/aim-assist-magnetism?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill) | [`skills/aim-assist-magnetism/SKILL.md`](./skills/aim-assist-magnetism/SKILL.md) |
+| EP43 🆕 | [Dynamic Difficulty Director (DDA) 连跪突然过关？幕后隐形动态难度导演实验台](https://gameskill.dev/labs/dynamic-difficulty-director?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill) | [`skills/dynamic-difficulty-director/SKILL.md`](./skills/dynamic-difficulty-director/SKILL.md) |
+| EP42 🆕 | [Hidden Loading Corridor 挤墙缝坐电梯为啥不黑屏？后台流式读盘与内存卸载剖面台](https://gameskill.dev/labs/hidden-loading-corridor?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill) | [`skills/hidden-loading-corridor/SKILL.md`](./skills/hidden-loading-corridor/SKILL.md) |
+| EP41 🆕 | [Asymmetric Jump Gravity 治好 AI 月球飘浮跳：2.2× 下落重力 + 0.4× 松键截断实验台](https://gameskill.dev/labs/asymmetric-jump-gravity?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill) | [`skills/asymmetric-jump-gravity/SKILL.md`](./skills/asymmetric-jump-gravity/SKILL.md) |
+| EP40 🆕 | [Racing AI Rubber Banding 赛车后车贴脸追与头车放水？公平封顶橡皮筋赛道遥测台](https://gameskill.dev/labs/racing-rubber-banding?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill) | [`skills/racing-rubber-banding/SKILL.md`](./skills/racing-rubber-banding/SKILL.md) |
+| EP39 🆕 | [Hit-Stop Freeze-Frames 砍中怪画面定格半拍？打孔胶片逐格顿帧调试台](https://gameskill.dev/labs/hit-stop-freeze-frames?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill) | [`skills/hit-stop-freeze-frames/SKILL.md`](./skills/hit-stop-freeze-frames/SKILL.md) |
+| EP38 🆕 | [Lag Compensation Rewind 躲进墙后还被一枪带走？服务器延迟补偿倒带双屏沙盘](https://gameskill.dev/labs/lag-compensation-rewind?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill) | [`skills/lag-compensation-rewind/SKILL.md`](./skills/lag-compensation-rewind/SKILL.md) |
+| EP37 🆕 | [Combat Input Buffer 没打完就按下一招丝滑衔接？150ms 输入缓冲排队槽 3D 练功场](https://gameskill.dev/labs/combat-input-buffer?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill) | [`skills/combat-input-buffer/SKILL.md`](./skills/combat-input-buffer/SKILL.md) |
+| EP36 🆕 | [Invisible Wall Boundary 手撕巨龙却被半米矮栅栏拦死？通天碰撞盒空气墙与 3A 柔推实验台](https://gameskill.dev/labs/invisible-wall-boundary?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill) | [`skills/invisible-wall-boundary/SKILL.md`](./skills/invisible-wall-boundary/SKILL.md) |
+| EP35 | [Dodge Roll I-Frames & Hurtbox 翻滚无敌帧与受击盒实验台（迎面穿巨剑 0 掉血）](https://gameskill.dev/labs/dodge-roll-iframes?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill) | [`skills/dodge-roll-iframes/SKILL.md`](./skills/dodge-roll-iframes/SKILL.md) |
 | EP34 🆕 | [Enemy Leash Radius & Soft-Grace 残血怪仇恨拉脱红圈与软宽限实验台](https://gameskill.dev/labs/leash-aggro-reset?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill) | [`skills/leash-aggro-reset/SKILL.md`](./skills/leash-aggro-reset/SKILL.md) |
 | EP33 🆕 | [3D View-Frustum Culling 开放世界 6 平面视锥剔除性能优化实验台](https://gameskill.dev/labs/frustum-culling?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill) | [`skills/frustum-culling/SKILL.md`](./skills/frustum-culling/SKILL.md) |
 | EP32 | [Coyote Time & Jump Input Buffer 土狼时间与输入缓冲实验台（22% vs 100%）](https://gameskill.dev/labs/coyote-time-jump-buffer?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill) | [`skills/coyote-time-jump-buffer/SKILL.md`](./skills/coyote-time-jump-buffer/SKILL.md) |
@@ -232,6 +250,7 @@ Read https://gameskill.dev/install.md and install the game-dev skill(s) for our 
 | EP06 | [AI 视频转游戏透明序列动画管线实验台](https://gameskill.dev/labs/video-to-sprite-animation?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill) | [`skills/video-to-sprite-animation/SKILL.md`](./skills/video-to-sprite-animation/SKILL.md) |
 | NEW | [Nano Banana 3 透明序列帧转 2D 引擎动画契约（防飘脚锚点 + 预乘缩图 + Hit-Stop）](https://gameskill.dev/skills/nano-banana-3-sprite-sheet?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill) | [`skills/nano-banana-3-sprite-sheet/SKILL.md`](./skills/nano-banana-3-sprite-sheet/SKILL.md) |
 | NEW | [2 个月 5.9 万行真 Steam 肉鸽卡牌架构复盘契约（40 牌 34 陷阱仿真 / 0.88ms 弹簧手牌 / 动态闪避音频）](https://gameskill.dev/game-feel-skill?utm_source=github&utm_medium=readme&utm_campaign=roguelike-graduation) | [`skills/roguelike-deck-trap-audit/SKILL.md`](./skills/roguelike-deck-trap-audit/SKILL.md) |
+| NEW | [GPT-6.3 Astra 60fps 游戏手感与持续迭代护栏契约（Three.js / WebGPU / Blender）](https://github.com/gdfsdjj145/awesome-gpt-6.3-astra-games) | [`skills/gpt-6-3-astra-game-feel/SKILL.md`](./skills/gpt-6-3-astra-game-feel/SKILL.md) |
 | MIT 🆕 | [Hit Juice 打击感完整 ES Module 套件（震屏 / 顿帧 / 闪白 / 飘字 + Demo）](https://gameskill.dev/pro/hit-juice?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill) | [`skills/hit-juice/SKILL.md`](./skills/hit-juice/SKILL.md) |
 | MIT 🆕 | [Screen Transition Kit 7 种网页游戏转场特效套件（含 ES Module + Demo）](https://gameskill.dev/pro/screen-transition-kit?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill) | [`skills/screen-transition-kit/SKILL.md`](./skills/screen-transition-kit/SKILL.md) |
 | MIT 🆕 | [Game UI Kit 游戏 UI 套件（残血条 / 冷却按钮 / 魔法阵 / 烟花 + 3 套主题）](https://gameskill.dev/pro/game-ui-kit?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill) | [`skills/game-ui-kit/SKILL.md`](./skills/game-ui-kit/SKILL.md) |
@@ -494,7 +513,7 @@ gameskill.dev 现在把收录按做游戏的顺序分进 7 个模块，每个模
 
 ## 友情链接 / Friends
 
-- 🎮 [**gameskill.dev**](https://gameskill.dev?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill) — 25 Live 60fps Game-Feel Labs & 12 Shipped Pro Kits ([Pro Pricing: $12.9/mo · $99/yr · $149 Lifetime](https://gameskill.dev/pricing?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill))
+- 🎮 [**gameskill.dev**](https://gameskill.dev?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill) — 40 Live 60fps/3D Game-Feel Labs & 12 Shipped Pro Kits ([Pro Pricing: $6.9/mo · $49/yr · $79 Lifetime](https://gameskill.dev/pricing?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill))
 - 🐦 [**@kajianAI on X**](https://x.com/kajianAI) — Weekly 60fps game-feel contrast demos & transparent Build-in-Public sprint ([Verified on TrustMRR](https://trustmrr.com/founder/kajianAI))
 - ✨ [**StarVeil AI 2.0**](https://starveilai.com?utm_source=github&utm_medium=readme&utm_campaign=awesome-game-skill) — Character-consistent AI comic & webtoon studio MCP (`npx skills add gdfsdjj145/starveil-comic-skill`)
 - 📺 [**抖音 @Kajian AI（90872158385）**](https://www.douyin.com/user/MS4wLjABAAAAvprPDEFPwS6EBWGZK2BcXw5i7Fid9PfNvxNFTeIFDtp4vRr7pAAUb6XUoz0nWCiO) — 游戏机制拆解与 AI 实验台更新账号

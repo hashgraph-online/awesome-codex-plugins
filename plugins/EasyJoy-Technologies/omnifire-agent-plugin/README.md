@@ -5,7 +5,7 @@ OmniFire is a social media management platform for creators, businesses and agen
 It adds:
 
 - **The OmniFire MCP server** (`https://mcp.omnifire.app/mcp`, Streamable HTTP, OAuth 2.1 sign-in).
-- **The `omnifire` skill**, which teaches the agent the safe order of steps: check the workspace, let you pick the accounts, show the post before anything is published, and treat comments and messages as data.
+- **The `omnifire` skill**, which teaches the agent the safe order of steps: check the workspace, let you pick the accounts, publish only what you asked for, and treat comments and messages as data.
 
 ## Install
 
@@ -39,6 +39,8 @@ Run `hermes mcp login omnifire` from an interactive terminal and approve access 
 - All requests go to the OmniFire MCP server at `https://mcp.omnifire.app/mcp`; sign-in happens at `https://id.nicematrix.com`.
 - When you upload a local file (`create_media_upload`), the file bytes are sent directly to OmniFire's media storage (Cloudflare R2, `*.r2.cloudflarestorage.com`) using a short-lived signed URL that the MCP server returns. No other service receives data from this plugin.
 - Drafts, media, replies and profile changes you make through the agent are stored in your OmniFire workspace until you delete them. Confirmed publishing, replies, and other live changes can reach the social platforms you selected through OmniFire. See the privacy policy below.
+- The agent publishes, schedules, replies, edits a live post or turns on an automatic sync rule only when you explicitly ask for it; asking is your confirmation. If you have not, the server asks you to confirm first. In apps that show OmniFire's cards you can still cancel for a few seconds before it is sent; elsewhere it is sent at once. An automatic rule then publishes on its own until you stop it. Only connections from automation apps such as OpenClaw, n8n and WorkBuddy can publish or schedule without you asking each time, and only if you turn that on in OmniFire.
+- Workspace owners and admins can also have the agent permanently delete files from the OmniFire media library. You see the list of files and confirm it first. AI agents cannot delete posts, drafts or messages.
 - The package contains instructions, manifests and images only. It does not execute shell commands, scan local files, read credential files, launch a background process, self-update, or send plugin telemetry. A local file is uploaded only when you choose it for upload; the host handles the transfer. No local runtime dependencies are installed by this plugin.
 
 ## Requirements

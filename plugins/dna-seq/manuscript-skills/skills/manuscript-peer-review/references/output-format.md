@@ -26,7 +26,9 @@ the content rules below say how they apply here. For someone else's paper, use t
 # Simulated peer review: <short title>
 
 <Where the paper lands, first: "Simulated as an Original Paper at Bioinformatics, the three referees
-recommend major revision, major revision and minor revision." For three journals, one sentence each.
+recommend major revision, major revision and minor revision." For more than one journal, a table instead, one row a
+journal: its name, each referee's recommendation, and the one concern that decides it there. The authors choose
+between the journals from it, so it stands before anything the journals share.
 Then two or three sentences on the overall picture, e.g. "The tool and its speed claim are well
 supported. The accuracy claim is not yet, because the benchmark omits the predictors referees will
 expect and its split can leak gene identity." Then one sentence naming the concerns that need new
@@ -285,7 +287,7 @@ sentence for the item.
 | `confirmed` or `downgraded`, narrowed or not | a finding, `confidence: confirmed` |
 | `refuted` with triage `misread-risk` | a finding at stage `writing`, `confidence: confirmed`: bring the answer next to the claim |
 | any other `refuted`, and route `dropped` | `dismissed`, with what answered it or the drop reason |
-| route `author-required` (new work, or the narrower claim instead) | `decision: true`; with `options`, `action` is one short sentence naming the choice and the options carry each way whole (the narrower claim first); without, `action` names both |
+| route `author-required` (new work, or the narrower claim instead) | `decision: true`; with `options`, `action` is one short sentence naming the choice and the options carry each way whole (the narrower claim first), each with its text now and as it would read in `option_texts`; without, `action` names both |
 | route `fixable-in-text`, a claim narrowed to its evidence included | `decision: false`: it follows the `edits` setting |
 | route `venue` | stage `journal`, category "Journal fit" |
 | a detail in a section whose job is another's (a result only in the methods, procedure or a measured comparison in the introduction, a contribution framed by how its inputs were prepared) | category "Misplaced detail", stage `writing` (`journal` when a venue's layout asks for the move); `action` names the section it moves to and what stays behind ([section roles](../../manuscript-integrity-check/references/section-roles.md#the-finding-misplaced-detail)) |

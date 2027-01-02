@@ -50,23 +50,111 @@ fingerprints of the dbt project and of the semantic layer.
   column a build shipped, and the grain and cardinality axes have no baseline for
   it until `explore profile <relation> --refresh` and another snapshot. A profile
   older than the relation's last successful build is `rebuilt_after_profile`:
-  pinned with row and byte counts refreshed. Both are listed under
-  `data.baseline.profile_check.stale`, with `schema` and `builds` each `checked`
-  or `unchecked` and a `reason`, and named in a warning.
+  pinned with row and byte counts refreshed. A profile whose columns still
+  match is pinned with the row and byte counts the metadata holds; where an
+  exact row count differs from the profile's, or a catalog estimate is at
+  least 10% off, the relation is `row_count_moved`, because its keys and
+  distinct counts may describe the earlier rows. A smaller estimate
+  difference is pinned and not listed. A cached relation the warehouse's
+  listing no longer holds is `relation_gone`: it is left out of the baseline
+  and named, so the next `check` does not report a `table_dropped` for a
+  relation that was already gone when this snapshot was taken. All
+  four are listed under `data.baseline.profile_check.stale`, with `schema`,
+  `listing` and `builds` each `checked` or `unchecked` and a `reason`, and
+  named in a warning. The `listing` part is left out where the listing was
+  never read, as `scope` is: `maintain snapshot --relation` asks no such
+  question.
+- A cached relation the warehouse's listing no longer holds is left out of the
+  baseline and kept in the cache: the relation is gone, not unreadable, so
+  pinning it would make the next `check` report it dropped since the snapshot.
+  A listing that cannot be read settles nothing and every entry stays, and so
+  does an entry whose namespace the listing never read (a dataset the caller
+  lost access to, a schema that differs from the committed one only in case):
+  absence of evidence is never a drop. The listing part names how many
+  relations it read (`data.baseline.profile_check.listing.listed`) and how
+  many were left out (`dropped`), and each one left out is listed under
+  `data.baseline.profile_check.stale` with the reason `relation_gone`.
+- A cached relation the source allowlist does not reach is left out of the baseline
+  and kept in the cache: a dev build profiled with `--target dev`, or a schema that
+  has since left the allowlist. `check` never lists one, so pinned it would be
+  `table_dropped` every time. A warning names each, and
+  `data.baseline.profile_check.scope.left_out` lists them. When that
+  leaves nothing, the baseline is read from the warehouse's metadata. With `--scope` the
+  question is not asked (`scope` is `unchecked`) and the whole cache is pinned.
 - The baseline records the engine release that wrote it (`tool_version`). Every
   axis that reads it warns when that release is not the running one, because
   drift measured across an engine change can reflect the engine as well as the
   warehouse. Re-running `maintain snapshot` re-pins it at the running release.
+- The baseline records what it was taken at. `data.baseline.revision` is the commit
+  checked out, whether project files were uncommitted, and which
+  (`uncommitted_files`, up to 25, with the full `uncommitted_file_count`). Only
+  files the baseline fingerprints count, so a README or a database file never does.
+  `data.baseline.configuration` is a digest of the settings that decide what a check
+  reads. Where one cannot be read it is `null` with a `reason`.
+- Every drift command compares both with now: `status` is `same`, `different`,
+  `not_recorded` (a baseline from before they were recorded) or `unchecked` with a
+  `status_reason`. `configuration.differs` names the part, `warehouse` or `project`,
+  and a warning says what it can do to the findings. `--project-only` keeps the
+  warehouse part, so a changed allowlist still reads as different after it.
 - `--project-only` refreshes the transform and semantic fingerprints without
   opening the warehouse, carrying the existing `warehouse` block,
   `warehouse_from`, and `cache_updated_at` forward. It requires an existing
   snapshot and refuses connection-target flags (`--connector`, `--path`,
   `--scope`, `--project`, `--dataset`).
+- `--finding <finding_id>` and `--relation <name>` advance part of an existing
+  baseline and carry the rest forward with its findings. A warehouse relation, a
+  model with its declaration, a semantic definition or a `defs.yaml` advances whole.
+  `--finding` is refused, and nothing is written, where its part holds another finding
+  you did not name; `--relation` accepts all of them and lists them. Read
+  `data.advance`: `accepted_findings`, `carried_forward`, and `still_reported`, whose
+  `reason` says what clears each one: `not_measured_against_baseline` takes a repair,
+  `evidence_not_refreshed` takes `explore profile <relation> --refresh` (and
+  `explore relationships --verify` for a join) before advancing again, `whole_layer`
+  takes `--project-only`. It needs a `maintain check` on the current baseline for
+  `--finding`, reads free metadata and scans nothing.
+- `--values-free` stores a baseline that holds no value read from a table: no
+  minimum, maximum or value domain, and an enum's labels as a digest. Use it
+  where `.dex/snapshot.json` is committed and its values may not be public. Every
+  axis still reads it. `--project-only --values-free` strips an existing baseline
+  and keeps its warehouse side.
+- In values-free mode only `snapshot`, `schema` and `volume` of the drift
+  commands run. `data.baseline.values: withheld` means the stored baseline holds
+  values this run left out: relay it. A finding with `data.withheld_fields` has to
+  be run again outside the mode before `reconcile` can propose an edit for it.
 
 ## `maintain check`
 
 Sweeps every axis against the snapshot and returns one report ranked by blast
 radius. Read-only. `check` warns when the baseline looks stale.
+
+Every finding carries a `finding_id`: the same on the next run while the same
+divergence lasts, even as its counts, severity or wording move, and never shared
+by two findings in one report. Say "still open" or "new since the last check" by
+comparing it, not by comparing `detail`, and only against the last run that
+covered the same scope and axes: an unconfirmed check on a billed connector has
+not looked at the scanning ones. `maintain verify` and
+`transform build --verify` findings carry one too.
+
+A person can accept a finding as intended in `maintain.acknowledged_findings`
+(`.dex/config.yml`). It then moves from `data.findings` to `data.acknowledged` with
+its `reason`, on every drift command, on `maintain verify` and on
+`transform build --verify`. Only a finding with a measured share qualifies:
+`join_zero_overlap`, `join_orphans`, `declared_join_orphans` (`measured` is
+`data.orphan_fraction`), `mostly_null_column` (`data.null_fraction`), `row_loss` and
+`row_fanout` (`data.change_fraction`). Any other code is refused with its remedy. The
+finding comes back when:
+
+- its share moves more than the entry's `tolerance`, or
+  `maintain.acknowledged_tolerance` (0.05) without one: `moved`;
+- the entry's `code` or `identifier` is not the finding's: `label_mismatch`;
+- the model declares that every row of the join matches: `declared_required`, so
+  change the declaration if that is not meant;
+- its code changes, since that is another finding: a join that now matches nothing, a
+  column now NULL throughout.
+
+The first three are listed in `data.acknowledgements_not_applied` with a warning.
+`mostly_null_column` starts at 95%, so give it a `tolerance` such as `0.01`. A note
+that an acknowledged finding is no longer reported means its entry can be removed.
 
 On MotherDuck, `maintain` reads the database live and priced by default: the
 schema and volume axes are free catalog reads, and the grain axis is offered
@@ -215,10 +303,67 @@ complete composite, never one column at a time. Aggregates only.
   `cardinality` or Cube's `relationship`, does not hold: the side it says is
   unique is not).
 - A join that declares no cardinality is named in `warnings` as unchecked.
+- No measured key of a source declared a raw log is held to uniqueness: a record's
+  columns are unique one load deep and repeat after the next.
 - A key or join whose table nothing counted (no free row count, and a scan
   that does not count, as on Databricks) is named in `warnings` as not
   verified, never passed. Where the scan counts (Postgres, Trino), the check
   runs without a free count.
+
+## `maintain shape [<objects>]`: shape drift of a JSON column
+
+A table of JSON text keeps its columns when the source changes, so the schema axis sees
+nothing and the staging model returns NULL. This axis compares paths, types and presence
+with the shape the snapshot pinned.
+
+- **Only a declared column is watched**: `meta.dex.payload` on the column of a source
+  table or a model, or the `payload` a raw log names. How to state it:
+  [declarations](../../transform/references/declarations.md#a-json-column-whose-shape-is-watched).
+- **Read `data.shape_coverage` before saying nothing moved.** `not_pinned` means no shape
+  was ever pinned, and `unchecked` carries why: neither is unchanged. `maintain snapshot`
+  pins a shape, and on a billed connector only once its scan is confirmed.
+- Findings: `payload_path_added` (`low`), `payload_path_dropped` (`high`),
+  `payload_path_retyped` (`high`, `medium` where a type only went away, `low` where a
+  path that had only held `null` got its first value) and
+  `payload_path_presence_fell` (`medium`), each `low` where nothing reads the path. Each is at the outermost path that explains
+  it, with the paths that came or went with it in `data.paths_below`.
+- **`data.readers` says what the change breaks.** Relay it with the finding:
+  - `read`: name the models and columns in `items`. With `complete: false` there may be
+    others, and `reason_codes` says why.
+  - `not_read`: no model reads the path, and the finding is `low`. Mention the models in
+    `passed_on`, which hold the whole document: a tool outside dbt could read it there.
+  - `not_determined`: never relay this as unread. `not_compiled`, `no_manifest` and
+    `manifest_stale` are settled by `dbt compile` and another run; for the other codes,
+    read the SQL of the models below the column.
+- `impacted_models` lists every model below the relation, whatever path it reads.
+- `data.basis: added_rows` judges the rows added since the baseline, while old rows still
+  hold the path. The counts suggest a cause and prove none (`exact: false`). Relay:
+  - `payload_path_dropped`: none of them hold it, so the source seems to have stopped
+    sending it.
+  - `payload_path_retyped`: none of them hold a type in `data.types_stopped`. `high` means
+    they hold only `null` there, which to a model that casts the path is a field that
+    stopped; `medium` means another type still arrives. Where `detail` says presence fell
+    as well, relay both.
+  - `payload_path_presence_fell`: some hold it, so it arrives less often.
+  - `payload_path_added` (`low`): a field whose stop was accepted is back, with no
+    non-null type the baseline did not hold there, so also where it holds only `null`.
+    Back with a new non-null type, it is a `payload_path_retyped` instead.
+- The added rows are not judged on a sampled read (`scan.mode: sample`): never relay that
+  as nothing having stopped. A whole `maintain snapshot` starts their count again, and a
+  snapshot read as a sample keeps a stop already accepted. A stop from before the first
+  pin is reported as one since it, so do not date a stop by the pin. A type that stops
+  partway through the added rows is not reported, since some of them hold it: no finding
+  does not say that the latest rows still do.
+- Map keys are never compared. An object listed under `became_maps` crossed the cap on
+  keys: its fields are no longer compared one by one. If they are field names, declare a
+  higher `map_keys` and pin again.
+- Accept one path with `maintain snapshot --finding <finding_id>`: it scans nothing and
+  leaves the column's other findings outstanding.
+- `reconcile` answers with an advisory (`payload_path_undecided`) and no edit. It names
+  the readers where they are known: plan the change to them.
+- It runs on every connector, with the limits of `explore shape`: a text column on
+  Postgres before 16 is `engine_version_unsupported`, and a declared `depth` past 8 on
+  Redshift is `depth_unsupported`. Declare a smaller depth and pin again.
 
 ## `maintain semantic [<objects>]`: definition drift
 
@@ -241,8 +386,9 @@ is one, and the field:
 
 - `declaration_changed`: one field of a declaration present on both sides was
   changed, newly set, or cleared (`data.field`, `data.change` of `changed`,
-  `added` or `removed`). A changed population, grain, additivity, unit or
-  aggregation is `high`; a role, references, null rule, assumptions, or a
+  `added` or `removed`). Changes to population, history, grain, additivity, unit,
+  aggregation, range, date_format, freshness, continuity, not_future,
+  partitions or raw_log are `high`; a role, references, null rule, assumptions, or a
   `meta.dex` key Dex does not define is `medium`; a description is `low`. A
   cleared field ranks one step lower, capped at `medium`, and a newly set one is
   `low`.
@@ -289,6 +435,8 @@ compared by content across it, because an upgrade changes every hash without a
 definition changing.
 
 ## `maintain verify [<selector>]`: is the project right now
+
+Check `data.model_relations` for the full warehouse name behind each scoped model. A null match or absent entry cannot establish coverage.
 
 Needs no baseline. The classes of finding:
 
@@ -404,8 +552,9 @@ Needs no baseline. The classes of finding:
     aggregate the model does not project is not treated as supplied. A grouping by anything else (an extra column, a
     subset of a composite key, an expression, or a grouping inside another
     grouping) stays `filtered_cte`.
-  - `status`: `satisfied`, `contradicted` (with the finding), `not_applicable`
-    (an empty input or all-NULL keys: no coverage, which is not full coverage)
+  - `status`: `satisfied`, `contradicted` (with the finding and its
+    `finding_id`), `acknowledged` (a person accepted that finding),
+    `not_applicable` (an empty input or all-NULL keys: no coverage, which is not full coverage)
     or `unchecked`, with a `reason_code`: `non_equality_join`,
     `unsupported_key_expression` (a key rewritten by a function other than a
     cast, `lower`, `upper` or `trim`), `no_safe_cast_on_connector` (a cast key
@@ -455,6 +604,11 @@ Needs no baseline. The classes of finding:
     outside 0 to 1, or declared `percent` whose values all sit within 0 to 1.
     States the observed `min` and `max`; the second case is a question, not
     proof, since genuinely small percentages land there too.
+  - `date_format_mismatch` (medium): a text column declaring a `date_format`
+    with non-NULL values that are not a date written that way, an impossible
+    date (`2026-02-30`) included. States `mismatched_rows` and
+    `non_null_count`, never the text. NULLs do not count. A column that is not
+    text, or holds only NULLs, is named in a note and is not checked.
   - `additivity_contradicted` (medium): a column declared `additive` that the
     cumulative detector reads as a running total. The probe orders by the
     declaration's own entity and time columns (a composite grain, or the
@@ -520,12 +674,25 @@ Needs no baseline. The classes of finding:
     load of the previous day's events misses every day: the deadline belongs on
     the load time.
 
+  - `future_values` (medium), for a time column declaring `not_future`: rows later
+    than the warehouse's clock plus the declared `tolerance`, as `future_rows` of
+    `non_null_count`. A date, or a timestamp with no zone, is read in the
+    declared `timezone`. Each rule has a record under `data.not_future`;
+    `unchecked` with `timezone_missing` is a date column whose declaration names
+    no zone, and `not_applicable` is a column with no value to judge. Where the
+    finding carries `freshness_declared: true`, do not rely on that column's
+    freshness verdict, a `satisfied` one included: a single future row makes a
+    stale table look fresh. Look upstream for a time zone read wrongly, a swapped
+    day and month, or a placeholder date.
+
   `null_rule: never` is not checked here: it renders as a `not_null` test.
   `data.suppressed` names `unit`, `additivity`, `population`,
-  `parent_population`, `temporal` and `freshness` whenever one
+  `parent_population`, `temporal`, `freshness` and `not_future` whenever one
   did not run: nothing declares it, the relation is empty, the column is all
   NULL or aggregated away, too few observations to call, or the scan is
   offered.
+  `metric_limit` is there when no metric in scope declares a limit, or when none
+  could be judged.
 - **Declared foreign keys, on a project format with no dbt artifacts**
  . dbt runs a `relationships` test itself and build status reads its
   result, so on dbt this does not run. Any other project format (one named
@@ -552,6 +719,29 @@ Needs no baseline. The classes of finding:
   format declares none (in scope), declares nothing readable, or the warehouse
   is unreachable.
 
+- **Raw logs**: each source table declared an append-only log (how to declare one:
+  [declarations.md](../../transform/references/declarations.md#a-source-table-that-is-an-append-only-raw-log))
+  gets one record under `data.declared_logs`, with two halves:
+  - `raw_log`: the columns it names exist, on the log and on the relation that records
+    its loads (`raw_log_column_missing`), and no row lacks the record key
+    (`raw_log_key_null`). `null_keys.evidence` is `not_null_constraint` where the
+    warehouse rules it out for free, else `counted`.
+  - `load_freshness`, where it declares `freshness.max_lag`: `raw_log_load_stale` when
+    the latest complete load started longer ago, by the warehouse's clock
+    (`data.reason: older_than_limit`), or there is none (`no_complete_load`). The finding
+    and the freshness record carry `max_lag_seconds` and, where a complete load started at
+    or before the clock, `lag_seconds`, the age of the latest such one, which the sentence
+    says too. A recent load that failed or was incomplete does not count. Nor does one
+    recorded as starting ahead of the clock: `complete_loads_ahead` counts those, and where
+    they are the only complete ones the reason is `load_ahead_of_clock`. A quiet log with a
+    recent load is
+    fresh, however old its newest row is.
+
+  All three are high, and `impacted_models` names the models that read the log. The fix
+  for a stale one is upstream, in the loader: no model edit loads data. `unchecked`
+  carries a `reason_code` and is never fresh. `maintain verify <source>.<table>` checks
+  one log.
+
 - **Orchestration contract**: where `orchestration.vendor` is set,
   whether the project runs when it says, read from the repository alone (the
   schedule file, the project's graph and its declarations; no warehouse, no
@@ -574,6 +764,15 @@ Needs no baseline. The classes of finding:
   - `schedule_entry_dangling` (medium): an entry naming a model or source the
     project no longer defines (a disabled or ephemeral model still exists; a
     bare name matches a versioned model).
+  - `airflow_dependency_refused` (high, `orchestration.vendor: airflow` alone): a
+    scheduled model that reads one on another cron or time zone
+    (`data.reason: other_schedule`), or one with no trigger, an installed
+    package's included (`unscheduled`). The DAG renderer refuses it, and one
+    refusal stops every DAG. `data` names both models (`model`, `upstream`) and
+    their crons (`clocks`, `upstream_cron`, `upstream_tz`). One per dependency.
+  - `airflow_partitions_refused` (high, `orchestration.vendor: airflow` alone): an
+    entry with `partitions`, whatever its trigger. The DAG renderer builds no
+    partitions, so it refuses the file and no DAG loads.
   - `orchestration_unloadable` (high): the code location does not load (`dg
     check defs` on a copy of the tree, as before a plan is stored).
 
@@ -646,7 +845,20 @@ it refreshes stale and missing mutation scores, and that runs dbt (see below).
 
 A generic test is named by the test it applies (`not_null`,
 `dbt_utils.unique_combination_of_columns`) and its column, never by its node
-name: dbt names an `accepted_values` test after the values it accepts.
+name: dbt names an `accepted_values` test after the values it accepts. Its
+`macro_digest` changes when the SQL of a macro it resolves to changes, also when
+the project defines a test that replaces a built-in one. It is `null` where the
+manifest does not carry a macro's SQL.
+
+Every test entry carries a `test_id`, which says which test it is: a digest of
+the resource's label, the test as the YAML names it, its column and its
+definition. It stays the same across runs, checkouts and a moved YAML file,
+changes when an argument, the column or a `where` changes but not a
+description, and holds no value. `dbt_tests.test_id(manifest, test)` returns it
+for a test node, so an entry joins to its definition in the manifest; a test
+listed on several resources (a singular test reading more than one, a unit test
+covering more than one model) needs `resource_id=` to say which entry. A
+source's `freshness` entry carries one on the same rule.
 
 Lists are capped (25 resources per section with untested ones first, 12 tests
 and 12 column names per resource, 10 downstream names, 25 excluded resources),
@@ -677,7 +889,11 @@ one coverage number.
   `transform test --mutate` recorded. `fresh` means the model's SQL as written and its own tests
   are what the run measured, and every downstream test it ran still reads the
   same. `stale` lists what `changed` (`model_sql`, `own_tests`,
-  `downstream_tests`); its score is shown with its age and is not current.
+  `downstream_tests`); its score is shown with its age and is not current. A test
+  counts as changed when its definition or its `macro_digest` did. A score
+  recorded before `macro_digest` existed is compared without it, and the digest
+  does not cover a project's own `get_where_subquery`: refresh by hand with
+  `transform test --mutate` in both cases.
   `missing` has no record, and `untestable` has no test, own or downstream, so
   `--mutate` would refuse it. `score` (the model's own tests) and
   `score_with_downstream` stay apart, and `complete: false` marks a run the
@@ -743,7 +959,7 @@ one coverage number.
   on the selected models: `fact` (`grain`, `key`, `foreign_key`, `references`,
   `null_rule`, `population_filter`, `population_parent`, `population_rule`,
   `unit`, `additivity`, `history`, `freshness` (a lag and a deadline are two
-  records), `continuity`), `column`, and
+  records), `continuity`, `not_future`), `column`, and
   `checked_by`: `dbt_test` (the generic `tests` that assert it run on every `dbt build`), `dex_verify` (the
   `verify` finding codes that can judge it on `maintain verify` or
   `transform build --verify`; that verify *can* judge it, not that it ran), `both`, `none`,
@@ -772,18 +988,50 @@ one coverage number.
   names no fact the declaration states (a stale render, or a test of a model or
   column renamed since, which keeps its claim) is listed apart under
   `data.declarations.stale_claims`, and still counts where its kind and column
-  match. Where the declared fact changed, remove the test and declare the fact
+  match. A test reaching an Elementary history test checks no declared fact,
+  whatever its name or claim (any stale claim on it is still listed). Where the declared fact changed, remove the test and declare the fact
   again to render it with a current claim. A test of a renamed model or
   column keeps its claim on purpose, so its history stays with it: leave it as
   it is.
 
-## `maintain reconcile [<class>]`
+## `maintain reconcile [<class>] [--finding <id>] [--relation <name>] [--rename <relation>.<old>=<new>]`
 
 Proposes the dbt edits that bring the project back in sync, as reviewable diffs,
 optionally scoped to `schema`, `volume`, `grain`, `semantic` or `orchestration`
 (the last re-derives a stale schedule; see the orchestration layer above). It composes every
 layer's declarations first, so a grain the semantic layer already declares is not
 proposed as though nothing declared it.
+
+To repair part of the drift, name it: `--finding <finding_id>` or
+`--relation <name>`, each repeatable or comma-separated. The plan holds only those
+findings' edits and the rest stay in the drift report. A name that matches no
+finding is refused; do not drop the flag to get past it, since that plans
+everything. `data.answers` lists the findings each plan holds an edit for. Then
+read `data.selection`:
+
+- `also_answered`: findings you did not name that need the same edit, so the plan
+  answers them too. For a lost key that edit is a test, and the duplicates are
+  still to settle. Relay them with the plan.
+- `shared_files`: files the plan writes that other findings still need edited.
+  Apply this plan, then reconcile those findings again: a plan made for them
+  before conflicts.
+- A dropped column that may be a rename warns when the `possible_rename` finding
+  was not selected. Settle that before applying.
+
+To hand back a rename the person confirmed, name it:
+`--rename raw.orders.state=status`, repeatable. It answers the finding and does not
+narrow the plan. The new column is always named and has to be one of the finding's
+candidates. The plan covers the source's YAML, every model reading it, and the
+models, tests, unit test rows, `meta.dex` declarations and dbt semantic models
+below; it stops at a model that gives the column another name, and a semantic
+member keeps its name and gets an `expr`. It is refused where the report was measured
+against another baseline. Reconcile reads the stored report and not the warehouse, so
+run `maintain check` first where the warehouse may have changed since. Where part of it cannot be written, none is:
+`rename_not_placed` gives the reason, such as a join to another input with a column
+of the old name, or a `config()` naming the column. Make the change with
+`transform plan` instead, with that part included.
+
+What the proposals say:
 
 - `mechanical`: on a dex-scaffolded staging model it edits each drifted column
   into the model and nothing else: one projection added to or removed from the
@@ -796,9 +1044,22 @@ proposed as though nothing declared it.
 - A dropped column the model's own logic still reads (`status as order_status`,
   `md5(status)`, a `where` on it) is advisory and names the use, since what that
   logic becomes is a decision. A model downstream that still reads the dropped
-  column is named in `warnings`. Drift the project already reflects (an applied
-  plan added the column) is advisory and stores no plan: re-run
-  `maintain snapshot` to baseline it.
+  column is named in `warnings`.
+- Drift the project already reflects is advisory and stores no plan: the proposal
+  carries `covered`, with the `model` that reflects it and one entry per finding
+  (`finding_code`, `column`, `path`, `plan_id`, `applied_at`). `plan_id` there is
+  the applied plan shown to have made the change: what it wrote reflects the
+  finding and the file it replaced did not. It is null for a hand edit, a
+  `select *` that carried the column all along, and a change made only in YAML
+  that existed before the plan, since `transform apply` keeps no earlier copy of
+  it. The proposal's own `plan_id` stays null, because there is nothing to apply.
+  A model under another name (`stg_github__observations`) counts when it is the
+  only one reading that source and reads nothing else, as does the model the
+  compiled manifest says builds the drifted relation; Dex never edits either from here. A possible rename
+  joins the entry when both of its columns are covered. Re-run `maintain snapshot`
+  to baseline it, then `maintain check` to replace the stored drift report before
+  reconciling again. The snapshot re-pins the whole baseline, so read the full
+  report and settle any other finding first.
 - `advisory`: the decision surfaced, at most backed by a test edit. It declines
   that test where the test would be wrong: if a model declares a composite grain
   covering the column, no column-level `unique` is proposed on it, and the warning
@@ -986,7 +1247,77 @@ that no metric downstream reads the column.
 | `verify` row counts | free object metadata, except a view, which keeps no count: those are batched into one aggregate-only statement, priced, and returned in `data.offer` |
 | `coverage` | free everywhere: a `dbt parse` of a copy, no connection |
 | `coverage --mutate` | one `transform test --mutate` per stale or missing model, priced and confirmed once for the batch on a metered connector; free on DuckDB |
+| `shape` | one read of each declared JSON column, and one more per nested level of maps the baseline does not know; its own confirm handshake, and one offer with the other scans on `check`. On `snapshot` it is offered and never waited on |
+| `verify` raw logs | columns free; one aggregate over the key where no constraint proves it, and one over the loads relation for all the logs that share it, never the log; priced into the same single `data.offer` |
 | `verify` declared facts | one aggregate statement per declared relation, plus one window probe per relation with an `additive` column; priced into the same single `data.offer` |
 
 On DuckDB there is no gate, so `verify` measures every count and its findings
 come back `exact`.
+
+### Declared column ranges
+
+`maintain verify` reports `range_out_of_bounds` with `out_of_range_rows`
+and `non_null_count` for each violated numeric or DATE range. Empty and
+all-NULL inputs provide no evidence. Check notes for incompatible types.
+`maintain coverage` credits `dex_range` only for matching endpoints and
+inclusivity. A fraction check remains a separate fact.
+
+### Declared metric limits
+
+A metric can declare the limit its value is held to (how to write one:
+[declarations.md](../../transform/references/declarations.md#a-limit-on-a-metric)).
+`maintain verify` computes the metric through its own semantic layer over the
+declared period and reports `metric_out_of_bounds` (high) with the value, the
+limit and the period. It runs in every layer, with or without a dbt project.
+
+- `data.metric_limits` has one record per limit: `satisfied`, `contradicted`, or
+  `unchecked` with a `reason_code`. Never report `unchecked` as within the limit.
+- `maintain verify <metric>` checks one metric. A model name selects the metrics
+  that read it, where the layer names its model.
+- `period.first_day` and `period.last_day` are both included. The period in
+  progress is left out, except under `period: all`, which reads every row.
+- Periods are cut on UTC dates, and Dex reads the session in UTC. Databricks has
+  no such setting in Dex, so there a zoned timestamp follows the workspace's.
+- With `group_by`, `groups_outside` lists up to 20 groups and
+  `groups_outside_count` counts them all. With `complete: false` the result was
+  cut, so both cover only the groups that came back.
+- A cumulative dbt metric has one value for each hour, day or week of its finest grain,
+  and MetricFlow reports one of them for a longer period by its `period_agg`: the first
+  unless the metric says otherwise. The record carries that `period_agg`, and
+  `value_day` where it is `first`: the day that hour, day or week starts on. A weekly
+  metric's first week is the one the period's first day falls in, so it can start
+  before the period. When no data falls in it, the value is the next one's that has
+  some. A warning then names the metric, or the cumulative input a derived or ratio
+  metric reads, and the hour, day or week. Relay it with the verdict: a month-to-date
+  total was judged on the month's first day, and `period_agg: last` gives the closing
+  value. An offset input is warned about without a date. A limit whose period is
+  already that finest grain, such as a daily limit on a daily metric, has a single
+  value to judge, so the record has neither field and there is no warning.
+- On a billed connector the queries join the one `data.offer` verify makes.
+- `transform build --verify` does not run this check, because dev often holds only
+  part of the data. It names `metric_limit` under `suppressed`.
+
+| `reason_code` | What it means |
+|---|---|
+| `not_confirmed` | the query is priced in the offer and was not run |
+| `cost_not_boundable` | only the vendor can run it, so Dex can neither price nor cap it; `command` is the query a person can run |
+| `no_query_runtime` | the layer has nothing to compute a metric with (Ossie) |
+| `no_value` | no rows, NULL or NaN over the period, or a group with no value |
+| `truncated` | the groups were cut at the row cap and none of those read is outside the limit |
+| `period_unsupported` | the metric is cumulative, rolling or offset in time, so the period is not one value |
+| `time_required` | the layer has no default time dimension and the limit names no `time` |
+| `invalid_limit` | the declared limit could not be read |
+| `stale_definition` | the limit in the YAML is not in the compiled dbt layer yet; run `dbt parse` |
+| `refused` | a guard refused the query, such as a group-by on a personal-data column |
+| `query_failed` | the layer or the warehouse could not answer; `detail` says why |
+
+Dex executes the query itself by default, so the cost ceiling applies: on Cube
+Cloud, Cube renders the SQL and Dex runs it. dbt Cloud runs its own queries, so
+its limits are `cost_not_boundable`. Two flags change that for one run:
+
+- `--local` has Dex run the metric under the cost guard. For dbt Cloud it is
+  rendered from the repository's dbt project; for Cube, by the configured Cube
+  deployment, which is already the default.
+- `--api` has the vendor run it. No ceiling can apply, and each result says so.
+  Choosing it is the person's decision, never the agent's: relay the record and
+  its `command` instead.

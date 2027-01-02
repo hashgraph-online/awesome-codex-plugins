@@ -4,6 +4,8 @@
 
 **A knowledge map of your codebase that your coding agent reads before it edits and updates before it stops.** For Claude Code, Hermes Agent, Codex and OpenClaw.
 
+On your phone? [Browse a real map](https://light5566.github.io/claude-lightkeeper/) now, and install it when you're back at a laptop.
+
 [English](README.md) · [中文](README.zh.md) · [Live gallery](https://light5566.github.io/claude-lightkeeper/) (interactive maps of Excalidraw, Mastodon, Gitea, Paperless-ngx and BookStack) · [Changelog](CHANGELOG.md)
 
 ![Claude Code beside Obsidian: Claude checks the map before changing code, then updates the note that owns the file it edited](https://light5566.github.io/claude-lightkeeper/assets/demo-v3.gif)
@@ -18,15 +20,21 @@ A coding agent rediscovers your codebase every session, and a long session loses
 /lightkeeper:init
 ```
 
-Three lines in Claude Code, the third from inside your project. It makes a map for the repo you are in, then offers to write the first notes from your code. Nothing is written into your repo: the map lives in `~/vaults/<name>`. Using [Hermes Agent, Codex or OpenClaw](docs/agents.md)? Their install lines are there.
+> **Needs:** Claude Code, git, and Python 3.9+ as `python3`. Tested on macOS and Linux; on Windows, use WSL.
+>
+> Run the third line from inside your project. It shows what it will create and asks once. The map goes in `~/vaults/<name>`, and nothing is written into your repo. Then `/lightkeeper:seed` proposes the first notes from your code and writes them once you approve.
+
+Using [Hermes Agent, Codex or OpenClaw](docs/agents.md)? Their install lines are there.
 
 Lightkeeper is a Claude Code plugin, and runs as a Hermes Agent, a Codex and an OpenClaw plugin too. It keeps an Obsidian-compatible markdown map of how your system works (modules, flows, integrations, platform traps, decisions, releases, the words it uses in its own way) *outside* the code repo, and wires five behaviours into the agent so the map stays true:
 
 - a **session primer** that tells the agent the map exists and how to query it,
 - **prompt hints** that surface the notes relevant to what you just asked,
 - a **file pointer** at the note that owns a file, the first time the agent reads or edits it,
-- a **Stop reminder** that names the exact notes the session's changed files belong to when the map didn't move,
+- a **Stop reminder** that names the notes whose files the session changed, when those notes didn't move,
 - **maintenance signals** that say which notes have grown too long, gone stale while their code moved, or claim files that no longer exist.
+
+The map is a folder of markdown notes, called a *vault* (Obsidian's word). The `vault` command manages it.
 
 It is the [LLM-wiki pattern](https://www.noze.it/en/insights/llm-wiki/) applied to a codebase, kept honest by hooks. Ten months of daily use across three production codebases: 464 notes, 4,500 reasoned links.
 
@@ -88,7 +96,13 @@ The cost: a map update is a separate commit in a separate repo, so git cannot co
 
 ## Install, from zero
 
-**You need:** [Claude Code](https://code.claude.com), git, and Python 3.9 or newer on your PATH (macOS and most Linux distributions ship it). Obsidian is optional: get it at [obsidian.md/download](https://obsidian.md/download) or `brew install --cask obsidian`.
+**You need:** [Claude Code](https://code.claude.com) (or Hermes Agent, Codex or OpenClaw, below), git, and Python 3.9 or newer on your PATH (macOS and most Linux distributions ship it). Obsidian is optional: get it at [obsidian.md/download](https://obsidian.md/download) or `brew install --cask obsidian`.
+
+**On Hermes Agent, Codex or OpenClaw?** The steps below are for Claude Code. Install with your host's command instead, then create the map as [docs/agents.md](docs/agents.md) shows for that host:
+
+- Hermes Agent: `hermes plugins install Light5566/claude-lightkeeper`, then `hermes plugins enable lightkeeper`
+- Codex: `codex plugin marketplace add Light5566/claude-lightkeeper`, then `codex plugin add lightkeeper@claude-lightkeeper`
+- OpenClaw: `openclaw plugins install git:github.com/Light5566/claude-lightkeeper`, and say yes to its two questions
 
 1. **Install the plugin** inside Claude Code:
 
@@ -118,8 +132,17 @@ The cost: a map update is a separate commit in a separate repo, so git cannot co
 That's it. Three things worth knowing:
 
 - **See the map:** open the vault folder in Obsidian (*Open folder as vault*), or run `vault export --html map.html` for a single page you can open in a browser.
-- **Check it works:** `vault doctor` checks the setup on one screen and prints a fix beside each problem. If you install the plugin and never create a map, the first session in a repo tells you once.
+- **Check it works:** `vault doctor`. If your shell says `vault: command not found`, add `~/.local/bin` to your PATH: `echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc` (or `~/.bashrc` if you use bash), then open a new terminal.
 - **Turn it off:** `vault init --forget` stops using the vault in this project and removes the git hooks it installed. The vault folder stays where it is.
+
+**Setting it up for a team?** Run both install lines from the code repo with `--scope project`, then commit `.claude/settings.json`:
+
+```
+claude plugin marketplace add Light5566/claude-lightkeeper --scope project
+claude plugin install lightkeeper@claude-lightkeeper --scope project
+```
+
+The file records the plugin for the repo but installs nothing: each teammate runs the same two lines once in their clone. To keep everyone on one release, pin the first line to a tag, for example `Light5566/claude-lightkeeper#v2.13.0`.
 
 Working on a project that already has a vault? Clone and register it in one step:
 

@@ -24,10 +24,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
-from extraction_schema import validate_against_schema
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from extraction_schema import validate_against_schema  # noqa: E402
 
 
 SCHEMA_DIR = Path(__file__).resolve().parents[1] / "schemas"

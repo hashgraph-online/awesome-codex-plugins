@@ -35,6 +35,8 @@ npx -y oc-codex-multi-auth@latest
 
 With no flag, the installer only registers the plugin: it adds the plugin entry to `~/.config/opencode/opencode.json`, enables the TUI quota plugin in `~/.config/opencode/tui.json`, and refreshes the cached package. Your existing `provider.openai` model config is left alone. Add a flag to also install a model catalog:
 
+This README and the docs write the OpenCode config directory as `~/.config/opencode`. If `XDG_CONFIG_HOME` is set to an absolute path, OpenCode reads `$XDG_CONFIG_HOME/opencode` instead, and the installer writes there. Files that an earlier version wrote to `~/.config/opencode` are not moved or deleted; see [Upgrade](docs/upgrade.md#update) if you installed before with that variable set.
+
 | Flag | Effect |
 | --- | --- |
 | (none) / `--plugin-only` | Register the plugin entries only |

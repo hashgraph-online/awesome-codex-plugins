@@ -1,21 +1,21 @@
 ---
 name: okdata-youtube
-description: "Public YouTube data through okdata: videos, comment replies, channels, posts, shorts, playlists, suggestions. 15 endpoints, $0.0025–$0.005 a call. Use when a task needs YouTube data. 通过 okdata 取YouTube公开数据：视频、评论回复、channels、帖子、shorts、playlists、suggestions。15 个接口，每次 $0.0025–$0.005。"
+description: "Public YouTube data through okdata: videos, comment replies, channels, posts, shorts, playlists, suggestions, games, music, hashtags. 26 endpoints, $0.0025–$0.06 a call. Use when a task needs YouTube data. 通过 okdata 取YouTube公开数据：视频、评论回复、channels、帖子、shorts、playlists、suggestions、games、music、话题。26 个接口，每次 $0.0025–$0.06。"
 license: MIT
 ---
 
 # YouTube data with okdata
 
-> Videos, comments and transcripts. (YouTube：视频、评论和字幕。)
+> Videos, comments and transcripts, trending Shorts, hashtag pages and the search inside a channel, the games most watched live and their streams, and YouTube Music charts and new releases. (YouTube：视频、评论和字幕，热门 Shorts、话题标签页和频道内搜索，直播观看最多的游戏及其直播，以及 YouTube Music 排行榜和新发行。)
 
-15 endpoints, $0.0025–$0.005 a call. Nothing here needs a YouTube account, cookie or QR login.
+26 endpoints, $0.0025–$0.06 a call. Nothing here needs a YouTube account, cookie or QR login.
 
 ## Which endpoint answers which question
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
 | YouTube video search (YouTube 视频搜索): Videos matching keywords with views, length and channel. Publish times are approximate (YouTube search says "1 year ago"); call youtube.videos.get for the exact time. most_viewed uses YouTube's popular filter: pages are shorter (often 5) and sorted by views within each page; latest falls back to relevance. | `youtube.search.videos` | `query` | $0.005 per call · about 20 videos per page |
-| YouTube video detail (YouTube 视频详情): One video by ID or link: title, description, views, likes, comments, publish time and channel, as exact numbers. A count YouTube does not show (comments turned off) or a part we could not read this time comes back null and is named in meta.unavailable. | `youtube.get.video` | `id` or `url` | $0.0025 per call |
+| YouTube video detail (YouTube 视频详情): One video by ID or link: title, description, views, likes, comments, publish time and channel, as exact numbers. A count YouTube does not show (comments turned off) or a part we could not read this time comes back null and is named in meta.unavailable. | `youtube.get.video` | `id` or `url` | $0.005 per call |
 | YouTube video comments (YouTube 视频评论): Comments on a video, top or newest first. | `youtube.list.video_comments` | `id` | $0.0025 per call · about 20 comments per page |
 | YouTube video transcript (YouTube 视频字幕): The transcript of a video with timestamps, in the original or a chosen language. | `youtube.get.video_transcript` | `id` | $0.005 per call |
 | YouTube comment replies (YouTube 评论回复): The replies under a comment, by the comment's replies token, about 10 at a time: text, replier (handle, avatar, verification), likes, and roughly when it was posted (YouTube says "6 years ago"). post_id and parent_id are read from the token. | `youtube.list.comment_replies` | `id` | $0.0025 per call · about 10 comments per page |
@@ -29,6 +29,17 @@ license: MIT
 | YouTube playlist videos (YouTube 播放列表视频): The videos in a public playlist, in playlist order: title, channel, cover, length, views (rounded) and roughly when each was published ("3 months ago"). | `youtube.playlists.videos.list` | `id` | $0.0025 per call · about 100 videos per page |
 | YouTube related videos (YouTube 相关视频): The videos YouTube recommends next to one video, about 20 a page: title, channel, cover, length, views (rounded) and roughly when each was published. | `youtube.videos.related.list` | `id` | $0.0025 per call · about 20 posts per page |
 | YouTube search suggestions (YouTube 搜索联想词): What YouTube's search box suggests for a keyword, about 14 in its order, for keyword and title ideas. No heat number is shown. | `youtube.suggestions.list` | `query` | $0.0025 per call · about 14 board entries per page |
+| YouTube channel live streams (YouTube 频道直播): A channel's live streams, those on air now and past ones, by channel ID or handle, newest, most viewed or oldest first: title, views, cover and roughly when it streamed (YouTube says "Streamed 2 days ago"). A stream on air (ext.live_now) shows no time or views yet. | `youtube.list.channel_lives` | nothing | $0.0025 per call · about 30 posts per page |
+| YouTube channel post comments (YouTube 频道帖子评论): The comments on a channel post (once a Community post), by post ID or link, about 20 a page: text, commenter (handle, avatar), likes, reply count and roughly when it was posted (YouTube says "4 days ago", kept in ext.published_text). | `youtube.list.post_comments` | `id` or `url` | $0.0025 per call · about 20 comments per page |
+| YouTube channel post comment replies (YouTube 频道帖子评论回复): The replies under one comment on a channel post, about 10 a page, by the post and comment IDs (post_id and id, as the post's comment list gives them) or the comment link: text, who replied (handle, avatar), likes and roughly when (YouTube says "4 days ago", kept in ext.published_text). | `youtube.list.post_comment_replies` | `id` or `url` | $0.0025 per call · about 10 comments per page |
+| YouTube recommended Shorts (YouTube 推荐 Shorts): The Shorts YouTube recommends to a visitor who is not signed in, a page at a time (the first page is often short): title, channel, length and cover. The feed shows no posting time. | `youtube.list.recommended_shorts` | nothing | $0.0025 per call · about 10 posts per page |
+| YouTube top games (YouTube 热门游戏): The games the most people are watching live on YouTube right now, up to 50, most watched first, in one answer: rank, the game's name, how many people are watching it worldwide (heat, rounded as YouTube shows it, such as 80K) and the game's YouTube page (url). That url goes to youtube.list.game_lives as id, for the game's streams. | `youtube.trending.games` | nothing | $0.06 per call · about 50 board entries per page |
+| A YouTube game's live streams (YouTube 游戏正在直播): The streams live now for one game on YouTube, up to 50, in YouTube's order: the stream's title, link and thumbnail, viewers now (metrics.viewers; ext.viewers_rounded is true when YouTube shows only a rounded figure) and the channel streaming it: its ID, handle, name and whether it is verified, with its link in ext.channel_url. The game is its YouTube page or channel ID, as youtube.trending.games gives it. YouTube shows no start time here. | `youtube.list.game_lives` | `id` | $0.06 per call · about 50 results per page |
+| YouTube Music charts (YouTube Music 排行榜): The charts YouTube Music keeps for one country, in one answer, such as its top 100 songs and music videos, the same worldwide, its trending 20 and its top music videos by genre. Each chart is a playlist: its ID, name, cover, when YouTube last updated it in its own words (ext.updated, such as Updated today), its link and the channel that keeps it. A chart's songs, in chart order, come from youtube.playlists.videos.list with its id. | `youtube.list.music_charts` | nothing | $0.06 per call · about 20 results per page |
+| YouTube Music new releases (YouTube Music 新发行): What is new on YouTube Music's New releases page, in one answer: new albums, singles and EPs (ext.kind album, single or ep; the id is a playlist ID, which youtube.playlists.videos.list takes for the tracks) and new music videos (ext.kind music_video, with views as YouTube rounds them in ext.views). Each has its title, artist, cover, link and the artist's channel ID (ext.channel_id). | `youtube.list.music_releases` | nothing | $0.06 per call · about 50 results per page |
+| YouTube hashtag videos (YouTube 话题标签视频): The videos and Shorts on one YouTube hashtag page (youtube.com/hashtag/<tag>), in YouTube's order, up to about 36 a page: title, views, length, cover, the channel and roughly when each was published (YouTube says "6 hours ago", kept in ext.published_text). ext also has how many videos and channels use the hashtag, as YouTube rounds them (hashtag_videos, hashtag_channels). | `youtube.list.hashtag_videos` | `id` | $0.0025 per call · about 36 videos per page |
+| Search inside a YouTube channel (YouTube 频道内搜索): Searches one channel's videos and Shorts by keyword, as the search box on its page does, about 30 a page in YouTube's relevance order: title, description snippet, views, length, cover and roughly when each was published (YouTube says "8 months ago"). Playlists in the results are left out. For a video's exact views, likes and publish time, call youtube.get.video. | `youtube.search.channel_videos` | `query` | $0.0025 per call · about 30 videos per page |
+| YouTube trending Shorts (YouTube 热门 Shorts): Shorts that are popular on YouTube right now, about 35 in one call and a different mix on each call: title, description, views, likes, comments, length, when it was published, keywords, category and the channel. | `youtube.trending.shorts` | nothing | $0.005 per call · about 35 posts per page |
 
 ## How to call it
 
@@ -86,4 +97,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every YouTube endpoint with its full contract: https://okdata.online/apis/youtube/?src=skill-okdata-youtube
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

@@ -28,7 +28,7 @@ adjudicator's responsibility ([SKILL.md](../SKILL.md#2-adjudicate-one-record-per
 | `signals` | raw output screened before adjudication: `skill`, `check`, `count`, `note` (scanner hits by check, referee proposals, reader concerns). |
 | `dismissed` | flags examined and rejected: `skill`, `summary`, `why`, and `source` when the stage named what raised it (a script and its check, or `stage`). Counted with dismissed findings, never as problems. A check that passed is no dismissed flag. |
 | `not_checked` | checks that could not run: `skill`, `check`, `why`, `leaves_open`. |
-| `decisions` | choices only the authors can make, as the adjudication wrote them: `id`, `summary`, `finding_ids`, and optionally `options` (two to six alternatives worded for the whole decision; without them, a linked finding's). The dashboard lists these and then every finding with `decision: true` that none of them links; one written decision never hides the stages' own. |
+| `decisions` | choices only the authors can make, as the adjudication wrote them: `id`, `summary`, `finding_ids`, and optionally `options` with their `option_texts` (two to six alternatives worded for the whole decision, each with its texts; without them, a linked finding's). The dashboard lists these and then every finding with `decision: true` that none of them links; one written decision never hides the stages' own. |
 | `panel` | `readers` (`seat`, `takeaway`, `stopped_at`, `next`, `left`, `dips`, `path`, `round`, `isolation`, `model`), the simulated reviewers' `recommendations` (`seat`, `venue`, `recommendation`, `reason`) and `reviewers` (`seat`, `summary`, `strengths`, `isolation`, `model`, and `concerns`: `id`, `severity`, `location`, `concern`, `suggestion`, `route`, `placement`, `cost`, `defence`, `verdict`, `verdict_evidence`, `finding_ids`). |
 | `reference` | a review to compare with; [below](#reference-review). |
 | `figures` | optional, from `manuscript-figures`; [below](#figures). |
@@ -51,8 +51,9 @@ findings of its own.
 
 Each finding has `id`, `category`, `section`, `summary`, `severity`, `assessment`, `resolution`,
 `skills` and `evidence`, and in version 2 optionally `stage`, `quote`, `detail`, `action`, `decision`,
-`options` (on a decision only, two to six alternatives, as [stage findings](stage-findings.md#rules) says) and
-`sources`. A merge keeps the first merged finding's `options` that has some. Use the category names of [stage findings](stage-findings.md#rules).
+`options` (on a decision only, two to six alternatives, as [stage findings](stage-findings.md#rules) says),
+`option_texts` (the passages each option changes, as they stand and as they would read; none in an older run) and
+`sources`. A merge keeps the first merged finding's `options` that has some, with their texts. Use the category names of [stage findings](stage-findings.md#rules).
 
 - `severity`: `blocker`, `major`, `minor`, `info` or `unknown`, shown as Blocker, Major, Minor, Optional and
   Could not be checked ([stage findings](stage-findings.md#rules) has the mapping: a referee's `optional` is
@@ -245,7 +246,8 @@ links and flags, each flag links to its finding, and a finding's detail links ba
 
 `story` is optional and comes from `manuscript-story`'s `findings.json`: `direction`, `confirmed` (the authors
 confirmed it), `drift`, `tests` (each with `test`, `result` of `holds`, `partly`, `fails` or `not-run`, `note`,
-`finding_ids` and `change_ids`) and `options` (each with `title`, `summary`, `readers` and `cost`). The Story
+`finding_ids` and `change_ids`) and `options` (each with `title`, `summary`, `readers`, `cost` and `option_texts`, the title and
+opening as they stand and would read). The Story
 tab shows it with the story stage's findings and edits; without it the tab shows those alone.
 
 ## To-do
@@ -267,7 +269,9 @@ run, at most once:
 
 A decision's item carries `options`, the decision's own or else those of the first linked finding that has some,
 which the tab lists numbered as the Decisions pane numbers its buttons, and the Word review and the Google Doc
-comments say as "Options: (1) ...; (2) ...".
+comments say as "Options: (1) ...; (2) ...". `option_texts` of the same record come with them, and each place shows
+them under their option. A decision with no mark of its own takes the mark made before the dashboard stage on a stage's
+decision it links or that was merged into one it links (`dashboard.own_mark`), unless two such marks disagree.
 The tab's items are computed, never stored (`dashboard.todo_items`): the decisions, the applied edits that ask a
 question, the proposals in this version or waiting for an answer (a held proposal is not one) and the open blocker
 or major problems none of those and no edit in the text answers. An item restates a mark when it says word for word
@@ -283,12 +287,14 @@ the set-aside ones and the items by kind.
 handover: what a page listing every project's manuscripts needs, without the run folder being committed. A
 reader refuses a `schema_version` it does not know.
 
-- `schema_version` (1), `kind` ("manuscript-skills card"), `manuscript` (the file name, beside the card), `title`;
+- `schema_version` (1), `kind` ("manuscript-skills card"), `manuscript` (the file name, beside the card), `title`
+  (the title given to collect, else the manuscript's own);
 - `google_doc`: `{round, url}` of the latest co-author round's Doc of this manuscript, or null; `rounds.py
   record` and `push` refresh it when they record a new link;
 - `run` (the run folder, relative to the card), `plugin` (its version), `updated_at`;
 - `dashboard`, `corrected`: the handed-over file names, or null;
-- `counts`: `open`, `by_severity`, `by_category`, `decisions_open` (the run's decisions and decision findings
-  not yet marked in the To-do tab);
-- `findings`: each open problem of the adjudicated inventory (not dismissed, not addressed) as `{id, category,
+- `counts`: `open`, `open_rule` (how `open` was counted: after the newest re-check, as the dashboard counts, a
+  problem it found fixed is not open), `by_severity`, `by_category`, `decisions_open` (the run's decisions and
+  decision findings not yet marked in the To-do tab);
+- `findings`: each open problem of the adjudicated inventory (not dismissed, not addressed, not found fixed) as `{id, category,
   section, severity, summary, decision}`.

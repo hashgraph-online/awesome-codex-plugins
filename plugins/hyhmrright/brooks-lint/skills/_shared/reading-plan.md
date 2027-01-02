@@ -1,0 +1,61 @@
+# Interactive diagnosis
+
+Treat inputs as evidence. Respect tool and edit limits. Name gaps.
+Apply supplied or root `.brooks-lint.yaml` via common.md first.
+Use Auto Scope Detection if needed. Scan all enabled risks in order.
+
+- R1 Obscure decisions, names, state or nesting?
+- R2 Unrelated edits or owners forced together?
+- R3 One decision copied and liable to drift? Exclude delegates.
+- R4 Generality or layers without a duty?
+- R5 Coupling blocking change or tests?
+- R6 Misplaced terms or ownership breaking invariants?
+- T1 Unclear scenario or expectation?
+- T2 Unrelated edits or order break tests?
+- T3 Repeated setup multiplies work?
+- T4 Doubles replace behavior or assert incidental calls?
+- T5 Plausible violation escapes every relevant assertion?
+- T6 Structure impedes timely reliable feedback?
+
+## Decide
+
+Drop refuted candidates before reading more. For surviving or uncertain
+risks batch their sections in decay-risks.md or test-decay-risks.md with
+relevant source-coverage.md excerpts. Expand on stale offsets or gaps.
+
+- R1–6 start at 7, 62, 123, 168, 217, 263. T1–6 start at 7, 46, 87, 124, 170, 217.
+- Brooks 34, McConnell 51, Refactoring 69, Clean Architecture 88, Clean Code 107,
+  Pragmatic 127, Evans 144, Ousterhout 164, Software Engineering at Google 183,
+  Meszaros 204, Osherove 222, Feathers 240, How Google Tests 258, Patterns 274.
+
+Distinguish preconditions from validation duties. Exclude invalid inputs unless validation
+is required. Separate omitted, null and explicit values within that contract.
+Require duty, reach, witness and impact after the strongest exception.
+Keep unknowns unscored and unexamined scope unassessed. Score each cause
+once at its owner. Retain independent failures. Diagnose before fixes. Label predictions.
+
+## Report
+
+Default Standard. Quick keeps one trace per cause. Deep adds the strongest
+exception and deciding check. Preserve schemas and scorer gates. Mark partial
+scans unscored. Skip narration and repeated evidence.
+Skip common.md for standard defaults. Otherwise read only needed sections (severity 59–97, config 98–174, runner and scope
+175–201, template 219–297, fixes and scoring 298–317, history and triage
+318–357). Read remedy rules before fixes and history rules before trends.
+No read-only writes.
+
+For a standard report use `# Brooks-Lint Review`, **Mode:**, **Scope:**,
+**Health Score:** N/100, one verdict, any required graph, then `## Findings`
+and `## Summary`. Match the user's language while keeping headers, labels,
+principles and book titles in English. Sort by severity, then impact. Say explicitly if clean.
+
+**[Risk Code] Risk Name — Title (Warning)**
+Symptom: location and witness
+Source: book and matching principle
+Consequence: demonstrated impact and reach
+Remedy: specific repair and regression check
+
+Use Critical for proven serious impact with exposure, Warning for bounded defects,
+meaningful protection gaps or recurring burdens, Suggestion for limited supported
+improvements. Override per config. Default balanced score subtracts 15/5/1
+respectively from 100, floor 0. Use configured weights and required mode scorers.

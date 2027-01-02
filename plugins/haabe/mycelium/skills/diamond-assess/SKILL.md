@@ -36,9 +36,9 @@ Evaluate current diamond state and recommend next action.
 
    > "You said [X]. The gates say [Y]. Where do we differ?"
 
-   **The turn that asks this question ends with a `Next:` line, like every turn in which a skill ran** (contract rule 12). The question is the next action: `Next: say where you think this diamond stands, what feels solid and what feels shaky (per: diamond-assess step 0)`. Without that line the Stop hook `hooks/next-action-check.sh` blocks the turn, and Claude Code shows the block to the person as "Stop hook error" under a question they have not answered yet. On the dogfood project, 3 of that hook's first 5 blocks were this pause (2026-10-05 to 2026-10-22).
+   **The turn that asks this question ends on the question, as its last line** (contract rule 12). The question is the next action, and since 0.339.13 the Stop hook `hooks/next-action-check.sh` lets a turn through when its last line is a question to the person. Put nothing after it: text after the question makes the turn end on something else, and the hook then asks for a `Next:` line. Until 0.339.13 this paragraph told the agent to add a `Next:` line that repeated the question; on the dogfood project, 3 of that hook's first 5 blocks were this pause (2026-10-05 to 2026-10-22).
 
-   This prevents the agent's analysis from anchoring the human's judgment. The human's pre-assessment often catches things the gates miss (Hoskins consistently outperformed the agent on product judgment calls).
+   This prevents the agent's analysis from anchoring the human's judgment. The human's pre-assessment often catches things the gates miss (in one analysis, of the Hoskins transcript, his product judgment consistently outperformed the agent's gate-based assessment).
 
    *Source: Buçinca, Malaya & Gajos (Cognitive Forcing Functions, Harvard CHI/CSCW 2021) — forcing initial human judgment before AI output significantly reduces automation bias and over-reliance on incorrect AI recommendations.*
 
@@ -344,10 +344,10 @@ Render any **Fail** row so it pops (e.g. `**FAIL**` or a leading `Blocking:` lin
 
 ## Coaching Check (for the human)
 1. What does "done" look like for this diamond?
-2. Given what we know now, what's the biggest obstacle?
-3. What's your next step -- and what do you expect will happen?
-4. When can we see what we learned from taking that step?
-4. When should we check what we learned?
+2. Where does it actually stand right now?
+3. Given what we know now, what's the biggest obstacle?
+4. What's your next step -- and what do you expect will happen?
+5. When can we see what we learned from taking that step?
 
 ## Recommended Next Step
 [Plain-language recommendation with theory justification]

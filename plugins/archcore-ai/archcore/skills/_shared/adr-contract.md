@@ -1,6 +1,6 @@
 # ADR Content Contract
 
-Plugin runtime asset. Loaded by skills creating ADRs: `document` (the decision
+Plugin runtime asset. Loaded by skills creating ADRs: `plan` and `review` (the decision
 track, `skills/_shared/tracks/decision.md`) and any skill that routes a settled
 choice through it. Companion to `skills/_shared/precision-rules.md`.
 
@@ -22,7 +22,9 @@ choice through it. Companion to `skills/_shared/precision-rules.md`.
      db.r7g.xlarge with Multi-AZ replication").
 
 3. **Alternatives Considered** — what else was evaluated.
-   - MUST list at least 2 alternatives.
+   - MUST list each alternative the request or the evidence names, at least one;
+     an `adr` requested by type with none states that none was named.
+   - MUST NOT list an alternative nobody considered.
    - Each alternative MUST have a name/version and an explicit rejection reason
      as a complete sentence using an active verb (`rejected because`,
      `ruled out because`, `deferred because`).
@@ -54,9 +56,8 @@ managed by `mcp__archcore__add_relation`. The body MAY cite source code
 ## Enforcement
 
 The Archcore CLI reports the mechanical part of this contract in the post-tool-use
-hook: the four mandatory sections, a bullet list inside Context, a single
-alternative where the contract asks for two, an alternative carrying no rejection
-verb, and a BCP 14 modal inside a numbered clause — an `adr` records a claim, so
+hook: the four mandatory sections, a bullet list inside Context, an alternative
+carrying no rejection verb, and a BCP 14 modal inside a numbered clause — an `adr` records a claim, so
 an obligation it states belongs in a linked `rule` or `spec`.
 
 Three obligations stay with review at every version: whether Context names a

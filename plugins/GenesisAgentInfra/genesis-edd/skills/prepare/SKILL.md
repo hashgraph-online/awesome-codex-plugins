@@ -42,9 +42,26 @@ show its `message`. The analysis needs no Map or model key.
    instead, and use `--refresh` only after review. See the [runtime reference](../agent-spec/references/prepare.md).
 3. **Verify an existing application.** Review the commands, build inputs and
    synthetic request with the user. Reuse the change's environment or ask once.
-   After explicit approval to upload the build inputs, launch kit and request,
-   use `edd run verify <change> --proposal FILE --env instabox --authorize-upload`.
-   For approved local execution use `--env docker` instead of both Cloud flags.
+   If startup needs business data such as a page or customer, prepare the
+   smallest [synthetic probe data](../agent-spec/references/prepare.md#synthetic-probe-data)
+   in a separate file under `.genesis/`. Keep the provider, kit, app and
+   verifier unchanged. Preview with `edd run verify <change> --proposal FILE
+   --env cloud --plan-upload`. Add `--probe-seeds DATA` only for custom data.
+   Check `cloud_access` before requesting approval. Report an expired or missing
+   session and have the user sign in locally with `edd cloud login`. Keep
+   account names, device codes and tickets private. Review the local data,
+   file list, counts and plan digest. Review the generated task and kit paths
+   in `inventory.files` and include the separate `inventory.adapter` when
+   explaining the transfer. After approval replace `--plan-upload` with
+   `--approved-plan <plan.digest> --authorize-upload`. The same options work
+   with `--input FILE` on a prepared runtime. Keep the seed file for freshness.
+   If a failed request first reveals missing records and `feedback.retry`
+   allows repair, add data once and obtain approval for the new plan. Preserve
+   the request, checks and attempt budget. Keep the reviewed seed fixed.
+
+   A login block with `submitted: false` used no attempt. After sign-in,
+   reuse the preview digest for unchanged inputs with fresh upload approval.
+   For approved local execution use `--env docker` without Cloud flags.
    Never fall back to Docker or forward host variables to Cloud. A preview does
    not record a choice or authorize a retry. Only Runner can return `verified`; it saves the kit
    and runtime on success. Keep FILE in place for freshness checks. If blocked,

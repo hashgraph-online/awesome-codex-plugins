@@ -62,8 +62,10 @@ curl -s -X POST "https://api.wiro.ai/v1/Tool/Detail" \
 
 ## 2. Work out the cost
 
-- `dynamicprice` (in Tool/List and Tool/Detail) is an array of `{inputs, price, priceMethod}`, with `price` in USD. Use the entry whose `inputs` match the settings you will send; `{}` means one price for every setting. Parse it first if it arrives as a string.
-- `priceMethod`: `per-run` per run, `per-output-file` per output file, `per-run-second` per second of run time, `per-total-token` per input and output token, `per-output-megapixel` per 1024x1024 tier of output (`priceExtra` each further tier, `priceInput` per input image tier), `per-input-audio-second` per second of input audio, `per-input-video-second` per second of input video, `per-input-character` per prompt character, `per-output-video-second` per second of output video, `per-realtime-turn` per conversation turn, `reported-price` reported by the model when it ends. On the two input-length methods `maxSeconds`, when set, caps each input.
+- `dynamicprice` (in Tool/List and Tool/Detail) is an array of `{inputs, price, priceMethod}`, with `price` in USD. Parse it first if it arrives as a string. Use the first entry whose `inputs` all match the run: the settings you send, and the model's default for each one you leave out. `{}` matches every run. `QUANTITY:n` asks for at least n files in that input; when entries have it, use the matching one that asks for the most files. A run that matches no entry is billed per second of run time.
+- `discount` (in Tool/List and Tool/Detail) is a percent that comes off every price; at 100 the run is free. Read it with the user's key: their own discount is in it too.
+- `priceMethod`: `per-run` per run, `per-output-file` per output file, `per-run-second` per second of run time, `per-total-token` per input and output token, `per-output-megapixel` per 1024x1024 tier of output (`priceExtra` each further tier, `priceInput` per input image tier, at most 4 tiers an image), `per-input-audio-second` per second of input audio, `per-input-video-second` per second of input video, `per-input-character` per prompt character, `per-output-video-second` per second of output video, `per-realtime-turn` per conversation turn, `reported-price` reported by the model when it ends. On the two input-length methods `maxSeconds`, when set, caps each input.
+- On a `per-output-file` entry, `priceInput`, when set, is what each input image adds to every output file: the run costs output files × (`price` + input images × `priceInput`). With `price` 0.02 and `priceInput` 0.01, 3 output files from 2 input images cost $0.12. Output files are the number you ask for, such as `samples` or `n`; `maxImages` is an upper limit, the model may make fewer. Input images are the ones you send in `inputImage`, `inputImageUrl`, `inputImageMultiple` and `inputImageUrlMultiple`, added up; a mask (`inputImageMask`) and a markup (`inputImageMarkup`) are not counted.
 - No `dynamicprice`: the model bills per second, and `approximatelycost` (from its average run time) is a rough estimate.
 - Only successful runs (`pexit: "0"`) are billed. Failed runs, server errors, queue time and tasks cancelled before processing completes are not.
 - Prices are also listed at https://wiro.ai/product/pricing.
@@ -96,7 +98,8 @@ curl -s -X POST "https://api.wiro.ai/v1/Task/Detail" \
 - Read `tasklist[0]`. Check every 3 seconds or so, less often for long jobs, until `status` is `task_postprocess_end` or `task_cancel`. Nothing else ends a task.
 - Statuses run `task_queue`, `task_accept`, `task_preprocess_start`, `task_preprocess_end`, `task_assign`, `task_start`, `task_output` (repeats), `task_output_full`, `task_end`, `task_postprocess_start`, `task_postprocess_end`. `task_error` is not terminal, and `task_end` comes before the outputs are ready.
 - Failed runs also reach `task_postprocess_end`: `pexit: "0"` means success, anything else is a failure (and not billed).
-- Files are in `outputs[].url` (with `name` and `contenttype`). LLM text is in `debugoutput`, or ordered in `outputs[0].content.segments`. The charge is `totalcost`, in USD.
+- Files are in `outputs[].url` (with `name` and `contenttype`). LLM text is in `debugoutput`, or ordered in `outputs[0].content.segments`. What the run cost is `chargedcost`, in USD: `null` for a second or two after the end (read the task again), `"0"` for a free, failed or cancelled run. `totalcost` is the list price, before the discount.
+- With a Data Retention rule, a run's content is deleted `keepseconds` after its end, so save the files before then. Once `erasetime` is set, `parameters` is `{}`, `debugoutput` is `""` and `outputs` is `[]`: that run did not fail and its cost stands, so never run it again on your own. Both are `null` when no rule covers the run.
 
 **WebSocket:** connect to `wss://socket.wiro.ai/v1`, send `{"type": "task_info", "tasktoken": "TASK_TOKEN"}` and read events until `task_postprocess_end`. Its `success` and `exitCode` (`0` = success) give the outcome, and `message` holds the outputs. Realtime voice, text-to-speech and speech-to-text models also work over this socket: see https://wiro.ai/docs/websocket.
 
@@ -153,7 +156,7 @@ console.log(completion.choices[0].message.content);
 
 ## Workflows
 
-A workflow is a saved chain of model steps and built-in utility steps, with its own inputs and outputs. Start one with `POST /Workflow/Run` (`slug` is its full slug, `input` the input values); it returns a `workflowtoken`. Poll `POST /Workflow/RunDetail` with that token until `status` is `completed`, `failed`, `stopped` or `cancelled`. Each model step is billed like a normal run when it succeeds, and utility steps are not billed. The wallet must hold 0.50 USD per model step to start, and the expected cost is the sum of the step models' prices. A failed run can be resumed without paying again for finished steps. MCP: `list_workflows`, `run_workflow`, `wait_for_workflow_run`, `resume_workflow_run`. See https://wiro.ai/docs/workflows.
+A workflow is a saved chain of model steps and built-in utility steps, with its own inputs and outputs. Start one with `POST /Workflow/Run` (`slug` is its full slug, `input` the input values); it returns a `workflowtoken`. Poll `POST /Workflow/RunDetail` with that token until `status` is `completed`, `failed`, `stopped` or `cancelled`. Each model step is billed like a normal run when it succeeds, and utility steps are not billed. The wallet must hold 0.50 USD per model step to start, and the expected cost is the sum of the step models' prices, each less its discount. A failed run can be resumed without paying again for finished steps. MCP: `list_workflows`, `run_workflow`, `wait_for_workflow_run`, `resume_workflow_run`. See https://wiro.ai/docs/workflows.
 
 ## Hosted agents
 
@@ -175,9 +178,12 @@ Check `result` first, then `errors[].code`. Do not rely on the HTTP status alone
 | `99` | Bearer token missing, invalid or expired | Check the credentials |
 
 - How many tasks can run at once depends on the wallet balance: see https://wiro.ai/docs/concurrency-limits. A task counts from `task_queue` until `task_postprocess_end` or `task_cancel`, and tasks started on the website, by agents or by workflows count too.
-- Spend limits cap the whole wallet, a team member, an API key, a way in (the dashboard, the API, MCP, the LLM gateway, the browser extensions, agents) or one agent, per month or per day. A reached one refuses new work with code `93` even when the wallet has money. MCP: `get_account` lists the spend limits and says whether this connection can change them, and `get_controls` shows every limit with what it used, what running work holds, what is left and when it resets, and every Model Access rule. See https://wiro.ai/docs/spend-limits.
+- Spend limits cap the whole wallet, a team member, an API key, a way in (the dashboard, the API, MCP, the LLM gateway, the browser extensions, agents) or one agent, per month or per day. A reached one refuses new work with code `93` even when the wallet has money. MCP: `get_account` lists the spend limits and says whether this connection can change them, and `get_controls` shows every limit with what it used, what running work holds, what is left and when it resets, and every Model Access, Data Retention, PII Protection and Data Storage rule. See https://wiro.ai/docs/spend-limits.
 - Model Access rules allow or block single models and whole categories, such as Video Generation, for the same scopes. A blocked model is refused with code `92` before anything runs, even when the wallet has money, and the message names the rule. MCP `check_model_access` checks one model rule by rule. See https://wiro.ai/docs/model-access.
-- Only the account owner, a team admin or the organization owner can change a limit or a rule: in the dashboard, or with MCP `manage_spend_limit` and `manage_model_access`, which return a change summary first and save only after the user's clear yes. Change one only when the user asks for that change, never to get past a refusal on your own. A deployed agent can never change them.
+- Data Retention rules say how long Wiro keeps what a run was given and what it made: the prompt, the settings, the files, uploads used in the run included, and the answer. The run's line stays, with its cost. Every rule that covers a run counts, and the shortest time wins. A model's provider keeps its own copy by its own rules. See https://wiro.ai/docs/data-retention.
+- PII Protection rules make every text model run they cover hide personal data from the model, as `piiprotection` `"ai"` does. See https://wiro.ai/docs/pii-protection.
+- Data Storage rules say where Wiro stores the files of the runs they cover, on Wiro CDN (Paris, France, the default) or in Istanbul (Türkiye), and which storage of the user's own, an S3 bucket or an SFTP server, gets a copy. A file's `url` begins with `https://cdn1.wiro.ai/` or, when it is stored in Istanbul, with `https://api.wiro.ai/`: use it as it is. Storages are connected in the dashboard only, so never ask for their keys. See https://wiro.ai/docs/data-storage.
+- Only the account owner, a team admin or the organization owner can change a limit or a rule: in the dashboard, or with MCP `manage_spend_limit`, `manage_model_access`, `manage_data_retention`, `manage_pii_protection` and `manage_data_storage`, which return a change summary first and save only after the user's clear yes. Change one only when the user asks for that change, never to get past a refusal on your own. A deployed agent can never change them.
 - On HTTP 429, back off and retry. The LLM gateway sends `retry-after`.
 
 ## Links
@@ -191,6 +197,9 @@ Check `result` first, then `errors[].code`. Do not rely on the HTTP status alone
 - Errors: https://wiro.ai/docs/error-reference
 - Spend limits: https://wiro.ai/docs/spend-limits
 - Model Access: https://wiro.ai/docs/model-access
+- Data Retention: https://wiro.ai/docs/data-retention
+- PII Protection: https://wiro.ai/docs/pii-protection
+- Data Storage: https://wiro.ai/docs/data-storage
 - LLM gateway: https://wiro.ai/docs/completions-api
 - MCP server: https://wiro.ai/docs/wiro-mcp-server
 - Models catalog: https://wiro.ai/models

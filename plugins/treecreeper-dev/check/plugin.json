@@ -1,0 +1,35 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "treecreeper",
+  "version": "1.2.7",
+  "description": "Checks a project's agent skills and MCP servers against Treecreeper's record of how they have changed.",
+  "author": {
+    "name": "Treecreeper",
+    "email": "hello@treecreeper.dev",
+    "url": "https://treecreeper.dev"
+  },
+  "homepage": "https://treecreeper.dev",
+  "repository": "https://github.com/treecreeper-dev/check",
+  "license": "MIT",
+  "keywords": ["agent-skills", "mcp", "supply-chain-security", "change-history"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Treecreeper",
+        "shortDescription": "Change record for agent skills",
+        "longDescription": "Treecreeper keeps a dated record of public agent skills and MCP servers. This plugin looks a component up before you install it, and checks a project for components that are flagged or have changed since you approved them. It needs python3 and a one-time free sign-in. It reports change. It does not prove that a component is safe.",
+        "developerName": "Treecreeper",
+        "category": "Developer Tools",
+        "capabilities": ["Read"],
+        "websiteURL": "https://treecreeper.dev",
+        "privacyPolicyURL": "https://treecreeper.dev/privacy",
+        "defaultPrompt": [
+          "Check this project's skills and MCP servers for changes.",
+          "Look up this MCP server in the record before I add it."
+        ],
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
+      }
+    }
+  }
+}

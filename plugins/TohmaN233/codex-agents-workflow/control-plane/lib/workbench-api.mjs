@@ -1,3 +1,4 @@
+import { updateJob } from './plugin-install.mjs';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { WorkflowService } from './workflow-service.mjs';
@@ -56,6 +57,8 @@ export class WorkbenchApi {
 
   async #dispatch(path, method, body) {
     const { configPath, defaultConfigPath, env, service } = this;
+    if(path==='/api/plugin-update/install'&&method==='POST')return updateJob.start(body);
+    if(path==='/api/plugin-update/install'&&method==='GET')return updateJob.status();
     if(path==='/api/plugin-update'&&method==='GET')return pluginUpdateStatus(this.fetchImpl);
     if (path.startsWith('/api/workflow/') && method === 'POST') {
       const operation = path.slice('/api/workflow/'.length);

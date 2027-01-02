@@ -202,7 +202,12 @@ function transformReadRecord(
 }
 
 const WRITE_SINGLE_OPS = new Set(["create", "update"]);
-const WRITE_BATCH_OPS = new Set(["createMany", "createManyAndReturn", "updateMany"]);
+const WRITE_BATCH_OPS = new Set([
+  "createMany",
+  "createManyAndReturn",
+  "updateMany",
+  "updateManyAndReturn",
+]);
 const READ_OPS = new Set([
   "findUnique",
   "findUniqueOrThrow",
@@ -212,13 +217,14 @@ const READ_OPS = new Set([
   "create",
   "createManyAndReturn",
   "update",
+  "updateManyAndReturn",
   "upsert",
 ]);
 
 /**
  * Cria handlers compatíveis com `PrismaClient.$extends({ query: { [model]: ... } })`
  * cobrindo `create`, `createMany`, `createManyAndReturn`, `update`, `updateMany`,
- * `upsert`, `findUnique`, `findUniqueOrThrow`, `findFirst`, `findFirstOrThrow` e `findMany`.
+ * `updateManyAndReturn`, `upsert`, `findUnique`, `findUniqueOrThrow`, `findFirst`, `findFirstOrThrow` e `findMany`.
  */
 export function createPrismaModelEncryptionHandlers(options: FieldEncryptionOptions) {
   assertValidKeyring(options.keyring);
@@ -283,6 +289,8 @@ export function createPrismaModelEncryptionHandlers(options: FieldEncryptionOpti
       intercept({ operation: "update", ...ctx }),
     updateMany: (ctx: { args: Record<string, unknown>; query: (a: Record<string, unknown>) => Promise<unknown> }) =>
       intercept({ operation: "updateMany", ...ctx }),
+    updateManyAndReturn: (ctx: { args: Record<string, unknown>; query: (a: Record<string, unknown>) => Promise<unknown> }) =>
+      intercept({ operation: "updateManyAndReturn", ...ctx }),
     upsert: (ctx: { args: Record<string, unknown>; query: (a: Record<string, unknown>) => Promise<unknown> }) =>
       intercept({ operation: "upsert", ...ctx }),
     findUnique: (ctx: { args: Record<string, unknown>; query: (a: Record<string, unknown>) => Promise<unknown> }) =>

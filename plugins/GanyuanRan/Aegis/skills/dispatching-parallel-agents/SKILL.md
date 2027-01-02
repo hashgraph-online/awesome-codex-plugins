@@ -1,6 +1,6 @@
 ---
 name: dispatching-parallel-agents
-description: "Use when facing 2+ independent tasks without a written plan, with no conflicting shared mutable state or sequential dependencies, where parallel delegation beats inline cost; otherwise inline. Planned tasks use subagent-driven-development."
+description: "Use when facing 2+ independent tasks without a written plan, with no conflicting shared mutable state or sequential dependencies, where parallel delegation beats inline cost; otherwise inline. Tasks from a written plan use executing-plans."
 ---
 
 # Dispatching Parallel Agents
@@ -25,8 +25,8 @@ Dispatch only when all are true:
 
 Keep work inline when decomposition is still exploratory, failures may share a
 root cause, full-system context is required, or tasks are too small to repay the
-handoff. A written implementation plan routes to
-`aegis:subagent-driven-development`, not this ad-hoc workflow.
+handoff. A written plan routes to `aegis:executing-plans`, not this ad-hoc
+workflow.
 
 ## Context And Ownership
 

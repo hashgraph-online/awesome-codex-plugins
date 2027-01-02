@@ -1,0 +1,20 @@
+{
+  "name": "codex-mcp-http-plugin",
+  "interface": {
+    "displayName": "Codex MCP HTTP Plugin"
+  },
+  "plugins": [
+    {
+      "name": "codex-mcp-http-plugin",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

@@ -140,7 +140,8 @@ the map.
 >
 > Write `defence.json` in your workspace: `{"answers": [{"id": "D1", "outcome": "...", "quote": "verbatim
 > manuscript text or null", "location": "...", "open_part": "... or null", "looked_in": ["..."], "note": "one or
-> two sentences"}]}`, one entry per concern, every id answered. Quotes are copied exactly from the manuscript. No
+> two sentences"}]}`, one entry per concern, every id answered. Save the file after every 30 concerns or so, each
+> time as complete, valid JSON with no marker of your own in it: a session can be stopped, and what is saved is kept. Quotes are copied exactly from the manuscript. No
 > scores, no overall verdict on the paper.
 
 The defender is a fresh agent like the seats, never one of them and never a fork of the coordinator

@@ -32,7 +32,7 @@ codex plugin install armorcodex@armoriq
 |---|---|
 | `sessionStart` / `userPromptSubmitted` | Injects directive: Codex registers its intent plan via MCP before any tool runs |
 | `preToolUse` | Verifies tool against the registered plan and policy. Returns `{"permissionDecision":"deny",...}` for out-of-plan or policy-denied calls. |
-| `postToolUse` | Async audit row to ArmorIQ backend (fire-and-forget WAL) |
+| `postToolUse` | Queues an audit row; the policy MCP server uploads it |
 | `permissionRequest` | Honors policy decisions before user is prompted |
 | MCP tools | `register_intent_plan`, `policy_update` (natural-language rules), `policy_read` |
 

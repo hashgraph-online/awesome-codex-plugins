@@ -55,7 +55,7 @@ Vague goal: ask for a 1-2 sentence goal before Gate A. Confirm-provider / `colla
 | Gate | Id | Labels |
 |------|----|--------|
 | Risk (PII, secrets, ambiguous scope) | `risk` | `Continue with risk` / `Modify approach` / `Stop run` |
-| Inbox (post-default; Unprocessed non-empty; skip inside a `/run-plan-all` per-plan Task) | `inbox` | `Analyze inbox now` / `Enqueue Fix now` / `Not now` |
+| Inbox (post-default; Unprocessed non-empty; skip inside a `/run-plan-all` worker) | `inbox` | `Analyze inbox now` / `Enqueue Fix now` / `Not now` |
 | Exhaustion (post-default; after Final HANDOFF; `offerOnExhausted`) | `exhaustion` | `Run review now` / `Always enable automatic` / `Not now` |
 | Owed-close (post-default; dead wait-state + genuine later monitor) | `owed-close` | `Adopt existing monitor` / `Ack owed without review` / `Not now` |
 
@@ -74,7 +74,7 @@ Never steal `/git-prod`. Exhaustion Ask/arm is after Final HANDOFF and the prod 
 | Promote PR merge wait cap | `promote-merge-wait` | `Keep waiting` / `Show the merge box reason` / `Stop and hand off` |
 | Malformed Task summary | `malformed-summary` | Ask before advancing the cursor |
 
-Asks only at these rows (ADR `2026-09-25_run-plan-all-three-hitl-points.md`, Amend 2026-10-26). Drift only for Backlog new since `- **Confirmed backlog:**`. No mid-queue triage Ask. Queue end: `queue-end-gates`, `/plan-review-triage`, `/git-prod` suggestion, separately.
+Asks only at these rows (ADR `2026-12-24_run-plan-all-contract.md`, section 4). Drift only for Backlog new since `- **Confirmed backlog:**`. No mid-queue triage Ask. Queue end: `queue-end-gates`, `/plan-review-triage`, `/git-prod` suggestion, separately.
 
 ### Other surfaces
 
@@ -86,7 +86,7 @@ Asks only at these rows (ADR `2026-09-25_run-plan-all-three-hitl-points.md`, Ame
 | `/backlog-delete` | `Delete [plan-file] from backlog` / `Cancel` |
 | `/backlog-cancel` | `Cancel [plan-file] on backlog` / `Keep on backlog` |
 | `/cancel-plan` | Id `cancel-plan`: `Cancel active plan [plan-file]` / `Keep the active plan` |
-| `/git-prod` | `Proceed with production deploy` / `Review changes first` / `Cancel`. Claude lane (or recorded classifier denial): `I pushed main` / `Open staging→main PR instead` / `Cancel` |
+| `/git-prod` | `Proceed with production deploy` / `Review changes first` / `Cancel`. When the operator runs the push (Claude Code): `I pushed main` / `Open staging→main PR instead` / `Cancel` |
 | `/hotfix` | `Write mini plan and run` / `Write mini plan only (stop)` / `Modify proposal first` / `Cancel` |
 | `/qa` | Mode (when ambiguous): `QA this release` / `Repro this bug` / `Claims only` / `Cancel`. Scratch install: `Use a scratch git repo` / `QA this checkout only` / `Cancel`. Playbook: `.cursor/skills/core/qa/SKILL.md` |
 | `/plan-review-triage` | Write residuals / Fix nits only / Ack and stop. Residuals write uses backlog-add labels. Multi-path: one Ask when remaining monitors share a uniform class |
@@ -144,5 +144,5 @@ Broad Intake (index + HANDOFF only; no `.cursor/plans/*.plan.md` glob) → Gate 
 
 ## /run-plan-all compressed
 
-Pure orchestrator. PO synthesis (Task explore) → start-vs-resume or queue confirm (write `- **Confirmed backlog:**`) → one Task per plan. Checkpoint (~50%+ window), novel error / expired wait, promote merge wait cap: labels above.
+Pure orchestrator. PO synthesis (Task explore) → start-vs-resume or queue confirm (write `- **Confirmed backlog:**`) → one Task per to-do. Checkpoint (~50%+ window), novel error / expired wait, promote merge wait cap: labels above.
 When Ship auth is `per-plan-release`, one release per completed plan before the next. `Run plans only` does not promote. Mid-batch audits wait, no triage Ask. Queue-end wait then `/plan-review-triage`. Details: [run-plan-all-queue.md](./run-plan-all-queue.md).

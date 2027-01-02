@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "bebee-jobs-salaries": {
+      "type": "streamable-http",
+      "url": "https://bebee.com/mcp"
+    }
+  }
+}

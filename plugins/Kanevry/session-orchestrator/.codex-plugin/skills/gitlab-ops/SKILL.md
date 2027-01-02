@@ -1,6 +1,6 @@
 ---
 name: gitlab-ops
-description: 'Use this skill when performing VCS operations on GitLab or GitHub repositories — creating, updating, or closing issues and MRs, applying label taxonomy, running `glab`/`gh` CLI commands, or resolving project paths dynamically. Acts as the single source of truth for CLI command syntax and label conventions; consuming skills reference this rather than duplicating logic. Triggers: "create a GitLab issue", "list open MRs", "apply priority label", "how do I resolve the project ID", "what''s the carryover issue template". <example>Context: session-end needs to file a carryover issue for an incomplete task. user: "/close" assistant: "Creating carryover issue via glab with the Carryover Template from gitlab-ops — labels: carryover, priority::high."</example>'
+description: 'VCS reference for GitLab and GitHub: glab/gh CLI, project ID/path, labels, issue and MR templates. Triggers: "create a GitLab issue", "list open MRs", "apply priority label", "resolve project ID", "carryover issue template".'
 metadata:
   user-invocable: 'false'
   tags: reference, vcs, gitlab, github, issues

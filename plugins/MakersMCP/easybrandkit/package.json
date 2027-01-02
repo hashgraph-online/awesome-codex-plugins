@@ -1,6 +1,6 @@
 {
   "name": "easybrandkit",
-  "version": "0.4.5",
+  "version": "0.6.7",
   "description": "Get a website's real logo files, colors, fonts and first screen as a brand kit your coding agent can read.",
   "license": "MIT",
   "author": "Emin Budak",
@@ -16,6 +16,7 @@
   "main": "skills/easybrandkit/scripts/lib/kit.js",
   "files": [
     "skills",
+    "cordis.patch.yml",
     "README.md",
     "LICENSE"
   ],
@@ -36,6 +37,21 @@
     "claude-code",
     "codex",
     "cursor",
-    "chrome-devtools-protocol"
-  ]
+    "chrome-devtools-protocol",
+    "pi-package",
+    "tanstack-intent",
+    "dsh-plugin",
+    "deepseek-harness"
+  ],
+  "pi": {
+    "skills": [
+      "./skills"
+    ],
+    "image": "https://raw.githubusercontent.com/MakersMCP/easybrandkit/main/.github/assets/linear-card.jpg"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
 }

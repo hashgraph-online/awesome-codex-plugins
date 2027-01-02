@@ -7,3 +7,5 @@ node_modules/
 *.tmp
 .DS_Store
 Thumbs.db
+# Skills for APIs that are not on in production yet (VIN Watchlist)
+disabled-skills/

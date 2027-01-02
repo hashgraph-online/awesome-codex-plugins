@@ -15,6 +15,9 @@ only: patch one here, never through the executor
 
 from __future__ import annotations
 
+from . import task_dispatch_contract as _task_dispatch_contract
+from . import task_types as _task_types
+
 import asyncio
 import concurrent.futures
 import hashlib
@@ -55,7 +58,6 @@ from . import runner_selection as _runner_selection
 from . import probe_state as _probe_state
 from . import dispatch_spawn as _dispatch_spawn
 from . import runner_preflight as _runner_preflight
-from . import task_dispatch as _task_dispatch
 
 
 #: Statuses mirrored into ``.status.json`` under ``progress`` (display only).
@@ -966,8 +968,8 @@ async def _gather(
         narrowing = {"done": False}
         try:
             outcome = await asyncio.to_thread(
-                _task_dispatch.dispatch_task,
-                task,
+                _task_dispatch_contract.dispatch_record,
+                _task_types.decode_task(task),
                 phase_dir=phase_dir,
                 runner=runner,
                 anchor=anchor,

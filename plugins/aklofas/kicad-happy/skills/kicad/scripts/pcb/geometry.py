@@ -169,6 +169,7 @@ def outline_edge_distance(px: float, py: float, edges: list[dict]) -> float | No
 
 # KiCad board.h DEFAULT_CHAINING_EPSILON_MM: Edge.Cuts ends this close (Euclidean) are joined
 OUTLINE_CHAINING_EPSILON_MM = 0.01
+_CHAINING_EPSILON_NM = round(OUTLINE_CHAINING_EPSILON_MM * 1e6)
 _OUTLINE_MAX_CHORDS = 512
 
 
@@ -205,11 +206,14 @@ def outline_loops(edges: list[dict]) -> list[list[tuple[float, float]]] | None:
     """Closed loops of a board outline (``board_outline.edges``), as KiCad chains Edge.Cuts.
 
     Rects, polygons and circles are loops of their own; lines, arcs and curves are joined end to
-    end within OUTLINE_CHAINING_EPSILON_MM. None when any chain does not close, an edge is
+    end within OUTLINE_CHAINING_EPSILON_MM, measured in integer nanometres as KiCad does: the next
+    shape must lie closer than the epsilon (KDTree radiusSearch), and a chain closes when its two
+    ends are at most the epsilon apart (close_enough), after growing from both ends of its first
+    shape (doConvertOutlineToPolygon). None when any chain does not close, an edge is
     unusable or a loop is drawn twice: KiCad then uses the outline's bounding box
     (BuildBoardPolygonOutlines).
     """
-    eps = OUTLINE_CHAINING_EPSILON_MM
+    eps = _CHAINING_EPSILON_NM
     loops: list[list[tuple[float, float]]] = []
     open_paths: list[list[tuple[float, float]]] = []
     for e in edges:
@@ -222,26 +226,34 @@ def outline_loops(edges: list[dict]) -> list[list[tuple[float, float]]] | None:
         elif math.hypot(pts[0][0] - pts[-1][0], pts[0][1] - pts[-1][1]) > 0.0:
             open_paths.append(pts)
 
-    # endpoint grid with cell size eps: a neighbour sits in the same or an adjacent cell
+    def _nm(pt):
+        return round(pt[0] * 1e6), round(pt[1] * 1e6)
+
+    def _gap2(p, q):
+        (px, py), (qx, qy) = _nm(p), _nm(q)
+        return (qx - px) ** 2 + (qy - py) ** 2
+
+    # endpoint grid with cell size eps (nm): a neighbour sits in the same or an adjacent cell
     grid: dict[tuple[int, int], list[tuple[int, int]]] = {}
     for i, p in enumerate(open_paths):
         for end in (0, -1):
-            x, y = p[end]
-            grid.setdefault((math.floor(x / eps), math.floor(y / eps)), []).append((i, end))
+            x, y = _nm(p[end])
+            grid.setdefault((x // eps, y // eps), []).append((i, end))
     used = [False] * len(open_paths)
 
     def _nearest(pt):
-        gx, gy = math.floor(pt[0] / eps), math.floor(pt[1] / eps)
+        x, y = _nm(pt)
+        gx, gy = x // eps, y // eps
         best = None
         for dx in (-1, 0, 1):
             for dy in (-1, 0, 1):
                 for i, end in grid.get((gx + dx, gy + dy), ()):
                     if used[i]:
                         continue
-                    q = open_paths[i][end]
-                    d = math.hypot(q[0] - pt[0], q[1] - pt[1])
-                    if d <= eps and (best is None or (d, i, end) < best):
-                        best = (d, i, end)
+                    d2 = _gap2(pt, open_paths[i][end])
+                    # strictly closer, as KDTree radiusSearch finds it
+                    if d2 < eps * eps and (best is None or (d2, i, end) < best):
+                        best = (d2, i, end)
         return best
 
     for seed in range(len(open_paths)):
@@ -249,13 +261,20 @@ def outline_loops(edges: list[dict]) -> list[list[tuple[float, float]]] | None:
             continue
         used[seed] = True
         path = list(open_paths[seed])
+        backward = False
         while True:
             head, tail = path[0], path[-1]
-            if len(path) > 2 and math.hypot(head[0] - tail[0], head[1] - tail[1]) <= eps:
+            # a chain closes at the epsilon itself (close_enough)
+            if len(path) > 2 and _gap2(head, tail) <= eps * eps:
                 break
             nxt = _nearest(tail)
             if nxt is None:
-                return None
+                if backward:
+                    return None
+                # grow the chain from its other end
+                path.reverse()
+                backward = True
+                continue
             _, i, end = nxt
             used[i] = True
             seg = open_paths[i] if end == 0 else open_paths[i][::-1]

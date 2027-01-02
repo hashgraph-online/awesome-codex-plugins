@@ -1,6 +1,6 @@
 ---
 name: suede-marketing-plan
-description: "Suede Marketing Planning Skills: a scored tactic shortlist or a full AARRR operating plan with a 90-day plan, 12-month roadmap, and measurement. Use when asked \"what should we try next\" or for a marketing plan grounded in budget, capacity, and evidence. NOT FOR: channel execution, contested bets (suede-marketing-council), recurring loops (suede-marketing-loops), or positioning alone (suede-product-marketing)."
+description: "Suede Marketing Planning Skills: a scored tactic shortlist or a full AARRR operating plan with a 90-day plan, 12-month roadmap, and measurement. Use when asked \"what should we try next\" or for a marketing plan grounded in budget, capacity, and evidence. NOT FOR: the order to add channels in (suede-gtm-roadmap), channel execution, contested bets (suede-marketing-council), recurring loops (suede-marketing-loops), or positioning alone (suede-product-marketing)."
 metadata:
   display-name: "Suede Marketing Planning Skills"
   version: 3.0.0
@@ -167,8 +167,9 @@ Schema for `progress.md` and the resume decision tree: `references/methodology.m
 
 - `suede-product-marketing` for positioning; `suede-customer-research` for voice-of-customer evidence.
 - `suede-marketing-council` when a strategic bet is contested, irreversible, or cannot be revisited for months.
+- `suede-gtm-roadmap` when the question is which channel comes next and what opens the one after it.
 - `suede-marketing-loops` for approved recurring operations.
 - `suede-offers` for offer design and for the behavioral mechanism behind an Activation or Revenue move.
 - `suede-onboarding`, `suede-emails`, `suede-referrals`, `suede-paywalls`, or `suede-pricing` for lifecycle and revenue execution.
 - `suede-ai-seo`, `suede-seo-audit`, `suede-programmatic-seo`, `suede-competitors`, `suede-ads`, or `suede-ad-creative` for acquisition execution.
-- `suede-launch-packaging` for the launch moment.
+- release preparation for the launch moment.

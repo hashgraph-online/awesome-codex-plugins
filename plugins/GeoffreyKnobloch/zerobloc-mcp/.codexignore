@@ -1,0 +1,7 @@
+.git/
+node_modules/
+exports/
+*.tgz
+*.mcpb
+SHA256SUMS.txt
+.release-notes.md

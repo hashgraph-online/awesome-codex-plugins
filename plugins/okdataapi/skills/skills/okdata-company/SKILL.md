@@ -1,14 +1,14 @@
 ---
 name: okdata-company
-description: "Public Chinese companies data through okdata: get. 2 endpoints, $0.016–$0.028 a call. Use when a task needs Chinese companies data. 通过 okdata 取企业工商公开数据：get。2 个接口，每次 $0.016–$0.028。"
+description: "Public Chinese companies data through okdata: get, app filings. 3 endpoints, $0.016–$0.028 a call. Use when a task needs Chinese companies data. 通过 okdata 取企业工商公开数据：get、app filings。3 个接口，每次 $0.016–$0.028。"
 license: MIT
 ---
 
 # Chinese companies data with okdata
 
-> China's business registry and ICP filings: a company's registration by name or credit code, and a website's ICP filing. (企业工商：企业工商登记（按名称或统一社会信用代码查）和网站 ICP 备案。)
+> China's business registry and ICP filings: a company's registration by name or credit code, a website's ICP filing, and the apps a company has filed. (企业工商：企业工商登记（按名称或统一社会信用代码查）、网站 ICP 备案和企业名下 App 的备案。)
 
-2 endpoints, $0.016–$0.028 a call. Nothing here needs a Chinese companies account, cookie or QR login.
+3 endpoints, $0.016–$0.028 a call. Nothing here needs a Chinese companies account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -16,6 +16,7 @@ license: MIT
 |---|---|---|---|
 | Chinese company registration (企业工商信息): A Chinese company's business registration by name or unified social credit code: credit code, status, type, legal representative, registered capital, founding and approval dates, registering authority, industry, address and business scope. | `company.get.registration` | `company` | $0.028 per call |
 | Website ICP filing (网站 ICP 备案查询): A website's ICP filing in China: filing number, site name, the company or person who filed it, owner type and when it was approved. | `company.get.icp` | `domain` | $0.016 per call |
+| App ICP filings by company (企业 App 备案查询): The apps a Chinese company has on public app stores and the ICP filing number of each, by the company's full registered name, up to 20 in one answer: the app's name (site_name), its filing number (icp_number, where the store shows it) and the company that filed it (owner), with domain left empty; ext has the package name, the company that publishes it on the store, whether the filer is another company than the one asked about, when the app was last updated (not the filing date) and the main filing number. An app held by a subsidiary is found under the subsidiary's full name. Name up to 5 of the company's brands or apps in brand to find more: with the full name alone, the main app is found for about half of companies. When nothing is found, the answer names similar companies to try; that does not mean the company has no filing. Filing dates and mini programs are not included. A call takes from a few seconds to over a minute. | `company.list.app_filings` | `company` | $0.028 per call · about 20 results per page |
 
 ## How to call it
 
@@ -28,14 +29,14 @@ license: MIT
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`company.get.registration`, $0.028 per call):
+Use `describe` when unsure of a parameter. A `call` looks like this (`company.list.app_filings`, $0.028 per call · about 20 results per page):
 
 ```json
 {
   "name": "call",
   "arguments": {
-    "capability": "company.get.registration",
-    "company": "腾讯科技（深圳）有限公司"
+    "capability": "company.list.app_filings",
+    "company": "杭州网易云音乐科技有限公司"
   }
 }
 ```
@@ -43,9 +44,9 @@ Use `describe` when unsure of a parameter. A `call` looks like this (`company.ge
 **Over HTTP** (no MCP): the path is the endpoint id with dots as slashes under `https://api.okdata.online/v1`, parameters go in the query string and the key comes from `OKDATA_API_KEY`, never from the chat:
 
 ```bash
-curl -G "https://api.okdata.online/v1/company/get/registration" \
+curl -G "https://api.okdata.online/v1/company/list/app_filings" \
   -H "Authorization: Bearer $OKDATA_API_KEY" \
-  --data-urlencode 'company=腾讯科技（深圳）有限公司'
+  --data-urlencode 'company=杭州网易云音乐科技有限公司'
 ```
 
 Not connected yet? Follow https://okdata.online/agents.md.
@@ -62,4 +63,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Chinese companies endpoint with its full contract: https://okdata.online/apis/company/?src=skill-okdata-company
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

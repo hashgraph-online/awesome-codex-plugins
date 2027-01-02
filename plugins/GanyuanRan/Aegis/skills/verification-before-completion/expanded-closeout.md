@@ -103,43 +103,13 @@ receipt; it does not become another completion report.
 
 ## Destructive-Action Cards
 
-For code retirement, record:
+The cards are in `anti-entropy-governance/retirement-detail.md`. For code
+retirement, record the `Anti-Entropy Declaration`. If the target is persistent
+state or another irreversible source-of-truth object and the deletion is not
+confirmed yet, stop at the `Data Destruction Guard`.
 
-```text
-Anti-Entropy Declaration:
-- Deletion Class:
-- Old Path/Object:
-- New Canonical Owner:
-- Expected Preserved Behavior:
-- Expected Retired Behavior:
-- External Boundary Touched: no | yes
-- Source-of-Truth Data Risk: none | possible | confirmed
-- User Confirmation Required: no | yes
-```
-
-For external-unknown code, a generic original deletion request does not satisfy
-scoped confirmation. An existing user instruction counts only if it explicitly
-accepts the concrete external risk and authorizes the exact retirement scope;
-otherwise disclose the risk and request scoped confirmation before editing.
-
-If the target is persistent state or another irreversible source-of-truth
-object, use confirmation-first and stop at:
-
-```text
-Data Destruction Guard:
-- Target Class:
-- Exact Target(s):
-- Environment:
-- Why Irreversible:
-- Backup / Rollback Note:
-- Allowed Read-Only Next Steps:
-- Blocked Destructive Steps:
-- Confirmation Required: yes
-- Status: awaiting scoped confirmation
-```
-
-Broad assent such as "OK", "continue", or "sounds good" is not scoped confirmation.
-If scope changes, request fresh confirmation. Until then, only read-only analysis
+`Confirmation First` in `anti-entropy-governance/SKILL.md` alone defines what
+counts as confirmation. Until it is met, only read-only analysis of that target
 is allowed and the closeout status remains incomplete.
 
 ## Expanded Complexity Detail

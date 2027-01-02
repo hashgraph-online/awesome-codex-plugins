@@ -63,9 +63,14 @@ gh attestation verify research-agent-skills-1.0.0.tar.gz --repo KalarisLabs/rese
 cosign verify-blob SHA256SUMS --bundle SHA256SUMS.sigstore.json \
   --certificate-identity-regexp 'https://github.com/KalarisLabs/research-agent-skills/.github/workflows/release.yml@.*' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
-sha256sum -c SHA256SUMS
+# With the verified manifest in the same directory as the assets you downloaded:
+sha256sum --check --ignore-missing SHA256SUMS
 npm audit signatures   # for the research-agent-skills npm package
 ```
+
+Check that each file you downloaded is listed as `OK`. For a single skill ZIP, download its
+release's `SHA256SUMS` and `SHA256SUMS.sigstore.json` and use the signature and checksum
+steps above. The provenance attestation covers the full tarball.
 
 ## Guidance for users
 

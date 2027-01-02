@@ -38,6 +38,10 @@ writes it.
 - `edd eval design <change> [--draft]` reads the offline brief. Supply
   `--case-file case.json --write` to save the shared journey in
   `.genesis/edd/<change>/design.json`. Omit `--write` for a dry run.
+  Compare `scenario_scope.total` with `scenario_scope.success_path`.
+  `branch_scenarios` lists the examples a success journey would exclude.
+  When each example needs its own input, follow `scenario_scope.independent_command`
+  if offered. For a Workflow use [independent Workflow scenarios](#independent-workflow-scenarios).
   A proposed HTTPS origin on a browser need describes a required destination.
   Only the project owner can authorize it. A missing page can remain pending.
   Missing stages, API requirements and invalid bindings still need correction.
@@ -83,6 +87,12 @@ writes it.
   It never rewrites a package or renames a folder. With `--draft` the
   packages bind to a valid Spec draft (kept under `spec-drafts/`): they can
   be validated and proved, never confirmed or run.
+  These packages use checks.json 1.1. Read `package_format` at creation and
+  each package's `evidence_map` in `eval plan`. It maps check IDs to marked
+  Spec evidence and reply fields. Use those fields in the verifier and test
+  it against the positive fixture. Keep the original THEN lines. The 1.2
+  fields `rule`, `recipe`, `evidence` and `reply_fields` are invalid on 1.1
+  checks. Leave the version unchanged and run `edd eval validate <change>`.
   - `--trace-input /path/in/container.json`: the caller supplies a JSON
     object read-only at that path. Implement `evaluate(trace)` in
     `tests/assess.py`, returning each check id mapped to
@@ -538,14 +548,24 @@ execution checks it again. Wait until `retry_at` or split oversized batches.
 If quota cannot be read, check login and runner compatibility. If a batch
 pauses, let the current wave finish and preview the remaining work again.
 After the user approves that plan replace `--plan-upload` with
-`--approved-plan <plan.digest> --authorize-upload`. Do not re-use consent for
+`--approved-plan <plan.digest> --authorize-upload`. By default do not re-use consent for
 an edited plan or an additional batch. Do not authorize actual model usage or
 formal runs this way. Leave transport recovery to the client.
 
 For `outcome_unknown` or an interrupted job, keep the check directory and
 run `--plan-upload` yourself. Preview checks admission using GET, including
-when a job ID was lost. `recover_existing` entries are bound to their original
-jobs; they consume no new starts. A closed, never-accepted request is recorded
+when a job ID was lost. Each `recover_existing` entry reuses its original
+job and consumes no new start. A completed worker can still have an
+interrupted download (`result_unavailable`). Keep its original logs, even
+if the server already confirmed cleanup. Preview again in the same project
+without `--case`. Check both the recovery entries and `max_jobs`. When all
+remaining work is recovery, the reviewed Check command still takes the
+approval flags and only retrieves existing results. It verifies the
+expected fixture or probe before recording a proof. For older records
+missing local proof metadata (`proof_required`), use this Check path so EDD
+can rebuild the original request. Stop if the package or job binding differs.
+
+A closed, never-accepted request is recorded
 in `confirmed_unaccepted` with source `cloud`. Recheck `admission_pending`
 after the admission window (up to two minutes). Never retry manually or ask
 the user to transfer job files, IDs or digests. Never infer non-acceptance
@@ -553,3 +573,27 @@ from a missing ID or quota reset. Changed plans still require approval.
 Only for legacy unguarded inputs already confirmed never accepted by the
 operator, pass `--confirmed-unaccepted INPUT_SHA256` on preview and execution.
 Confirmed records are archived under `checks/.reconciled/` on execution.
+
+
+### Bounded seed repairs
+
+Before approval, fix `twin_seed_invalid` locally. Check Notion database/data-source
+links and an active Slack channel's explicit `members`, including the app and
+the external human actor. No `is_member` shortcut. Review the updated inputs.
+
+For **one** hosted package without custom services, optional `--seed-repairs 1`
+on both preview and execution includes one additional synthetic data revision
+(1–3 allowed). Ask for it explicitly, e.g. “Check uses two Cloud jobs. May I
+also fix Slack/Notion synthetic records once in the next hour, up to four jobs
+total? No model or production service.” Use the actual `seed_allowance` values.
+If declined, preview without this flag. A revision is not a second check of
+unchanged inputs, permission to add services, or an authorization for Run Eval.
+
+Only after a recorded failed proof, correct the allowed synthetic collections
+(max 64 KiB per seed), sync and review again. Do not include real data. Replace
+`--seed-repairs N` with `--repair-of ORIGINAL_PLAN_DIGEST` for the new preview.
+Proceed only when `plan.seed_revision` confirms coverage. Keep `--repair-of`,
+replace `--plan-upload` with `--approved-plan NEW_DIGEST --authorize-upload`.
+New code, events, rules, fixtures, app/kit, job limits, outstanding recovery,
+expired allowance or changed scope require a separate decision. Never retry
+unknown submissions. A slot is spent before execution, even on interruption.

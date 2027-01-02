@@ -19,10 +19,12 @@ Restart the client session if the new tools are not discovered. Follow the user'
 When working in a terminal with shell access and MCP tools are not connected (or shell execution is preferred), use the official [Magic Hour CLI](https://github.com/magichourhq/magic-hour-cli):
 
 ```sh
-curl -fsSL https://magichour.ai/install.sh | sh
+brew install magichourhq/tap/mh
 mh login
 mh whoami
 ```
+
+Without Homebrew, ask the user to follow the [Scoop or checksum-verified release steps](https://github.com/magichourhq/magic-hour-cli#install).
 
 `mh whoami` checks the active account, tier, and credit balance. For non-interactive runs, set `MAGIC_HOUR_API_KEY` in the environment; never print keys or paste them in chat.
 

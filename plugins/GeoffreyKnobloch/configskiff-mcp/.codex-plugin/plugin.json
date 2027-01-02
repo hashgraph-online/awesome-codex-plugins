@@ -1,0 +1,49 @@
+{
+  "name": "configskiff-mcp",
+  "version": "1.0.2",
+  "description": "Convert local Antigravity mcp_config.json remote MCP server entries into scoped OpenAI Codex ~/.codex/config.toml blocks offline with explicit enabled_tools allowlists and prompt-by-default approvals.",
+  "author": {
+    "name": "Geoffrey Knobloch (Neant TV)",
+    "url": "https://github.com/GeoffreyKnobloch"
+  },
+  "homepage": "https://neant.tv/tools/configskiff-mcp",
+  "documentationUrl": "https://neant.tv/tools/configskiff-mcp",
+  "icon": "./assets/logo.svg",
+  "repository": "https://github.com/GeoffreyKnobloch/configskiff-mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "codex",
+    "antigravity",
+    "toml",
+    "configuration",
+    "zero-dependencies",
+    "neant-tv"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "ConfigSkiff MCP",
+    "shortDescription": "Offline Antigravity mcp_config.json to scoped Codex TOML converter",
+    "longDescription": "ConfigSkiff MCP by NEANT TV reads local Antigravity mcp_config.json entries offline and emits clean scoped Codex ~/.codex/config.toml blocks with explicit enabled_tools allowlists and prompt-by-default approvals, without copying secrets.",
+    "developerName": "Neant TV",
+    "category": "Development & Workflow",
+    "capabilities": [
+      "Interactive",
+      "Read"
+    ],
+    "websiteURL": "https://neant.tv/tools/configskiff-mcp",
+    "privacyPolicyURL": "https://github.com/GeoffreyKnobloch/configskiff-mcp/blob/main/SECURITY.md",
+    "termsOfServiceURL": "https://github.com/GeoffreyKnobloch/configskiff-mcp/blob/main/LICENSE",
+    "defaultPrompt": [
+      "Run ConfigSkiff demo to preview an Antigravity-to-Codex TOML export",
+      "List remote MCP servers from a local mcp_config.json with ConfigSkiff",
+      "Export a scoped Codex TOML block with an explicit enabled_tools allowlist"
+    ],
+    "brandColor": "#070709",
+    "composerIcon": "./assets/logo.svg",
+    "logo": "./assets/logo.svg",
+    "screenshots": [
+      "./docs/social.png"
+    ]
+  }
+}

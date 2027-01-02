@@ -1,0 +1,14 @@
+[
+  {
+    "name": "Open orders",
+    "aliases": ["unpaid orders", "work queue"],
+    "entry": "app.py",
+    "driver": "driver.py",
+    "prerequisites": "Python 3.11+ with SQLite. The driver seeds 100 orders per run.",
+    "readiness": "The seed insert has finished before the order list loads.",
+    "cleanup": "The driver closes its private in-memory database after each run.",
+    "plan": "plan",
+    "section": "section-01-orders",
+    "journey": "open-orders"
+  }
+]

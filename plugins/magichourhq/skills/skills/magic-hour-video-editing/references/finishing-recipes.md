@@ -27,7 +27,7 @@ Stream-copy trims can begin at a nearby keyframe; use decoding when a word or ac
 Check both inputs first. Concatenation needs compatible picture properties and a consistent audio plan. This example assumes **both clips have audio** and square pixels. It normalizes the canvas, frame rate, timebase, pixel format, sample rate and channel layout rather than stretching the picture.
 
 ```bash
-ffmpeg -i opener.mp4 -i body.mp4 -filter_complex "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=1080:1920:(ow-iw)/2:(oh-ih)/2,setsar=1,settb=AVTB,format=yuv420p,setpts=PTS-STARTPTS[v0];[1:v]fps=30,scale=1080:1920:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=1080:1920:(ow-iw)/2:(oh-ih)/2,setsar=1,settb=AVTB,format=yuv420p,setpts=PTS-STARTPTS[v1];[0:a]aresample=48000,aformat=channel_layouts=stereo,asetpts=PTS-STARTPTS[a0];[1:a]aresample=48000,aformat=channel_layouts=stereo,asetpts=PTS-STARTPTS[a1];[v0][a0][v1][a1]concat=n=2:v=1:a=1[v][a]" -map '[v]' -map '[a]' -c:v libx264 -pix_fmt yuv420p -c:a aac -movflags +faststart joined.mp4
+ffmpeg -i opener.mp4 -i body.mp4 -filter_complex "[0:v]fps=30,scale=1080:1920:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=1080:1920:(ow-iw)/2:(oh-ih)/2,setsar=1,settb=AVTB,format=yuv420p,setpts=PTS-STARTPTS[v0];[1:v]fps=30,scale=1080:1920:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=1080:1920:(ow-iw)/2:(oh-ih)/2,setsar=1,settb=AVTB,format=yuv420p,setpts=PTS-STARTPTS[v1];[0:a]aresample=48000,aformat=channel_layouts=stereo,asetpts=PTS-STARTPTS[a0];[1:a]aresample=48000,aformat=channel_layouts=stereo,asetpts=PTS-STARTPTS[a1];[v0][a0][v1][a1]concat=n=2:v=1:a=1[joined][a];[joined]fps=30[v]" -map '[v]' -map '[a]' -c:v libx264 -pix_fmt yuv420p -c:a aac -movflags +faststart joined.mp4
 ```
 
 If an input has no audio, do not reference its absent audio stream. For an intentionally silent export, use video-only concatenation (`concat=n=2:v=1:a=0`) with the normalized video streams. If speech must survive, supply silence for only the silent interval using its measured duration, then join it with the other audio. Do not discard the speaking clip's audio to make the streams match.
@@ -36,10 +36,14 @@ Review the seam for clipped consonants, unwanted silence, abrupt ambience and mi
 
 ## Put licensed music under speech
 
-Use only the requested, authorized music. The source below must have speech audio. The music loops while the speech remains the first, duration-controlling mix input; no picture trim is implied.
+Use only the requested, authorized music. The source below must have speech audio. This command opens `master.mp4` twice locally. It reads speech from the first input and copies the picture from the last. Reading them separately avoids an early audio cutoff seen in FFmpeg 6.1.1.
+
+`apad` adds silence only to the compressor’s control signal. That keeps the music playing under the final word while `duration=first` stops the mix at the end of the original speech track.
 
 ```bash
-ffmpeg -i master.mp4 -stream_loop -1 -i licensed-music.wav -filter_complex "[0:a]asplit=2[voice][key];[1:a]volume=0.2[music];[music][key]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=400[ducked];[voice][ducked]amix=inputs=2:duration=first:normalize=0[a]" -map 0:v:0 -map '[a]' -c:v copy -c:a aac -movflags +faststart mixed.mp4
+ffmpeg -i master.mp4 -stream_loop -1 -i licensed-music.wav -i master.mp4 \
+  -filter_complex "[0:a]asplit=2[voice][key];[key]apad[detector];[1:a]volume=0.2[music];[music][detector]sidechaincompress=threshold=0.03:ratio=8:attack=20:release=400[ducked];[voice][ducked]amix=inputs=2:duration=first:normalize=0[a]" \
+  -map 2:v:0 -map '[a]' -c:v copy -c:a aac -movflags +faststart mixed.mp4
 ```
 
 Treat those levels as a starting point. Listen for intelligibility, pumping, clipping and the ending. A shorter speech track may leave a deliberate picture tail; decide its soundtrack rather than trimming automatically. For a silent source, choose an explicit soundtrack instead of using the speech-ducking recipe.

@@ -16,7 +16,15 @@ codex plugin list --marketplace jops --json
 
 Open a new session and ask JOps to run its bundled offline check and report the platform and version. The plugin includes Windows, macOS and Linux binaries for x64 and ARM64. No separate CLI, PATH changes or compiler are required. Older Codex versions may display `local` as the cache version.
 
-For [first connection](#first-connection), `jops` in examples means the absolute path under the **loaded** Skill, `bin/<os>-<arch>/jops` or `bin/windows-<arch>/jops.exe`. Use `darwin` for macOS, `linux` for Linux, and `amd64` or `arm64` for the CPU. Ask JOps for the path if you need to run it yourself. Existing profiles and Windows DPAPI settings remain usable.
+For [first connection](#first-connection), replace `jops` with the entry under the **loaded** Skill. Ask the agent for the absolute Skill path. Select by the machine running the command, even if the controller or worker uses a different OS.
+
+| Command host | GitHub plugin entry |
+|---|---|
+| macOS (Intel or Apple silicon), Linux (x64 or ARM64), WSL | `/bin/sh "$SKILL_DIR/tools/invoke-jops.sh" -- doctor --offline` |
+| Windows with a named profile | `& "$SkillDir/bin/windows-amd64/jops.exe" doctor --offline` (use `windows-arm64` on ARM64) |
+| Windows with DPAPI | `& "$SkillDir/tools/invoke-jops.ps1" -- doctor --offline` |
+
+The shell launcher uses the OS and CPU reported by `uname`. It runs only the matching bundled program and preserves arguments, working directory and exit status. Older plugins without this script use `bin/<darwin|linux>-<amd64|arm64>/jops` directly. Use a [named profile](authentication.md) on any platform. Set up WSL as a Linux host with its own paths and profile.
 
 To update the installed copy, refresh the catalog and run `add` again.
 
@@ -116,7 +124,7 @@ Add `--codex` to test the extracted plugin through a temporary local catalog and
 
 Run `python tools/package.py --github` with the pinned CI Go toolchain. The new `dist/github/VERSION` tree contains only plugin files. Verify the six binaries against the platform builds with `python tests/distribution.py dist/VERSION --all --github-tree dist/github/VERSION`. For an installation test add `--codex`.
 
-Commit exactly this tree on top of `codex-plugin`. Record Unix `bin/*/jops` as Git mode `100755` even on Windows. Push that branch, then pin the full commit in `plugins[0].source.sha` in both `.agents/plugins/marketplace.json` and `.claude-plugin/marketplace.json` on `main`. After push, use `--codex --github` instead of `--github-tree ...` to test public installation and refresh. No CLI release is required.
+Commit exactly this tree on top of `codex-plugin`. Record Unix `bin/*/jops` and `tools/invoke-jops.sh` as Git mode `100755` even on Windows. Push that branch, then pin the full commit in `plugins[0].source.sha` in both `.agents/plugins/marketplace.json` and `.claude-plugin/marketplace.json` on `main`. After push, use `--codex --github` instead of `--github-tree ...` to test public installation and refresh. No CLI release is required.
 
 ## First connection
 

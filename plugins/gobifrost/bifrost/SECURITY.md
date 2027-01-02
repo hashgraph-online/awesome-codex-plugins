@@ -43,6 +43,45 @@ We don't currently run a paid bug bounty. If your report leads to a fix,
 we'll credit you in the advisory and the release notes (unless you'd
 rather stay anonymous).
 
+## Delivering a verified patch
+
+Develop and review the fix privately. GitHub's [temporary advisory forks](https://docs.github.com/en/code-security/tutorials/fix-reported-vulnerabilities/collaborate-in-a-fork) skip normal checks and branch protections when merged from the advisory. Keep the protections on `main` intact and use the usual merge queue for delivery.
+
+1. Verify the issue against a supported configuration. Test a compatible repair against current `main`, including regression coverage and representative performance checks where relevant. Have an independent reviewer check the exact patch and disclosure risk. Record the reviewed revision and evidence privately.
+2. Treat the first public push as disclosure of the code. Apply the timing decision below to each stage. Verify mixed versions, rollback and residual exposure. A later deployment prerequisite blocks only the steps that depend on it. Never present partial mitigation as complete remediation.
+3. Once cleared for public delivery, a designated maintainer agent may open and queue the reviewed fix without another approval request. Start from clean `main`. Transfer only the reviewed changes and safe tests. Check the complete diff, commit history, branch name, PR text and CI output for private material. Keep advisory identifiers, reporter information, sensitive examples and reproduction details private.
+4. Revalidate changes to the reviewed head. Require the normal checks, reviews and merge queue. Verify the merged result and record the commit and build evidence privately. Coordinate release and advisory publication separately. Confirm the shipped version before describing it as fixed.
+
+### When to disclose
+
+The assigned maintainer and independent reviewer decide timing at every severity. Record their reasoning privately. Severity sets urgency. A draft advisory or missing calendar date alone does not require approval.
+
+The project accepts the normal interval between the first public push and
+availability of signed releases through the protected queue. A recognizable
+fix, ordinary build time, lack of prebuilt private images and unverified
+operator uptake do not constitute material additional risk, alone or together.
+Reviewers must apply this rule when reconsidering earlier timing holds.
+Prepare the release and operator guidance privately before pushing. Do not
+require proof that operators have applied a workaround.
+
+- **Proceed immediately** when commitments allow it, the reviewed diff adds no material risk before users can upgrade, and the protected queue and [image publication path](docs/runbooks/ci-deployment-cadence.md) are operational. Verify any required operator steps. Routine rollout by individual operators need not finish before queueing.
+- **Coordinate delivery** when there is concrete exceptional exposure or a binding obligation. Record the specific harm and clearance condition privately. Examples include leaked credentials, directly reusable attack instructions, a broken publication path or an embargo. Minimize revealing changes, prepare mitigations and arrange the earliest safe release window with the required parties. Honor embargoes and explicit holds. Until cleared, reconcile privately with current main, retest and renew review. Escalate only an unresolved conflict, missing authority or material risk without a safe path.
+- **After merge**, verify the exact available artifacts and applicable operator instructions. Prepare an advisory with affected and fixed versions, impact, mitigations and agreed credit. Default to coordinated publication as soon as users can obtain the verified fix and commitments permit it. Follow the designated publisher's release process. Merging code alone does not publish the advisory or establish deployment.
+
+### Coordinating security patches
+
+Start delivery immediately. Before tagging, one release owner may combine
+compatible fixes on the same supported line if another independently reviewed
+fix is already in final testing. Continue checks and protected merges in
+parallel. Keep a verified fallback for the first fix.
+
+Allow at most two hours from the first fix being ready for release. Record
+one UTC cutoff privately and arrange a one-time wake if waiting. Never reset
+it on retries, rebases or handoffs. Ship as soon as both fixes are ready.
+If there is evidence of active exploitation, a substantive blocker or the
+cutoff is reached, immediately proceed with the ready scope. Deliver any
+remaining fix in the next patch. Preserve required checks and never move a tag.
+
 ## Security Hardening Baseline
 
 Use **OWASP ASVS 5.0.0, applicable Level 1 and Level 2 requirements**, as Bifrost's application-security hardening review baseline. This is a verification target, not a statement that Bifrost has been assessed or certified compliant. Record applicability decisions and intentional exceptions in the security policy; a contributor's claim does not establish applicability.
@@ -80,8 +119,23 @@ To keep patch SLAs short, Dependabot PRs auto-merge under these conditions:
 | Patch (`x.y.Z`) | Yes if CI green |
 | Minor (`x.Y.z`) | Yes if CI green |
 | Major (`X.y.z`) | No — human review |
-| Docker base image | No — human review |
+| Docker base image | No — independent review |
 | GitHub Actions (pinned to SHA) | Yes if CI green |
+
+A maintainer may delegate independent review and queueing of a routine,
+digest-pinned Docker patch update within the same image family and distribution. Verify the
+signed Dependabot commit, the complete diff and current head, the registry
+digest for each supported architecture, compatibility with the consumer,
+and the applicable CI checks. For a production image, require an independent
+maintainer review of that revision and a successful clean production build
+from trusted CI on the same commit. A designated maintainer agent independent
+of the author may perform this review. Record the evidence before queueing.
+A separate workflow must be verified by run ID and commit. A green PR alone
+does not establish its result. Queue
+the reviewed head so the merge group exercises the image. A bot-applied
+`needs-review` label routes the PR out of unattended auto-merge and into this
+review path. Explicit maintainer holds, GitHub-required approvals, major
+updates, and changes outside the reviewed patch scope retain their review requirements.
 
 Auto-merged PRs still go through the full CI suite (lint, typecheck,
 unit, e2e). If a green-CI auto-merge later breaks something, the

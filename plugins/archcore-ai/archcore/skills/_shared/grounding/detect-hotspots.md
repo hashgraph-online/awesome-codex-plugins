@@ -90,7 +90,7 @@ contract worth a spec. Mark fallback-tier candidates in the stub line (e.g.
 If, after BOTH tiers, the pool is still empty (no module clears `LOC > 100` at
 all), skip the hotspot step and surface in the closing message:
 
-> No modules above the hotspot threshold detected. Run `/archcore:document <path>`
+> No modules above the hotspot threshold detected. Run `/archcore:plan <path>`
 > on demand when you identify a module worth documenting.
 
 ## Spec budget by coverage rate
@@ -150,7 +150,7 @@ yields the same as at `light`.
 only *synthesis* (which candidates get a full spec body) is gated by the active depth.
 
 The ranked hotspots beyond the budget are NOT dropped — they are recorded in the
-architecture-overview register (`compose-overview.md` Part 3) as `→ /archcore:document`
+architecture-overview register (`compose-overview.md` Part 3) as `→ /archcore:plan`
 rows, so the full map of load-bearing modules stays visible at ~0 token cost while only
 the budgeted candidates pay for synthesis.
 
@@ -204,15 +204,15 @@ standalone propose list described under "Presentation" below.
 | `test_ratio > 1.5` (i.e. tests outweigh source) | `spec` — heavily tested contract |
 | File contains ≤ 5 exported public symbols, ≥ 100 LOC | `spec` — concentrated public surface |
 | Filename contains `config`, `policy`, `strategy`, `options` | `adr` — decision surface |
-| Filename contains `middleware`, `adapter`, `handler`, `wrapper`, and ≥ 3 siblings share the suffix | `task-type` — repeating extension pattern |
+| Filename contains `middleware`, `adapter`, `handler`, `wrapper`, and ≥ 3 siblings share the suffix | `guide` — repeating extension pattern |
 | Filename contains `utils`, `helpers`, `common` | (suppress — utility modules rarely warrant a spec) |
 | Default | `spec` |
 
-The `task-type` suggestion also flags a potential sibling pattern — when ≥ 3
+The `guide` suggestion also flags a potential sibling pattern — when ≥ 3
 siblings share the suffix, add a separate line to the closing message:
 
-> Detected N sibling files matching `<pattern>`. Run `/archcore:document` to codify
-> the shape as a `task-type` doc for future additions.
+> Detected N sibling files matching `<pattern>`. Run `/archcore:plan` to codify
+> the shape as a `guide` for future additions.
 
 ## One-line rationale template per candidate
 
@@ -226,14 +226,14 @@ Where "short reason" is:
 - For `spec` by symbol count: `small public surface, substantial internals`.
 - For a **fallback-tier** candidate: `no tests — central (imported by <fan-in>)` or `no tests — <LOC> LOC, public surface`.
 - For `adr`: `filename suggests decision surface`.
-- For `task-type`: `sibling pattern with <count> peers`.
+- For `guide`: `sibling pattern with <count> peers`.
 
 ## Presentation
 
 Show candidates as a numbered list. At the end, a single hint:
 
-> To capture any of these, run `/archcore:document <path>` for modules, and
-> `/archcore:document` for decisions and rules.
+> To capture any of these, run `/archcore:plan <path>` for modules, and
+> `/archcore:plan <decision>` for decisions and rules.
 
 Do NOT auto-invoke those skills — let the user walk through on their own pace.
 
@@ -287,7 +287,7 @@ very similar to one at #3. When the candidate pool has many near-ties at the
 cutoff, the closing message can nudge:
 
 > Other candidates just below the cutoff: <path-1>, <path-2>. Consider
-> `/archcore:document` on these if the budgeted list feels incomplete.
+> `/archcore:plan` on these if the budgeted list feels incomplete.
 
 These concrete signals and filename patterns are **non-exhaustive examples** to
 orient ranking — absence from a list is NOT absence of signal; fall back to the

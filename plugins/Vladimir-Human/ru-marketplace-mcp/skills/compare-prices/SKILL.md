@@ -45,9 +45,11 @@ rank its rows against rouble sources.
   through its native card tool without enabling the full unified marketplace
   mount. Use the `source` and product id/url returned by `compare_prices` (pass
   `variant_id` as `expected_variant_id` for Yandex Market SKUs).
-  Pass the raw `price_rub` as `expected_price_rub` to get an explicit live
-  `price_verification` delta; a mismatch means the search row may be stale or
-  refer to a different seller offer under the same product id.
+  For `expected_price_rub`, use the everyday `price_rub` **except** on AliExpress
+  and Ozon Global offers with `landed_price_rub`. There, pass the pre-duty
+  `price_native` only for a regular item price in `rub`; omit the expectation
+  if the amount or currency is unknown. The `price_verification` delta checks
+  the item, not the duty. A mismatch can mean a stale quote or another seller.
   Supply `expected_identity` with known `gtin`, or `mpn` and `brand`, plus
   `variant_attributes` when needed. `identity_verification.match` reports
   `exact`, `mismatch`, `likely`, or `unknown` and its reasons. Manufacturer
@@ -92,8 +94,9 @@ ignores it. Quote `price_rub` as the price; mention the conditional price only a
 footnote.
 
 **`currency` and `price_native`** — every offer reports its currency (lowercase ISO,
-default `rub`) and the price in that currency as the marketplace shows it. For rouble
-sources `price_native` equals `price_rub`; for Taobao it holds the yuan price while
+default `rub`) and the price in that currency as the marketplace shows it. With
+estimated duty, `price_native` is the item price and `price_rub` is the landed
+total used for ranking. For Taobao, `price_native` holds the yuan price while
 `price_rub` is `null`. Only `rub` offers rank, so a foreign-currency row rides along
 with its real price visible but out of the ranking — the `foreign_currency` warning
 counts them. In `source_outcomes[].detail`, Taobao counts native prices, for example

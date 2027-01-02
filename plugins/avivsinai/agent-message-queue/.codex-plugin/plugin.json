@@ -1,29 +1,30 @@
 {
   "name": "amq-cli",
-  "version": "0.287.0",
-  "description": "Agent Message Queue - file-based inter-agent messaging with co-op mode, cross-project federation, and orchestrator integrations",
+  "version": "0.348.0",
+  "description": "Agent Message Queue — run a team of coding agents on your own computers through local mailboxes, seat launch and wake, work items, a fleet board, remote control, and multi-host links.",
   "author": {
     "name": "Aviv Sinai",
     "url": "https://github.com/avivsinai"
   },
+  "homepage": "https://github.com/avivsinai/agent-message-queue",
   "repository": "https://github.com/avivsinai/agent-message-queue",
   "license": "MIT",
   "skills": "./skills/",
   "keywords": [
-    "messaging",
+    "amq",
     "agents",
+    "messaging",
     "maildir",
-    "queue",
-    "inter-agent",
-    "coop",
-    "federation",
-    "integration",
+    "fleet",
+    "coordination",
+    "remote-control",
+    "multi-host",
     "spec"
   ],
   "interface": {
     "displayName": "Agent Message Queue",
     "composerIcon": "./assets/icon.png",
-    "shortDescription": "File-based inter-agent messaging with co-op mode, federation, and orchestrator integrations",
+    "shortDescription": "Run coding-agent teams locally",
     "category": "Developer Tools"
   }
 }

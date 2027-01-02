@@ -1,0 +1,33 @@
+{
+  "name": "configskiff-mcp",
+  "version": "1.0.2",
+  "mcpName": "io.github.GeoffreyKnobloch/configskiff-mcp",
+  "description": "ConfigSkiff MCP by NEANT TV converts selected local MCP registry entries to TOML offline.",
+  "author": { "name": "NEANT TV", "url": "https://neant.tv" },
+  "homepage": "https://neant.tv/tools/configskiff-mcp",
+  "bugs": {
+    "url": "https://github.com/GeoffreyKnobloch/configskiff-mcp/issues"
+  },
+  "repository": { "type": "git", "url": "git+https://github.com/GeoffreyKnobloch/configskiff-mcp.git" },
+  "keywords": ["mcp", "mcp-server", "model-context-protocol", "mcp-config", "codex", "antigravity", "toml", "cli", "developer-tools", "stdio", "local-first", "neant-tv"],
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "configskiff-mcp": "bin/handoff.mjs",
+    "configskiff": "bin/handoff.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "example",
+    "README.md",
+    "SECURITY.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,6 @@
+# Codex: never loaded on a user's prompt, only by an explicit $pendulum-implement-split mention (Pendulum's task card and prompts).
+interface:
+  display_name: "Objective build"
+  short_description: "Stage 2 of a Pendulum run: build"
+policy:
+  allow_implicit_invocation: false
