@@ -1588,12 +1588,11 @@ def _task_manifest_of(document: Any) -> Tuple[Optional[Dict[str, str]], List[Dic
 UNREAD = object()
 
 
-def _batch_file_group_hashes(path: Path) -> set:
-    """The ``group_hash`` values a batch file's verdicts echo (empty when unreadable)."""
+def _batch_group_hashes(data: bytes) -> set:
+    """The ``group_hash`` values these batch bytes echo (empty when unreadable)."""
     try:
-        with open(path, 'r', encoding='utf-8') as f:
-            data = json.load(f)
-    except (OSError, ValueError):
+        data = json.loads(read_back_text(data))
+    except ValueError:
         return set()
     results = data.get("groups", []) if isinstance(data, dict) else data
     if not isinstance(results, list):
@@ -1736,12 +1735,19 @@ def validation_source_decision(
         foreign: List[str] = []
         for index in sorted(batch_hashes, key=lambda k: (len(str(k)), str(k))):
             name = f"validation_batch_{index}.json"
-            current = file_bytes_sha256(str(phase_dir / name))
+            # Identity and ownership use one revision: a late validator may
+            # replace the path between reads (docs/development/review-results.md,
+            # "Consuming checked bytes").
+            try:
+                batch_data = (phase_dir / name).read_bytes()
+            except OSError:
+                batch_data = None
+            current = _bytes_sha256(batch_data) if batch_data is not None else ""
             recorded = batch_hashes[index]
             if not current:
                 problems.append(f"{name} missing")
             elif current != recorded:
-                echoed = _batch_file_group_hashes(phase_dir / name)
+                echoed = _batch_group_hashes(batch_data)
                 expected_ids = {str(g) for g in group_ids_by_index.get(str(index), [])}
                 if echoed and expected_ids and echoed != expected_ids:
                     outside = len(echoed - expected_ids)

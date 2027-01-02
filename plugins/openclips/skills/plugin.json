@@ -1,0 +1,51 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "openclips",
+  "version": "0.25.2",
+  "description": "Produce brand-consistent videos, short-form reels, thumbnails, static posts, and carousels in any language via the 9-tool OpenClips MCP server with upfront cost estimates and OpenClips Memory self-improvement.",
+  "author": {
+    "name": "OpenClips",
+    "url": "https://openclips.ai"
+  },
+  "homepage": "https://openclips.ai",
+  "repository": "https://github.com/openclips/skills",
+  "license": "MIT",
+  "keywords": [
+    "openclips",
+    "video",
+    "reels",
+    "social-posts",
+    "carousels",
+    "thumbnails",
+    "mcp"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "OpenClips",
+        "shortDescription": "Create brand-consistent video ads, reels, and visuals",
+        "longDescription": "OpenClips turns Codex into a creative production workspace for video ads, short-form reels, thumbnails, static posts, and carousels in any language. Plan locally, edit and resize footage for free on your machine, review drafts before spending, and generate AI images, video, voice, and music through OpenClips with upfront cost estimates and OpenClips Memory.",
+        "developerName": "OpenClips",
+        "category": "Media & Design",
+        "capabilities": [
+          "Interactive",
+          "Read",
+          "Write"
+        ],
+        "websiteURL": "https://openclips.ai",
+        "privacyPolicyURL": "https://openclips.ai/legal/privacy",
+        "termsOfServiceURL": "https://openclips.ai/legal/terms",
+        "defaultPrompt": [
+          "Set up my Account and check available OpenClips tools",
+          "Turn my product photos into a 9:16 video ad plan",
+          "Resize and caption this local video for vertical social"
+        ],
+        "brandColor": "#3B82F6",
+        "composerIcon": "./.claude-plugin/icon.png",
+        "logo": "./.claude-plugin/icon.png",
+        "screenshots": []
+      },
+      "requires_local_executor": true
+    }
+  }
+}

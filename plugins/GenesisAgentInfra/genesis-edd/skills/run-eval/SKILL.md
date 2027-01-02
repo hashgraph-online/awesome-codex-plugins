@@ -30,6 +30,11 @@ or `run start --trial`. Reuse the selected backend, never the upload permission.
 Report each prepared service as `ready` (healthy, not exercised) or `observed`
 (received traffic). For `stage: services` return the specific technical gaps
 to the lead. Do not use real tokens or edit the pinned provider to pass.
+
+For a required business record, use [synthetic probe data](../agent-spec/references/prepare.md#synthetic-probe-data).
+Pass `--probe-seeds FILE` with either probe input form. Preview the Cloud
+upload with `--plan-upload`, then use `--approved-plan <plan.digest>` and
+`--authorize-upload` for the reviewed scope.
 On Docker only, use `--allow-env NAME[,NAME]` with permission for the declared test inputs.
 An HTTP readiness check must be followed by a successful JSON exchange.
 For an explicit external JSON request without an EDD project, follow the
@@ -51,7 +56,19 @@ For a result involving a dynamic choice, trace the observed subject through
 the approvals and effects. Use [receipt inspection](references/observed-subject.md)
 to diagnose a mismatch. Retain the original trial evidence and verdict.
 
-Only when this change has no selected environment, offer **Run locally (Docker)** and **Run in the cloud (InstaBox)** in the user's language. Use the host's choice control when available, or ask in chat, and wait for the answer. Reuse an explicit selection already made for this change. Credentials, a running Docker daemon, a previous unrelated run or a generic “go ahead” do not select a backend. If Cloud sign-in is missing, show `edd cloud login` as the next step; do not switch to local automatically.
+Only when this change has no selected environment, offer **Run locally (Docker)** and **Run in the cloud (InstaBox)** in the user's language. Use the host's choice control when available, or ask in chat, and wait for the answer. Reuse an explicit selection already made for this change. An explicit project-level or conversation-level Cloud-only instruction is a selection: use `--env instabox` for every mock-backed EDD run and never offer Docker as an equivalent. If Cloud is unavailable or blocked, stop and report the Cloud blocker. Credentials, a running Docker daemon, a previous unrelated run or a generic “go ahead” do not select a backend. If Cloud sign-in is missing, show `edd cloud login` as the next step; do not switch to local automatically.
+
+For a sealed Cloud baseline, head or trial, first add `--plan-upload` to
+the intended `edd run start <change> --env cloud` command. Include the
+actual package selection, attempts, jobs, timeout, expectations and any known
+model route. Review [the upload inventory](references/runs.md#review-a-cloud-upload)
+and summarize the data, skipped cases and limits. Check `cloud_access` and
+explain that quota is unchecked. This preview writes no run and uploads nothing.
+After approval for that scope, replace `--plan-upload` with
+`--approved-plan <plan.digest> --authorize-upload`. Use the full digest
+yourself. If the scope or files change, preview again. A Check or Verify
+approval does not cover an Eval. For a locally selected model route also
+use the preview's `model_args` below. Private browsers have a separate approval flow.
 
 If the app needs a model, use the [model access handoff](references/runs.md#model-access).
 Confirm the provider, exact trusted API root, model, data transfer and scope of
@@ -62,8 +79,20 @@ attempt may make multiple model calls. Show and respect any existing spend
 limit. A hard cap requires provider enforcement. Do not extend a baseline
 approval to later runs. Reuse explicit approval only within its stated scope.
 
-For one-run access, **start and follow the run yourself** with
-`--env cloud --authorize-upload --model-provider openai|anthropic --model-source prompt`
+For a custom OpenAI-compatible service, preview with
+`--env cloud --plan-upload --model-config prompt` and the application's
+reviewed `--model-env` mapping. The user enters just the public HTTPS API root
+and model ID locally. After cancellation or timeout, reopen the preview on
+request. After approval of the exact route, data and possible charges,
+replace `--model-config prompt` and `--model-env` with the reviewed preview's
+`model_args` array as literal arguments. Keep the other run options and use
+`--approved-plan <plan.digest> --authorize-upload --approved-by <name> --ref <reference>`.
+The masked dialog confirms the selected route and collects the key before submission.
+The provider owns the key. Never send a user to a different provider for one.
+See [compatible endpoints](references/runs.md#compatible-model-endpoints).
+
+For one-run access with an already selected destination, **start and follow the run yourself** with
+`--env cloud --approved-plan <plan.digest> --authorize-upload --model-provider openai|anthropic --model-source prompt`
 and the user's own `--approved-by` and `--ref` after approval. The user enters
 the key once in the local masked dialog. Do not ask them to export variables,
 paste commands in PowerShell or send secrets in chat. If unavailable or
@@ -71,7 +100,21 @@ cancelled, stop. Use `environment`, `keychain` or `shared-keychain` only by
 explicit choice; never switch sources on failure. No saved keys for custom roots.
 For local runs keep the existing Docker host-variable approval flow.
 
-A saved choice is not consent to execute. With fresh approval, use `run start --authorize-upload` for inherited Cloud or `run start --env docker` for local execution. Start the requested run unless an existing host task for it is pending. After an interruption,
+**User-operated launch.** If the user wants to launch a full Cloud model run
+locally, first rule out a pending or submitted attempt using the ledger. Where
+local execution is permitted, `edd run prepare-launch <change> --repo <app>
+--model-provider openai --attempts 1` accepts the same public model routing flags
+and, for a baseline, `--baseline --expect <repo-relative file>`. No upload,
+key or approval flags. Give the user the returned Windows review launcher (or
+the returned absolute CLI command if no launcher is available). Only the user opens it,
+checks scope, types RUN and enters a key in the masked dialog. Never use it to
+override a refusal or a host policy. It expires after 30 minutes; stale inputs
+or a used launch require checking the ledger first. Follow the normal run
+records yourself. Do not request terminal output or duplicate the start.
+Windows redirected CLI JSON escapes Unicode for PowerShell 5.1.
+
+A saved choice grants no upload permission. Inherited Cloud uses the same
+preview and approval flags. Use `run start --env docker` for approved local execution. Start the requested run unless an existing host task for it is pending. After an interruption,
 inspect that task before starting another run; read a finished result instead
 of repeating it. Use the installed skill directory given at invocation.
 For a trial the user selected to run locally:
@@ -80,9 +123,10 @@ For a trial the user selected to run locally:
 node "<absolute skill directory>/scripts/run.mjs" run start <change> --trial --result --env docker --repo .
 ```
 
-Explicit `run start --env instabox` itself authorizes that upload. Never add
-it just because status reports Cloud. Status `--env` is a read-only preview;
-comparisons and retries inherit the target but require their own approval. The hosted
+For compatibility, explicit `run start --env instabox` without either plan
+flag still authorizes one upload. Never use it as a preview.
+Status `--env` only previews the backend.
+Comparisons and retries inherit the target but require their own approval. The hosted
 runner receives the selected task, its Python adapter and portable build
 inputs. It provisions one isolated VM per attempt and collects the actual
 service records before grading. Use [hosted setup](references/runs.md#instabox)
@@ -281,9 +325,10 @@ of `eval confirm`, what it refuses and what `confirmed.json` keeps:
   its attempts, and which kind of evidence stands behind the verdict; only
   gating checks decide it. Name every check an outside service blocked,
   with its cause (`blocked_checks`): it is unknown, never a code failure
-  or a pass. Say what the run took from `usage`: its minutes
-  and, when the adapter reported them, cost and tokens; a figure it did not
-  report is `null`, unknown and never 0. Say which packages ran and which
+  or a pass. Report minutes, adapter-reported cost and available tokens
+  from [usage](references/run-records.md#usage). Identify application-reported
+  tokens (`verifier_token_attempts`), mark subtotals (`partial_fields`) and
+  keep missing figures unknown. Say which packages ran and which
   did not (`skipped`, `not_run`). Read the case's `logs/` and
   `attempts.json` before calling anything noise. `edd run list`, `run show
   --run <id>` and `run compare --run <id> [--against <base id>]` are

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "content-distributor": {
+      "type": "http",
+      "url": "https://app.xingyuzhitong.com/api/agent/mcp"
+    }
+  }
+}

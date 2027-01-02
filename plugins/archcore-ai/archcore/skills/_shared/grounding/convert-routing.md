@@ -31,7 +31,7 @@ A knowledge unit is the smallest passage that stands alone as one piece of knowl
 | `rule` | imperatives and prohibitions (`use`, `never`, `always`, `must`, `avoid`, `prefer`); a list of conventions | `rule` |
 | `decision` | a choice with its reason (`we chose … because`, `X over Y`, `instead of`); a Context → Decision → Consequences shape | `adr` |
 | `proposal` | a change still open for acceptance (`proposed`, `RFC`, `should we`) | `rfc` |
-| `procedure` | ordered steps a person performs — setup, release, recovery | `guide` |
+| `procedure` | ordered steps a person or an agent performs — setup, release, recovery | `guide` |
 | `contract` | behavior a consumer relies on — an API, a schema, a protocol, a module boundary | `spec` |
 | `reference` | descriptive facts — glossary, layout, inventory, ownership | `doc` |
 | `intent` | something wanted and not built — a roadmap item, a wish | `idea` |
@@ -55,7 +55,7 @@ When a cluster cannot fill a mandatory section of its type, the type changes; th
 
 | Missing | The cluster becomes |
 |---|---|
-| a `decision` with no recorded reason or no rejected option | a `rule` when it obliges, otherwise a `doc` |
+| a `decision` with no recorded reason or no rejected option | a `rule` |
 | a `contract` with no observable behavior, only description | a `doc` |
 | a `procedure` with no ordered steps | a `doc` |
 | a `rule` with no recorded reason — the usual case for an agent-instruction file | still a `rule`; Step 5.4 binds its Rationale |

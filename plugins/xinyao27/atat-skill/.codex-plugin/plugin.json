@@ -1,0 +1,45 @@
+{
+  "name": "atat",
+  "version": "3.0.0",
+  "description": "AtAt skills for using the local macOS app, its Memory Repo, and developing AtAt extensions.",
+  "author": {
+    "name": "xinyao27",
+    "email": "hi@atatapp.com",
+    "url": "https://github.com/xinyao27"
+  },
+  "homepage": "https://atatapp.com",
+  "repository": "https://github.com/xinyao27/atat-skill",
+  "license": "MIT",
+  "keywords": [
+    "macos",
+    "skills",
+    "screenshot",
+    "clipboard",
+    "memory",
+    "extensions"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "AtAt",
+    "shortDescription": "Capture screen, clipboard, Finder files, and shared Git memory on macOS",
+    "longDescription": "Give Codex eyes and hands on macOS through AtAt: capture windows, areas, or scrolling pages, read recent clipboard history, Favorites, and Finder selections, share a local Git Memory repo, and film app demos.",
+    "developerName": "AtAt",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://atatapp.com",
+    "privacyPolicyURL": "https://atatapp.com/privacy",
+    "termsOfServiceURL": "https://atatapp.com/terms",
+    "defaultPrompt": [
+      "Take a screenshot of the active window with AtAt and explain what you see",
+      "Check my recent clipboard history and Favorites in AtAt",
+      "Search my AtAt Memory repo for recent notes"
+    ],
+    "brandColor": "#111111",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  }
+}

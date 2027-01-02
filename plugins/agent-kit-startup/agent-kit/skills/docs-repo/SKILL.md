@@ -1,7 +1,7 @@
 ---
 name: docs-repo
-description: Docs & Repo skill. Invoke via docs-repo agent or when updating README/ADRs; do not auto-load.
-version: 0.1.1
+description: Keep README, runbooks, and ADRs current, professional, and verified against code. Use when behavior or architecture changes or when editing project docs.
+version: 0.1.2
 category: core
 disable-model-invocation: true
 ---

@@ -1,0 +1,14 @@
+# Generated copy of the Claude plugin file; edit the original in commands/ or agents/ and regenerate.
+interface:
+  display_name: "Literature Review"
+  short_description: "Research overview with sources"
+  brand_color: "#7F1D1D"
+  default_prompt: "Use $literature-review to write an overview of research on mindfulness and sleep in adults since 2015."
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "scholarly-data"
+      description: "Apify's hosted MCP server limited to FuelMyAgent's Actors (sign in with Apify)"
+      transport: "streamable_http"
+      url: "https://mcp.apify.com/?tools=muhammadafzal/google-scholar-scraper,muhammadafzal/semantic-scholar-scraper,muhammadafzal/openalex-scholarly-works-scraper,muhammadafzal/open-citations-scraper,muhammadafzal/doab-open-access-books-scraper,muhammadafzal/nasa-technical-reports-scraper,muhammadafzal/open-targets-platform-scraper,muhammadafzal/hgnc-gene-symbols-scraper"

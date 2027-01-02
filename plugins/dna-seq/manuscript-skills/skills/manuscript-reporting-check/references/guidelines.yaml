@@ -1192,7 +1192,8 @@ guidelines:
     full_name: eLife reporting form based on the MDAR (Materials Design Analysis Reporting) checklist
     version: "Not dated on the author-instructions page"
     kind: venue-checklist
-    extends: null
+    extends: mdar
+    base_items: append
     designs: []
     match: {keys: ['^elife$'], publishers: []}
     venues:

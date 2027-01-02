@@ -30,7 +30,7 @@ Example reply (illustrative): “Yesterday's Windows build #42 failed to archive
 | Latest execution | `run report team/app` | Pin the returned number for further checks, concurrent builds can start |
 | Job, branch, version | `run find --param BRANCH=main --param VERSION=1.2 team/app` | `latest` is the newest match. Use `previousSuccess` only for history |
 | Build number | `run report team/app 42` | Result, SCM, stage evidence and archive links |
-| Failed run | `run diagnose --max-bytes 8192 team/app 42` | First failed stage and log tail. Check external receipts separately |
+| Failed run | `run diagnose --max-bytes 8192 team/app 42` | Start with [failed steps](operations.md#parallel-build-failures) and their logs. Cross-check JUnit and the console tail. Check external receipts separately |
 | Queue delay | `queue list` → `node doctor worker-1` | Reason, labels, offline status, executors |
 | Interrupted client | `run watch --changes-only --file ticket.json` | Follow the original queueId. Never retrigger blindly |
 
@@ -53,6 +53,7 @@ Example reply (illustrative): “Yesterday's Windows build #42 failed to archive
 | Missing parameter | Check `parameters` via `job inspect team/app`, then the SCM branch and parameter registration. Never release just to refresh parameters |
 | Create or edit a job | Create with `job render-scm` or privately copy XML via `job export`. Run `job plan` → authorize → `job apply` → review readback. Snapshot before updates |
 | Online node lacks a tool | Check service identity, PATH, versions and permissions on the executor. Test Git and SVN from each node |
+| Missing worker or CLI handshake failure | [Node registration](node-registration.md). Distinguish controller configuration, host provisioning and agent connection |
 | Configuration ownership | Tools on nodes, paths in pipelines, inputs in parameters, secrets in Credentials bound only when used |
 | Restructure a pipeline | Split checkout, environment, platform builds, assembly, verification and delivery. Preserve dependencies and artifact identity |
 | Slow multi-node build | Parallelize independent work. Serialize shared copies. Keep Git objects on rebuild, clear only dedicated stale outputs, verify hashes and time cold/warm checkouts |

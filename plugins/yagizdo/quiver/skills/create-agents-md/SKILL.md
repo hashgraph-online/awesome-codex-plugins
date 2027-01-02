@@ -54,7 +54,7 @@ Silently determine which case applies:
 
 Analyze all gathered context -- project structure, file types, configs, CI/CD, linter configs, README, CLAUDE.md, git history -- and generate an AGENTS.md.
 
-**Deduplication rule (highest priority):** Read CLAUDE.md carefully. If a rule, convention, validation command, or location is already documented in CLAUDE.md, do NOT repeat it in AGENTS.md. Agents read both files. AGENTS.md exists only for information that CLAUDE.md does not cover.
+**Deduplication rule (highest priority):** Read CLAUDE.md carefully. If a rule, convention, validation command, or location is already documented in CLAUDE.md, do NOT repeat it in AGENTS.md. Claude Code reads an AGENTS.md that sits beside a CLAUDE.md only when CLAUDE.md imports it, which Save & Verify checks. AGENTS.md exists only for information that CLAUDE.md does not cover.
 
 **Available sections** -- use only the ones that have content after deduplication. Omit any section that would be empty or fully covered by CLAUDE.md:
 
@@ -98,7 +98,7 @@ Before saving, verify:
 # Anti-Patterns
 
 - **Don't** include generic advice like "write clean code" or "follow best practices".
-- **Don't** duplicate the README or CLAUDE.md -- agents read both files already.
+- **Don't** duplicate the README or CLAUDE.md.
 - **Don't** hedge with "you might want to" or "consider doing" -- be direct.
 - **Don't** keep empty sections -- omit them entirely.
 - **Don't** list linter rules -- the linter already enforces them.
@@ -111,6 +111,7 @@ Before saving, verify:
    **Verify:** Read back the file and confirm it matches what was generated.
 2. Count total lines and sections used.
    **Verify:** Check line count < 80. Confirm no empty sections remain.
+3. When a `CLAUDE.md` exists at the project root, check whether it holds a line importing this file (`@AGENTS.md`). While both files exist, Claude Code loads only `CLAUDE.md` unless it carries that import (Claude Code memory docs, read 2026-12-31). Do not edit `CLAUDE.md`; when the import is missing, add the last line of the output below.
 
 ---
 
@@ -120,3 +121,4 @@ Before saving, verify:
 > **Sections:** {count of sections included}
 > **Lines:** {line count}
 > **Signal check:** {pass | warnings}
+> **Claude Code will not load this file yet:** CLAUDE.md does not import it. Add a line reading `@AGENTS.md` to CLAUDE.md. *(only when CLAUDE.md exists without that line)*

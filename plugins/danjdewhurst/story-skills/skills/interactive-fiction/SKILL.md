@@ -5,7 +5,7 @@ description: Plan, draft or revise "interactive fiction", "choose your own adven
 
 # Interactive Fiction
 
-Respect format and length. In bounded scenes derive stakes from given constraints. Never invent hazards or outcomes. Never infer absence from silence. New books use story-init, conversions adaptation. Read bible (language, POV, tense, form, status, ifid), chapter index and choices. Agree graph and endings. See [example](../../examples/the-gull-rock-light/).
+Respect format and length. In bounded scenes derive stakes from given constraints. Never invent hazards or outcomes. Never infer absence from silence. New books use story-init, conversions adaptation. Read bible (language, POV, tense, form, status, ifid), chapter index and choices. Agree graph and endings. See [example](https://github.com/danjdewhurst/story-skills/tree/main/examples/the-gull-rock-light/).
 
 For isolated rejoin excerpts with all arrivals use Rejoins and Hand Checklist in the guides below. Add Passage files and Designing Choices for choice metadata. Skip graph edits and builds.
 

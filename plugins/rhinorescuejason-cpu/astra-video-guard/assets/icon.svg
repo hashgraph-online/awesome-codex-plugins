@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Astra Video Guard">
+  <rect width="128" height="128" rx="26" fill="#0F172A"/>
+  <path d="M64 18 L104 34 V64 C104 88 86 104 64 112 C42 104 24 88 24 64 V34 Z" fill="#1E293B" stroke="#38BDF8" stroke-width="4" stroke-linejoin="round"/>
+  <polygon points="54,48 54,76 80,62" fill="#22C55E"/>
+  <rect x="44" y="84" width="40" height="5" rx="2.5" fill="#F59E0B"/>
+</svg>

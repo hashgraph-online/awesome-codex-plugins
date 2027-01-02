@@ -39,8 +39,7 @@ Aegis keeps reviewer prompt content in skill-local templates, not in a root
 When a skill says to dispatch a reviewer subagent:
 
 1. Find the relevant skill-local prompt template such as
-   `skills/requesting-code-review/code-reviewer.md` or
-   `skills/subagent-driven-development/code-quality-reviewer-prompt.md`
+   `skills/requesting-code-review/code-reviewer.md`
 2. Read the prompt content
 3. Fill any template placeholders (`{BASE_SHA}`, `{WHAT_WAS_IMPLEMENTED}`, etc.)
 4. Spawn a `worker` agent with the filled content as the `message`
@@ -67,6 +66,10 @@ agent roles are configured; when the schema offers it, add
 `agent_type="worker"`, otherwise omit it.
 
 Fork only when a skill's packet explicitly needs the surrounding conversation.
+
+Wait with one `wait` / `wait_agent` call and the longest timeout its schema
+accepts. Short timeouts, `sleep` and `list_agents` resend the whole context each
+time without making the child finish sooner.
 
 ### Message framing
 

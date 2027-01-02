@@ -1,0 +1,45 @@
+{
+  "name": "thinkshift",
+  "version": "0.6.0",
+  "description": "Adaptive multi-agent reasoning-effort orchestration for Codex: low-effort divergent exploration, fresh context-isolated high-effort review, and targeted ID-level repairs.",
+  "author": {
+    "name": "Zeno",
+    "url": "https://github.com/zh683"
+  },
+  "homepage": "https://zh683.github.io/thinkshift",
+  "repository": "https://github.com/zh683/thinkshift",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "multi-agent",
+    "subagents",
+    "reasoning-effort",
+    "code-review",
+    "orchestration"
+  ],
+  "skills": "./.agents/skills/",
+  "interface": {
+    "displayName": "ThinkShift",
+    "shortDescription": "Adaptive reasoning-effort routing and context-isolated review for native Codex subagents.",
+    "longDescription": "ThinkShift coordinates native coding-agent subagents across adaptive reasoning-effort tiers: dispatches divergent creative exploration to low-effort workers, independent verification to fresh context-isolated high-effort reviewers, and surgical repairs only on rejected item IDs while preserving passing outputs verbatim. Zero external API keys or MCP servers required.",
+    "developerName": "Zeno (@zh683)",
+    "category": "Coding",
+    "capabilities": [
+      "Interactive"
+    ],
+    "defaultPrompt": [
+      "Use ThinkShift diverge mode to propose 3 distinct design directions at low effort, then review all three in a fresh high-effort reviewer.",
+      "Run ThinkShift review mode on our migration plan and report concrete findings by ID without editing.",
+      "Use ThinkShift patch mode to fix only the flagged storyboard shots while preserving approved shots verbatim."
+    ],
+    "brandColor": "#FF5A26",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg",
+    "screenshots": [
+      "./assets/social-preview.png"
+    ],
+    "websiteURL": "https://zh683.github.io/thinkshift",
+    "privacyPolicyURL": "https://github.com/zh683/thinkshift/blob/main/SECURITY.md",
+    "termsOfServiceURL": "https://github.com/zh683/thinkshift/blob/main/LICENSE"
+  }
+}

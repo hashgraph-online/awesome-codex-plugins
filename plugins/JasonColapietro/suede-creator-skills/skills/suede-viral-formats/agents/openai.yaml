@@ -1,0 +1,6 @@
+interface:
+  display_name: "Suede Viral Formats Skills"
+  short_description: "Pick the post format people save, send or answer"
+  default_prompt: "Use $suede-viral-formats to turn this into a post: [the idea and what you have: numbers, photos, questions]. Pick the reason someone would share it, choose the format, and build the text and picture layout."
+policy:
+  allow_implicit_invocation: true

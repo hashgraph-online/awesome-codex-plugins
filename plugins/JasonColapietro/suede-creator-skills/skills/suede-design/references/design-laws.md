@@ -11,6 +11,7 @@ priority over decorative novelty.
 | --- | --- | --- |
 | [Accessibility](interface-accessibility.md) | Controls, forms, navigation, focus, permissions or status change | Semantics, keyboard path, relevant assistive-technology behavior and measured pairs |
 | [Layout](interface-layout.md) | Structure, density, responsiveness, overflow or localization | Actual bounds, reading order, narrow/zoom states and full action path |
+| [Layout systems](layout-systems.md) | New surface or system pass with no project spacing, grid or breakpoint rules | One lead guide, its numbers mapped to project tokens, measured edges and gaps |
 | [Interface writing](interface-writing.md) | Labels, errors, confirmations or state copy | Existing vocabulary, invoked action, approved claims and recovery behavior |
 | [Typography](interface-typography.md) | Hierarchy, fonts, wrapping, numbers or text adaptation | Loaded fonts, computed values, real strings and reflow |
 | [Color](interface-color.md) | Tokens, themes, state meaning or contrast | Semantic token consumers, composited foreground/background and measured ratios |

@@ -1,6 +1,6 @@
 ---
 name: clean
-description: Preview, and on the owner's yes remove, the leftovers of temporary files that finished, stopped or filed runs no longer need; never touches records or worktrees.
+description: Preview, and on the owner's yes remove, the leftovers of temporary files that finished or filed shifts no longer need; never touches records or worktrees.
 license: MIT
 metadata:
   internal: true
@@ -8,12 +8,13 @@ metadata:
 
 Clean up the host-opened project's disposable leftovers with Cleaner.
 
-Resolve the installed plugin root to an absolute `$NIGHTSHIFT_PLUGIN_ROOT` — `${CLAUDE_PLUGIN_ROOT}`
-on Claude Code, `$PLUGIN_ROOT` on Codex when set, otherwise the absolute path this skill was
-attached from (`skills/clean/SKILL.md`). Run every command below through
-`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns"` — native Windows: `& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1"`
-in the PowerShell tool, same verbs. `ns bind` prints the resolved workspace and `NS`; `ns path <key>`
-prints where this workspace keeps a file.
+Resolve `$NIGHTSHIFT_PLUGIN_ROOT` to the copy this host installed, as an absolute path:
+`${CLAUDE_PLUGIN_ROOT}` on Claude Code, `${CURSOR_PLUGIN_ROOT}` on Cursor, `$PLUGIN_ROOT` on Codex when
+set, otherwise the plugin folder this skill was loaded from, which holds `skills/clean/SKILL.md`. A copy
+another host installed is the wrong runtime. Run every command below through
+`"$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns"`; on native Windows that is
+`& "$NIGHTSHIFT_PLUGIN_ROOT\runtime\windows\ns.ps1"` in the PowerShell tool, with the same verbs. It finds the
+host and the workspace; `ns bind` prints them, and `ns clean --help` explains the command.
 
 Preview first. It changes nothing:
 
@@ -21,10 +22,9 @@ Preview first. It changes nothing:
 "$NIGHTSHIFT_PLUGIN_ROOT/runtime/ns" clean
 ```
 
-Add `--run <name>` for one run. Show the owner each `candidate` (path, size, why it may go), each
-`skipped` line with its reason, every `worktree` line (Cleaner never removes a worktree: name its
-branch and changes for the owner to review), and the reclaimable total. A run that stopped with
-work open is not finished, so its scratch stays.
+Add `--shift <name>` for one shift. Show the owner each `candidate` (path, size, why it may go), each
+`skipped` line with its reason, every `worktree` line, and the reclaimable total. A paused shift is not
+finished, so its scratch stays.
 
 Remove only on the owner's yes:
 
@@ -33,9 +33,14 @@ Remove only on the owner's yes:
 ```
 
 The apply checks every candidate again under the site lock, removes only what is still the same
-file and still takeable, and records the pass in each covered run's shift log. Report what was
+file and still takeable, and records the pass in each covered shift's log. Report what was
 removed, what failed and why, and what was left because it changed. Running it again is safe and
 finds nothing more. Never delete runtime files by hand.
+
+**Worktrees are not Cleaner's.** A Builder's merged worktree leaves by itself during the shift, and Archive
+tries the rest. For one that stays, `ns release-worktrees --shift <name> --check` says why, such as changes
+not committed, a program at work in it, or work not merged; once that is put right, the same command without `--check` removes it and
+keeps its branch. Never remove one by hand.
 
 Automatic sweeps are the owner's setting: the rules file's `cleanup` block takes `after`
 (`completion` or `archive`), `mode` (`preview` or `apply`), `paused`, `exclude` (keys),

@@ -1,14 +1,14 @@
 ---
 name: okdata-baidu
-description: "Public Baidu data through okdata: index, tieba, get, trending board. 4 endpoints, $0.0025–$0.075 a call. Use when a task needs Baidu data. 通过 okdata 取百度公开数据：index、tieba、get、热榜。4 个接口，每次 $0.0025–$0.075。"
+description: "Public Baidu data through okdata: index, tieba, get, trending board, maps. 6 endpoints, $0.0025–$0.075 a call. Use when a task needs Baidu data. 通过 okdata 取百度公开数据：index、tieba、get、热榜、maps。6 个接口，每次 $0.0025–$0.075。"
 license: MIT
 ---
 
 # Baidu data with okdata
 
-> Baidu’s hot search: what China is searching for right now, with heat. (百度：百度热搜：全国网民当下在搜什么，带热度。)
+> China's biggest search engine: the hot search list with heat, Baidu Index for a keyword, how many pages of a site Baidu has indexed, the Tieba hot list, and Baidu Maps place search and one place's details with recent reviews. (百度：国内最大的搜索引擎：百度热搜（带热度）、关键词的百度指数、网站收录量、贴吧热议榜，以及百度地图地点搜索和地点详情（含最近评价）。)
 
-4 endpoints, $0.0025–$0.075 a call. Nothing here needs a Baidu account, cookie or QR login.
+6 endpoints, $0.0025–$0.075 a call. Nothing here needs a Baidu account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -18,6 +18,8 @@ license: MIT
 | Baidu Tieba hot list (百度贴吧热议榜): The Baidu Tieba hot discussion list: the forum topics talked about most right now, with rank, heat and link. | `baidu.tieba.trends.list` | nothing | $0.035 per call · about 30 board entries per page |
 | Baidu index count for a domain (百度收录量查询): How many pages of a domain Baidu has indexed (百度收录), as Baidu reports it now. For SEO checks on Chinese sites and competitors. | `baidu.get.site_index` | `domain` | $0.005 per call |
 | Baidu hot search (百度热搜): Baidu hot search: the 50 searches rising most across China right now, with rank and heat. | `baidu.trends.list` | nothing | $0.0025 per call · about 50 board entries per page |
+| Baidu Maps place search (百度地图地点搜索): Shops and places on Baidu Maps for a keyword in one Chinese city, or one district of it, 10 a page and about 200 a search at most: ID, name, link, category (categories has the path), address, phone, coordinates (latitude and longitude in GCJ-02, the system Amap and Tencent Maps use; ext has Baidu's own BD-09 ones), the number of reviews and a picture; ext has the province, city, district, street, area code, the opening hours as the page writes them, tags and more pictures. The ID goes to baidu.get.map_place. | `baidu.search.map_places` | `query`, `city` | $0.012 per call · about 10 results per page |
+| Baidu Maps place details (百度地图地点详情): One place on Baidu Maps by its ID from baidu.search.map_places or its map.baidu.com link: name, link, category (categories has the path), address, phone, coordinates (latitude and longitude in GCJ-02, the system Amap and Tencent Maps use; ext has Baidu's own BD-09 ones), the number of reviews and a picture; ext has the province, city, district, street, area code, the opening hours as the page writes them, tags and more pictures, and the rating out of 5 and spend per person where shown. ext also has up to 10 recent public reviews, each with its text, stars, time and pictures, without who wrote it. | `baidu.get.map_place` | `id` | $0.022 per call |
 
 ## How to call it
 
@@ -66,4 +68,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Baidu endpoint with its full contract: https://okdata.online/apis/baidu/?src=skill-okdata-baidu
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

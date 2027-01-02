@@ -1,0 +1,14 @@
+# Verified 2026-12-22 from the PyPI JSON API (https://pypi.org/pypi/<package>/json) and the Hugging Face model API. Re-check before relying on any entry.
+facts:
+  - key: efficient_sequence_architectures.mamba_ssm.latest
+    value: "2.3.2.post1 (2026-05-09)"
+    source: https://pypi.org/pypi/mamba-ssm/json
+    quote: '"version": "2.3.2.post1" (upload_time 2026-05-09T12:47:51)'
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: efficient_sequence_architectures.rwkv.latest
+    value: "0.8.32 (2026-02-11)"
+    source: https://pypi.org/pypi/rwkv/json
+    quote: '"version": "0.8.32" (upload_time 2026-02-11T01:37:05)'
+    verified: 2026-12-22
+    expires: 2027-03-22

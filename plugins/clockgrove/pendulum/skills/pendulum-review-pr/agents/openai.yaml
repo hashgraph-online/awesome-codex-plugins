@@ -1,0 +1,6 @@
+# Codex: never loaded on a user's prompt, only by an explicit $pendulum-review-pr mention (Pendulum's task card and prompts).
+interface:
+  display_name: "Objective review"
+  short_description: "The reviewer's instructions in a Pendulum run"
+policy:
+  allow_implicit_invocation: false

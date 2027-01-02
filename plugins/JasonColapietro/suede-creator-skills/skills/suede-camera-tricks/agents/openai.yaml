@@ -1,0 +1,6 @@
+interface:
+  display_name: "Suede Camera Tricks Skills"
+  short_description: "Make AI shots look filmed by setting the camera first"
+  default_prompt: "Use $suede-camera-tricks on this shot: [describe the scene and what the viewer should know after it]. Set the camera dials, write the prompt with real measurements, and tell me what to look for in the result."
+policy:
+  allow_implicit_invocation: true

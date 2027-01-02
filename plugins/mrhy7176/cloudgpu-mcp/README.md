@@ -243,6 +243,22 @@ To check the connection without a CloudGPU account, ask Antigravity to call
 
 The server also provides a `train_on_cloudgpu` prompt.
 
+## Robotics and embodied AI
+
+Three ready-made templates cover robot learning and simulation. Pass the template id to `estimate_cost`, then rent with `create_instance`.
+
+| Template | What is in it | Guide |
+|---|---|---|
+| `embodied-lerobot` | LeRobot (ACT, Diffusion Policy), MuJoCo with headless GPU rendering, ALOHA and PushT simulators | [Train an SO-101 arm](https://cloudgpu.app/guides/how-to-train-an-so-101-arm-on-a-cloud-gpu) · [MuJoCo headless](https://cloudgpu.app/guides/how-to-run-mujoco-headless-on-a-cloud-gpu) |
+| `isaac-lab` | Isaac Sim and Isaac Lab with RSL-RL and skrl. Runs on RTX-class GPUs only. You accept NVIDIA's license on first launch | [Isaac Lab](https://cloudgpu.app/guides/how-to-run-isaac-lab-on-a-cloud-gpu) |
+| `gazebo-ros2` | Gazebo Harmonic, ROS 2 Jazzy, Nav2 and SLAM Toolbox | [Gazebo and ROS 2](https://cloudgpu.app/guides/how-to-run-gazebo-and-ros-2-on-a-cloud-gpu) |
+
+The software is installed after the machine starts, so ask the agent to wait for the setup log named in the template description before it runs anything.
+
+> "Rent an RTX 4090 with the embodied-lerobot template, train ACT on lerobot/svla_so101_pickplace for 15,000 steps and download the last checkpoint. Budget $5."
+
+Memory for larger robot models: [GR00T N1.7](https://cloudgpu.app/guides/which-gpu-for-gr00t-n1-7) · [π0.5](https://cloudgpu.app/guides/which-gpu-for-pi0-5) · [SmolVLA](https://cloudgpu.app/guides/which-gpu-for-smolvla) · [all robot models](https://cloudgpu.app/guides/which-gpu-for-robot-models). To train without an agent or code, use [browser training](https://cloudgpu.app/robot-policy-training).
+
 ## Guardrails
 
 - **Bounded local MCP inputs.** A tool call may contain at most 10,000 combined array entries and object members, including nested values. Larger calls are rejected before tool-schema validation or API/SSH handlers. This includes inline ComfyUI workflows; simplify oversized workflows rather than splitting a paid operation or silently dropping fields. The stdio transport also retains its 10 MiB buffered-input limit. These are local MCP limits, not a claim about the remote service.
@@ -495,9 +511,9 @@ Dedicated storage budget is a separate, explicitly confirmed wallet reservation,
 
 Multipart resume keeps the same reservation and original file hash. GPU restore renewal is file-scoped, temporary and feature-gated; no general account key is installed on a GPU. Local fixtures do not certify TB-sized transfers. Backend automatic public-model preparation currently has a 600-second deadline: a 9.8GB Wan video case exceeded it on the measured link. Prepared images or explicitly reviewed bounded download commands need their own acceptance; do not promise that every size below the model byte limit loads in time.
 
-The Python SDK and optional framework adapters are under [`python/`](https://github.com/cloudgpu-app/cloudgpu-mcp/blob/main/python/README.md). PyPI publication requires an owner-configured Trusted Publisher. Real LangChain Core 1.8.0, OpenAI Agents SDK 0.24.0 and CrewAI 1.6.1 tool/invocation and anonymous HTTP acceptance passed; no paid model or GPU operation was used. See the Python README for exact scope and reproduction.
+The Python SDK and optional framework adapters are under [`python/`](https://github.com/cloudgpu-app/cloudgpu-mcp/blob/main/python/README.md). It covers quotes, Jobs, batches, instances and persistent files with the standard library only. The package is `cloudgpu-sdk`; the PyPI project named `cloudgpu` is unrelated. Real LangChain Core 1.8.0, OpenAI Agents SDK 0.24.0 and CrewAI 1.6.1 tool/invocation and anonymous HTTP acceptance passed; no paid model or GPU operation was used. See the Python README for exact scope and reproduction.
 
-The reviewed [Python SDK0.1.0 release](https://github.com/cloudgpu-app/cloudgpu-mcp/releases/tag/python-v0.1.0) has a public wheel, source distribution and SHA256SUMS. The public wheel was downloaded and its checksum and ten SDK tests passed. PyPI is not yet configured; use the exact release URL rather than an unrelated package. Hermes root installation and existing-owner private connection/catalog acceptance passed after packaging/profile fixes in cloudgpu-app/hermes-cloudgpu#5.
+Python SDK wheels, source distributions and SHA256SUMS are on the [releases page](https://github.com/cloudgpu-app/cloudgpu-mcp/releases). Hermes root installation and existing-owner private connection/catalog acceptance passed after packaging/profile fixes in cloudgpu-app/hermes-cloudgpu#5.
 
 ### Reproducible paid task cases
 

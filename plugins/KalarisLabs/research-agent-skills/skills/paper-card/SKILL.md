@@ -27,7 +27,7 @@ mostly of the second kind. Treat an unreviewed card as a draft.
    the grade in `name.quality.json`. A `tables-poor`, `math-poor` or `scan-poor` paper needs the PDF open
    beside the card for every number.
 2. **Read the whole paper**, not search hits (`paper_index.py read name.md`). Do not draft from the abstract alone.
-3. **Draft the card** as JSON (`python scripts/check_card.py --template`). One claim per factual statement:
+3. **Draft the card** as JSON (`python scripts/check_card.py --template`). One claim per factual statement, with a unique string ID:
 
 ```json
 {"paper": "calib.md", "title": "Calibration of neural networks",
@@ -62,7 +62,7 @@ mostly of the second kind. Treat an unreviewed card as a draft.
    drafter (a stronger one if you can), or to a human. It answers, per claim, `supported`,
    `misattributed`, `overstated` or `unclear` with a reason, as JSON. Then merge:
    `python scripts/check_card.py card.json --source papers_md/ --review verdicts.json`.
-   A claim is `accepted` only if it is `verified` **and** `supported`. Exit code 0 means every claim was accepted.
+   A claim is `accepted` only if it is `verified` **and** `supported`. With `--review`, exit code 0 means every claim was accepted; without it, exit code 0 means only the mechanical checks passed.
 6. **Fix and rerun** until it passes. Do not edit a claim to match a verdict you disagree with. Re-read the
    page, and ask the user when the paper itself is ambiguous.
 
@@ -85,4 +85,4 @@ mostly of the second kind. Treat an unreviewed card as a draft.
 
 `paper-corpus-rag` (conversion, grading, search and page-level reading), `citation-verification` (the
 bibliographic record), `fulltext-acquisition` (getting the PDF), `literature-review`,
-`systematic-review-prisma` (data extraction for reviews), `scholar-evaluation`.
+`systematic-review-prisma` (data extraction for reviews), `peer-review` (developmental review).

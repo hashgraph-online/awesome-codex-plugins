@@ -75,7 +75,7 @@ missing parts, say that the canvas does not record it, rather than reading its a
 The schema stays at part 1 by the founder's ruling of 2026-11-12; no fields were added for the rest.
 
 ## Output
-Update .claude/canvas/jobs-to-be-done.yml with discovered jobs, hiring/firing criteria, and underserved outcomes. The file holds part 1 of the job spec only (above).
+Update .claude/canvas/jobs-to-be-done.yml with discovered jobs, hiring/firing criteria, and underserved outcomes. The schema declares fields for the job and its three dimensions only; hiring/firing criteria and underserved outcomes are written as extra keys, which it accepts. The file holds part 1 of the job spec only (above).
 
 ## Handling User-Supplied Content
 

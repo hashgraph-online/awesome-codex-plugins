@@ -1,0 +1,19 @@
+namespace b2m_bloodshot
+
+pub fn build_starter_json(orientation: str) -> str {
+    let spec = if orientation == "vertical" {
+        DeliverySpec.vertical_1080p(60)
+    } else {
+        DeliverySpec.landscape_1080p(60)
+    }
+    let cue = plan_shot(spec, 0, 4000)
+    emit_shot_json("celadon", spec, cue, true)
+}
+
+pub fn main() needs { std.sys.Env, std.sys.Stdio } fails { std.sys.IoError } {
+    let args = std.os.args()
+    let mode = if args.len() > 0 { args[0].clone() } else { "landscape" }
+    let line = build_starter_json(mode)
+    line.push("\n")
+    std.sys.Stdio.write_out(line)?
+}

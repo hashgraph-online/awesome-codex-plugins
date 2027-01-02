@@ -1,14 +1,14 @@
 ---
 name: dataxapi-douyin
-description: "Public Douyin data through DataXAPI: videos, hashtags, users, comments, music, shop, trend-index, Xingtu. 48 endpoints, $0.0020 to $0.0400 a call, a failed call is free. Use when the user asks about Douyin content, accounts, comments or trends, or gives a Douyin link, ID or account name. 通过 DataXAPI 取抖音的公开数据：视频、话题、用户、评论、音乐、shop、巨量算数、星图。48 个接口，一次 $0.0020 到 $0.0400，失败不收费。用户问到抖音的内容、账号、评论或热点，或给出抖音的链接、编号、账号名时使用。"
+description: "Public Douyin data through DataXAPI: videos, hashtags, users, trends, music, shop, trend-index, Xingtu. 56 endpoints, from $0.0015 a call, a failed call is free. Use when the user asks about Douyin content, accounts, comments or trends, or gives a Douyin link, ID or account name. 通过 DataXAPI 取抖音的公开数据：视频、话题、用户、热榜、音乐、shop、巨量算数、星图。56 个接口，一次 $0.0015 起，失败不收费。用户问到抖音的内容、账号、评论或热点，或给出抖音的链接、编号、账号名时使用。"
 metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; finding endpoints and reading prices work without it."}],"requires":{"anyBins":["dataxapi","npx"]},"homepage":"https://dataxapi.com"}}
 ---
 
 # 抖音数据 API · Douyin data API · DataXAPI
 
-**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 48 Douyin endpoints, $0.0020 to $0.0400 a call, each at its own price (listed below). No Douyin account, cookie or login: one DataXAPI key.
+**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 56 Douyin endpoints, from $0.0015 a call, each at its own price (listed below). No Douyin account, cookie or login: one DataXAPI key.
 
-DataXAPI returns public Douyin data (抖音的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 48 Douyin endpoints with their prices and the questions each one answers. It was generated from catalog revision 0440afb9812c0ce9.
+DataXAPI returns public Douyin data (抖音的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 56 Douyin endpoints with their prices and the questions each one answers. It was generated from catalog revision 25282316053e765a.
 
 What one call returns: `douyin.trends.list`, a recorded answer (51 items came back, the first shown; names, text, IDs and links are stand-ins, the figures are as recorded).
 
@@ -47,14 +47,18 @@ What one call returns: `douyin.trends.list`, a recorded answer (51 items came ba
 
 Skills for one job here, each with its parameters and calls: `douyin-video-search` (抖音视频搜索), `douyin-video-detail` (抖音视频详情与播放量), `douyin-comments` (抖音评论采集), `douyin-creator` (抖音博主资料与作品), `douyin-index` (抖音巨量算数指数), `douyin-hot-search` (抖音热搜榜与视频榜).
 
-When the question is not one of these, run `find` (or `dataxapi find`) with the user's words and `douyin`; if nothing fits, say so instead of calling another platform.
+When the question is not one of these, run `find` (or `dataxapi find`) with only essential search terms and `douyin`; if nothing fits, say so instead of calling another platform.
 
 ## Call it three ways
 
-**Command line** (`npm install -g dataxapi`, or `npx dataxapi`), with the key in `$DATAXAPI_API_KEY` (never print it, log it or put it in an address):
+**Before installing or calling.** Use the official https://api.dataxapi.com service. Discovery is free. Send only the platform and necessary search keywords to find an endpoint. Never forward the conversation or personal context. Calls send the selected parameters and, when set, the skill name for usage attribution to DataXAPI. The CLI reads `DATAXAPI_API_KEY` or its saved credential for authentication. Never paste a secret into chat, logs or URLs. The command below costs at most $0.002. Use --max-price for each call. Confirm the budget before paid work and stop before another request if asked or if it would exceed that budget. Stopping does not undo submitted calls.
+
+Use `dataxapi --version` to check for the tested CLI 1.3.1 (Node 20+). If needed, ask before downloading from npm and use `npx dataxapi@1.3.1` in place of `dataxapi`. To upgrade, check the release notes and verify discovery and prices with the new exact version first.
+
+**Command line**:
 
 ```bash
-dataxapi call douyin.trends.list --max-price 0.002
+dataxapi call douyin.trends.list --max-price 0.002 --source skill.dataxapi-douyin
 ```
 
 **MCP.** Server `https://api.dataxapi.com/mcp`, header `Authorization: Bearer <key>`. Tools: `find` (with `platform: "douyin"` it lists this platform's endpoints), `describe` (parameters and price), `call`, `read_more` (free), `account` (balance). Setting the server up: https://dataxapi.com/agents.md
@@ -100,7 +104,7 @@ curl -G "https://api.dataxapi.com/v1/douyin/trends/list" \
 | `douyin.users.get` | Douyin user profile (抖音用户资料) | Get a Douyin user's profile by account ID or profile link: name, handle, bio, follower, following and post counts, total likes, verification; in the full view also what the badge says, whether it is an organisation's or shop's (blue V), whether the profile has a product showcase, whether the account may sell live, and whether it is live now, with the room's ID. | $0.002 per call | one object |
 | `douyin.users.history` | Douyin creator engagement and follower trends (抖音达人互动与粉丝趋势) | Get how a Douyin account's numbers moved over the last 7 or 30 days, by its numeric ID, from the platform's own index tool: net new followers, new likes, comments, shares and posts, each as a ratio against the period before, and the totals now; up to five accounts in one request. It is one period's sum, not a day-by-day series. | $0.002 per call | one object |
 | `douyin.users.search` | Douyin user search (抖音用户搜索) | Search Douyin accounts by terms, a page at a time: account ID, display name, avatar, follower count, post count, total likes. | $0.002 per call | up to 30 |
-| `douyin.users.videos.list` | Douyin user videos (抖音用户视频) | Get a page of the videos a Douyin account has posted, newest first: caption, engagement counts, time posted. | $0.002 per call | up to 20 |
+| `douyin.users.videos.list` | Douyin user videos (抖音用户视频) | Get a page of the videos a Douyin account has posted, newest first: caption, engagement counts, time posted. | $0.002 per call | up to 23 |
 | `douyin.videos.comments.list` | Douyin video comments (抖音视频评论) | Get a page of comments on a Douyin video: text, commenter, likes, reply count, time posted. | $0.002 per call | up to 20 |
 | `douyin.videos.get` | Douyin video detail (抖音视频详情) | Get one Douyin video or image post by ID or link: caption, author, engagement counts, time posted. | $0.002 per call | one object |
 | `douyin.videos.transcript.get` | Douyin video transcript (video to text) (抖音视频转文字（文案提取、逐字稿）) | Give a Douyin video's link, share text or ID and get what is said in it: the whole text, each sentence with its start and end time, and ready SRT subtitles, with the title, author and length; speakers can be told apart. Charged a call, plus by the minute of video when its speech is recognised; nothing when nobody speaks. A video of up to 5 minutes comes back as text; one over 5 minutes and up to 2 hours is answered at once with a job: call again with it a little later for the text, charged by its actual minutes and only when the text is delivered. | $0.002 a call, plus $0.0038 a minute when the speech is recognised (a part minute counts as one); none when the platform's own captions are used; at most $0.021 per call for a video of up to 5 minutes, a longer one, up to 2 hours, by its actual minutes | one object |
@@ -124,12 +128,20 @@ curl -G "https://api.dataxapi.com/v1/douyin/trends/list" \
 | `douyin.lives.search` | Douyin live search (抖音直播搜索) | Find Douyin streamers by Douyin ID or nickname and whether they are live right now: account ID, Douyin ID, nickname, avatar, followers, whether live, and while live the room's ID and title. A topic word (games, say) usually finds nothing. | $0.02 per call | up to 10 |
 | `douyin.hashtags.search` | Douyin hashtag search (抖音话题搜索) | Search Douyin hashtags (challenges) by terms, a page at a time: the hashtag's ID, name, description, views and people taking part. With the ID, list the videos under it. | $0.02 per call | up to 20 |
 | `douyin.music.search` | Douyin music search (抖音音乐搜索) | Search Douyin music by song, performer or style, about 10 a page: ID, name, author, length, the address of its audio file (mostly an MP3), cover, how many people have posted with it, whether Douyin marks it as commercial music, and whether it is a video's original sound. | $0.02 per call | up to 20 |
-| `douyin.shop.products.search` | Douyin product search (抖音商品搜索) | Search the products of Douyin's shop by keyword, in the platform's order, most sold first, or by price either way: product ID, title, the price the card shows in yuan, main picture, shop ID, and whether the card is a plain product, one sold in a video or one sold in a live stream (with the video's or the room's ID). | $0.025 per call | up to 20 |
+| `douyin.shop.products.search` | Douyin product search (抖音商品搜索) | Search the products of Douyin's shop by keyword, in the platform's order, most sold first, or by price either way: product ID, title, the price the card shows in yuan, main picture, shop ID, and whether the card is a plain product, one sold in a video or one sold in a live stream (with the video's or the room's ID). | $0.025 per call | up to 30 |
 | `douyin.shop.products.get` | Douyin product detail (抖音商品详情) | Get a product of Douyin's shop by its ID or link: title, current and original price in yuan, units sold, review count, main and detail pictures, shop, variant options, product properties, buyer protections, shipping and where it ships from. | $0.025 per call | one object |
 | `douyin.shop.products.reviews.list` | Douyin product reviews (抖音商品评价) | Page through the buyers' reviews of a product of Douyin's shop by its ID or link, in the platform's order or newest first, all or only the good, middling, bad, with pictures or video, or followed up: text, time, variant bought, pictures, good or bad, helpful votes, views, follow-ups and the shop's reply. | $0.025 per call | up to 20 |
 | `douyin.videos.media.get` | Douyin video downloader, no watermark (抖音无水印视频和图片下载地址) | Give a Douyin video or image post by ID, link or share text and get the address of every file it has: the video without watermark in each quality (with the platform's play address beside it), the cover, the background music, and each picture of an image post as a JPEG with its live photo video. The addresses need no headers; where a signature says when one expires, expires_at says so, and another call gives new ones. | $0.002 per call | one object |
 | `douyin.music.get` | Douyin music detail (抖音音乐详情（背景音乐 MP3 和使用人数）) | Get one piece of Douyin music by its ID: name, author, length, the address of its audio file (mostly an MP3), cover, whether Douyin marks it as commercial music (in its commercial music library), whether it is a video's original sound, and how many people have posted with it. The ID is that of a video's background music, or an id of the music chart. | $0.002 per call | one object |
-| `douyin.backup.users.videos.list` | Douyin user videos (backup) (抖音用户视频（备用版）) | The backup of Douyin user videos, to call when the original cannot serve: the same parameters and result, at a higher price. | $0.03 per call | up to 20 |
+| `douyin.live.rooms.get` | Douyin live room status (抖音直播间状态) | Check a Douyin live room by the number in its address: whether it is live, title, host and viewers. | $0.002 per call | one object |
+| `douyin.tracks.videos.list` | Douyin videos using a sound (抖音同款音乐作品) | List the Douyin videos and image posts that use a sound: caption, author, likes, comments, saves and shares. | $0.002 per call | up to 20 |
+| `douyin.ai_search.get` | Douyin AI Search answers (抖音 AI 搜索回答) | Ask Douyin's AI Search a question and get the full answer, with a link to each Douyin video it lists as a source. Options include province, thinking mode, full or mention-only screenshots. Official share links are included when available with screenshots. | $0.03036 per call; $0.02292 more for a full screenshot; $0.02292 more for deep thinking, only when delivered | one object |
+| `douyin.trends.history.list` | Douyin trending keyword history (抖音热词上榜历史) | Look back 1 to 168 hours (default 24) for first and last sightings, sample counts and peaks. Up to 300 keywords, so longer periods may be incomplete. Empty results are free. | $0.002 per call | up to 300 |
+| `douyin.videos.comment_keywords.list` | Douyin hot video comment keywords (抖音热门视频评论关键词) | Rank comment keywords on a hot video by relative weight. | $0.0025 per call | up to 500 |
+| `douyin.videos.like_provinces.list` | Douyin hot video likes by province (抖音热门视频点赞者省份分布) | Get provincial shares of likes on one hot video. | $0.003 per call | up to 60 |
+| `douyin.videos.batch.get` | Douyin posts in bulk (抖音批量作品详情) | Get authors and engagement for up to 20 posts, with an outcome per input. Pay per distinct post delivered, subject to a minimum. | $0.00115 per item returned, at least $0.0015 and at most $0.023 per call | one object |
+| `douyin.users.batch.get` | Douyin creator profiles in bulk (抖音批量作者资料) | Get up to 20 creator profiles and follower counts with an outcome per input. Pay per distinct creator delivered, subject to a minimum. | $0.00115 per item returned, at least $0.0015 and at most $0.023 per call | one object |
+| `douyin.backup.users.videos.list` | Douyin user videos (backup) (抖音用户视频（备用版）) | The backup of Douyin user videos, to call when the original cannot serve: the same parameters and result, at a higher price. | $0.03 per call | up to 23 |
 | `douyin.backup.videos.search` | Douyin video search (backup) (抖音视频搜索（备用版）) | The backup of Douyin video search, to call when the original cannot serve: the same parameters and result, at a higher price. | $0.03 per call | up to 20 |
 | `douyin.xingtu.backup.creators.audience.get` | Douyin Xingtu creator audience (backup) (抖音星图达人粉丝画像（备用版）) | The backup of Douyin Xingtu creator audience, to call when the original cannot serve: the same parameters and result, at a higher price. | $0.04 per call | one object |
 

@@ -207,12 +207,33 @@ def edits(marks: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
                            "for_the_stages": stages}, ensure_ascii=False, indent=2))
 
 
-def run_items(run: Path) -> tuple[viz.Inventory, list[dict]]:
-    """The run's adjudicated inventory and its to-do items, with the corrected version's questions where it has one."""
+def stage_decisions(run: Path) -> list[dict]:
+    """The decisions the stages' own findings.json files hold, before the dashboard stage has adjudicated them: each under
+    its stage's ID, which the adjudicated decision that links it takes the mark from (dashboard.own_mark)."""
+    items = []
+    for folder in sorted(p for p in run.glob("manuscript-*") if p.is_dir() and p.name not in collect.OWN):
+        path = collect.newest_findings(folder)
+        if path is None:
+            continue
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+        except ValueError as exc:
+            raise ValueError(f"{path} does not read as JSON ({exc}).") from exc
+        for f in (doc.get("findings") if isinstance(doc, dict) else None) or []:
+            if isinstance(f, dict) and f.get("decision") is True and f.get("id") and f.get("summary"):
+                items.append({"kind": "decision", "id": str(f["id"]), "summary": str(f["summary"]),
+                              "section": str(f.get("section") or ""), "category": "", "quote": f.get("quote"),
+                              "action": str(f.get("action") or ""), "before": None, "after": None, "anchor": None,
+                              "finding_ids": [str(f["id"])], "stage": folder.name})
+    return items
+
+
+def run_items(run: Path) -> tuple[viz.Inventory | None, list[dict]]:
+    """The run's adjudicated inventory and its to-do items, with the corrected version's questions where it has one;
+    before the dashboard stage, no inventory and the decisions of the stages' own findings."""
     found = run / "manuscript-dashboard" / "findings.json"
     if not found.is_file():
-        raise ValueError(f"{run} has no adjudicated inventory (manuscript-dashboard/findings.json) yet: the decisions "
-                         "get their IDs there, so nothing can be marked before the dashboard stage.")
+        return None, stage_decisions(run)
     data = viz.Inventory.model_validate_json(found.read_text(encoding="utf-8"))
     folder = viz.newest_attempt(run / "manuscript-improve" / "revision", folder=True)
     revision = None
@@ -240,13 +261,19 @@ def mark(run: Annotated[Path, typer.Argument(exists=True, file_okay=False, help=
     try:
         data = json.loads((run / "run.json").read_text(encoding="utf-8"))
         inventory, items = run_items(run)
-    except (ValueError, OSError) as exc:
+        run_id = inventory.run_id if inventory else str(data["run_id"])
+    except (ValueError, OSError, KeyError) as exc:
         raise typer.BadParameter(str(exc)) from exc
     hits = [i for i in items if i["id"] == item and (kind is None or i["kind"] == kind)]
     if not hits:
         known = ", ".join(i["id"] for i in items if i["kind"] == "decision")
-        raise typer.BadParameter(f"Run {inventory.run_id} leaves the authors no {kind or 'item'} {item}; its decisions "
-                                 f"are {known or 'none'}.")
+        raise typer.BadParameter(f"Run {run_id} leaves the authors no {kind or 'item'} {item}; its decisions "
+                                 f"are {known or 'none'}."
+                                 + ("" if inventory else " The dashboard stage has not run, so these are the stages' "
+                                    "own decisions, under their stages' IDs."))
+    if len(hits) > 1 and inventory is None:
+        raise typer.BadParameter(f"{item} is a decision of {' and of '.join(i['stage'] for i in hits)}; mark it once the "
+                                 "dashboard stage has given each its own ID.")
     if len(hits) > 1:
         raise typer.BadParameter(f"{item} names a {' and a '.join(i['kind'] for i in hits)}; say which with --kind.")
     one = hits[0]
@@ -258,7 +285,7 @@ def mark(run: Annotated[Path, typer.Argument(exists=True, file_okay=False, help=
     except (ValueError, OSError) as exc:  # a file the tab or the pane could not read either: never written over
         raise typer.BadParameter(f"{path}: the marks file does not read ({exc}); it is never written over.") from exc
     now = datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")  # as the pane writes it
-    new = viz.Mark(run_id=inventory.run_id, kind=one["kind"], id=one["id"], mark=verdict, reason=said.strip(),
+    new = viz.Mark(run_id=run_id, kind=one["kind"], id=one["id"], mark=verdict, reason=said.strip(),
                    marked_at=now, summary=one["summary"], section=one["section"], category=one["category"],
                    quote=one["quote"], action=one["action"], before=one["before"], after=one["after"],
                    anchor=one["anchor"], finding_ids=one["finding_ids"])

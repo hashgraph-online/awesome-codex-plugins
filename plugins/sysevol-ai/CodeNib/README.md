@@ -29,7 +29,7 @@ Grok Build reads it too:
 grok plugin install "sysevol-ai/CodeNib#plugins/codenib"
 ```
 
-CodeNib itself is a Python package (3.10 or later). Install it once, or let
+CodeNib itself is a Python package (3.11 or later). Install it once, or let
 the plugin run it through `uvx` if you have uv:
 
 ```bash

@@ -18,7 +18,7 @@
 8. Re-running `/quiver:design` against a node whose asset already exists does not throw, and does not delete the existing file -- the new export takes a suffixed name and the previous plan's references still resolve.
 9. A `save_screenshots` sandbox rejection prints the reported sandbox root and writes there, recording it as `screenshot_dir`.
 10. Step 5 emits an Anchor line for every node, and a Reconciliation line for every node whose anchor references excluded chrome.
-11. Step 6 resolves `codegraph_available` from a Glob on `.codegraph/*` and dispatches exactly one `quiver:code-navigator` agent, with literals in the prompt, and waits without polling.
+11. Step 6 resolves `lsp_available` and dispatches exactly one `quiver:code-navigator` agent, with literals in the prompt, and waits without polling.
 12. Step 7 auto-maps every value-matched variable and asks exactly one approval question regardless of how many rows are unmapped.
 13. Step 7's table carries a `Mode` column with one row per mode for any multi-mode variable, and alias values are resolved before matching.
 14. Step 8 asks commit strategy and the after-task check in one grouped `AskUserQuestion`, each question carrying its own header and each option a one-line description.
@@ -29,7 +29,9 @@
 16b. Extracting a component that is not the whole screen still records the enclosing screen frame in `figma_frame_size`, not the component's own box.
 17. Every applicable node spec carries `Fit:`, `Content:`, and `Route:` lines.
 18. The plan carries an `### Assets` section naming every exported file.
-19. Step 10 reads the plan back, verifies the assets exist, dispatches `quiver:plan-reviewer` exactly once, applies its findings, and offers the three-button handoff via `AskUserQuestion`.
+18b. Step 10 opens the reference image of each in-scope target node before the plan reviewer is dispatched. A spec with a wrong text, a missing element, or two swapped elements is corrected from `get_node`, never from the image, and one line reports how many images were checked and how many differences were corrected, not opened, or not settled. A plan that matches its image is left unchanged, and auto mode asks nothing.
+18c. With more than 8 target nodes, the 8 largest are opened and the rest are counted as not opened. A node longer than 2576 px on either side (1568 on models older than Claude 4.7) is counted as not opened too. With the Figma plugin closed before the check, the spec stays and the difference is printed as not settled.
+19. Step 10 reads the plan back, verifies the assets exist, dispatches `quiver:plan-reviewer` exactly once, applies the findings the plan does not contradict, prints one line for each it leaves out, and offers the three-button handoff via `AskUserQuestion`.
 20. `/quiver:design --auto` still asks every plan-time question -- file, nodes, unmapped tokens, build preferences, overwrite -- and the `--auto` token never reaches Step 3's node-ID resolution.
 21. `/quiver:design --auto` skips Step 10's handoff question entirely, prints `> Building.`, and invokes `design-build` with the plan path and `--auto` in the same run.
 22. Picking "Build it now" in the interactive handoff invokes `design-build` without `--auto`, so the build keeps its own prompts.
@@ -72,4 +74,5 @@
 - `save_screenshots` sandboxes `outputPath` to the MCP server's working directory, which is not always the project root. A rejection is a path problem, not a permissions problem.
 - `save_screenshots` infers the format from the `outputPath` extension. Passing a `format` that disagrees with the extension throws, and `scale` is ignored entirely for SVG and PDF.
 - `get_screenshot` returns base64 inside a JSON text blob rather than an inline image, so nothing in this skill can see it. Visual work goes through `save_screenshots` and a subsequent Read.
+- Read scales an image to the model's limit on its long edge: 2576 px on Claude 4.7 and later (a 750x8000 PNG arrives as 242x2576), 1568 px on older models. That is why the check skips very long nodes.
 - `get_variable_defs` returns `valuesByMode` keyed by `modeId`, and variable aliases stay unresolved as `{type: "VARIABLE_ALIAS", id}`. Both have to be walked client-side; neither arrives flattened.

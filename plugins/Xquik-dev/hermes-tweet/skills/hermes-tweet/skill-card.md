@@ -1,35 +1,34 @@
-# Hermes Tweet Skill card
+# Skill card
 
 This is a public self-assessment, not NVIDIA verification.
 
-Do not present Hermes Tweet as NVIDIA-verified unless the release also includes
-a clean SkillSpector scan report, Tier-3 eval data, `BENCHMARK.md`,
-`skill.oms.sig`, and signature verification instructions for the exact reviewed
-skill directory.
+Never claim NVIDIA verification without a clean SkillSpector scan report. The
+release also needs Tier-3 eval data, `BENCHMARK.md`, `skill.oms.sig`, and
+signature verification steps.
 
 ## Owner
 
 - Published by Xquik.
 - **Repository.** https://github.com/Xquik-dev/hermes-tweet
 - Licensed under MIT.
-- **Version.** 0.1.17
+- **Version.** 0.1.19
 - **Primary Skill.** `SKILL.md`
 
 ## Use case
 
-Hermes Tweet helps Hermes Agent users find X/Twitter endpoints, perform
-authenticated X/Twitter reads, and run explicitly approved X/Twitter workflow
-actions through the bundled Hermes Tweet tools.
+Hermes Tweet lets Hermes Agent users discover X (Twitter) endpoints and run
+authenticated reads. It also runs explicitly approved workflow actions through
+bundled Hermes Tweet tools.
 
 Use it for these tasks.
 
 - Searching tweets, reading tweet details, replies, and user profiles.
-- Preparing action previews for posts, replies, follows, direct messages,
-  monitors, webhooks, extraction jobs, media workflows, and giveaway draws.
+- Previewing posts, replies, follows, DMs, monitors, and webhooks. It also
+  previews extraction jobs, media workflows, and giveaway draws.
 - Keeping X/Twitter automation inside catalog-listed Xquik API routes.
 
-Do not use it for account connection, re-authentication, billing, credit top-up,
-support tickets, or direct HTTP fallback routes.
+Never use it for account connection, re-authentication, billing, or credit
+top-ups. It also excludes support tickets and direct HTTP fallbacks.
 
 ## Inputs and configuration
 
@@ -49,9 +48,9 @@ support tickets, or direct HTTP fallback routes.
   those tools.
 - **Shell.** Not required for normal operation. Use Hermes CLI commands only for
   installation and registry diagnostics.
-- **Files.** Not required for normal operation. Do not write reports, credentials,
-  logs, screenshots, or cached payloads unless the user asks for an explicit
-  export workflow.
+- **Files.** Not required for normal operation. Never write reports,
+  credentials, logs, screenshots, or cached payloads. Only write files for an
+  explicit export workflow.
 - **MCP.** Not required.
 
 ## Outputs
@@ -66,15 +65,15 @@ support tickets, or direct HTTP fallback routes.
 
 - `tweet_explore` has no external side effects.
 - `tweet_read` performs authenticated reads.
-- `tweet_action` may change account or workflow state only after explicit user
-  approval and only when the action gate is enabled.
+- `tweet_action` changes account or workflow state only with explicit user
+  approval. The action gate must also be enabled.
 
 ## Known risks and mitigations
 
 - **Broad requests.** Start with `tweet_explore`, prefer `tweet_read`, and require a
   user-approved endpoint plus payload before `tweet_action`.
-- **Exposed secrets.** Ask only for environment configuration, never key values, and
-  never put credentials in tool arguments.
+- **Exposed secrets.** Ask only whether environment variables exist, never key
+  values. Never put credentials in tool arguments.
 - **Guessed endpoints.** Accept only catalog-listed `/api/v1/...` paths. Reject direct
   HTTP fallbacks.
 - **Account changes.** Keep `HERMES_TWEET_ENABLE_ACTIONS=false` by default. Summarize

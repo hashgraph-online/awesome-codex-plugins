@@ -521,11 +521,12 @@ def package_spec_version(host: Dict[str, Any]) -> Optional[str]:
     package is still the previous version. A paragraph built from it at
     ``verified`` would recommend a spec the registry does not serve yet, from the
     bump through publication and the registry check, and for as long as either
-    fails. On this host that failure is silent: the plugin stays listed, the
+    fails. On that host the failure is easy to miss: the plugin stays listed, the
     exit code is 0, and nothing loads. So:
 
-    * before ``provenance.package`` is ``verified``, the paragraph is the
-      "not yet published" one and names the candidate, ``version``;
+    * before ``provenance.package`` is ``verified`` this is the candidate,
+      ``version``, which npm's paragraph does not print: it says that no release
+      works yet and names a local directory;
     * at ``verified`` it is the recommendation and names ``public_version``, the
       last version whose registry record validated, which moves only after
       that check passes.

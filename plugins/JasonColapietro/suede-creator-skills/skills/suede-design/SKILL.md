@@ -1,6 +1,6 @@
 ---
 name: suede-design
-description: "Use when asked \"review this UI diff\" or \"audit this flow\"; to design interface hierarchy, tokens, color, type, accessibility or a design system; run a whole-flow review; restyle a dashboard; or verify a visual build. NOT FOR: component state workbenches or live variants (use suede-component-lab), source-backed effect explanations (use suede-interface-explain), sales copy (use suede-copy), funnel architecture (use suede-site-alchemy), or general code/security review (use suede-code)."
+description: "Use when asked \"review this UI diff\" or \"audit this flow\"; to design interface hierarchy, tokens, color, type, accessibility or a design system; run a whole-flow review; restyle a dashboard to a new look; audit responsive viewports, debug UI motion or verify a visual build. NOT FOR: cleaning up a cluttered screen or dashboard that keeps its look (use suede-unslop-ui), only choosing a spacing, grid or breakpoint guide (use suede-design-guides), component state workbenches or live variants (use suede-component-lab), source-backed effect explanations (use suede-interface-explain), sales copy (use suede-copy), funnel architecture (use suede-site-alchemy), or general code/security review (use suede-code)."
 metadata:
   display-name: "Suede Design Skills"
 ---
@@ -59,6 +59,8 @@ exactly as the brand system defines them; never invent new ones.
 |---|---|
 | Audit a screen or complete flow | **Review:** read-only; read `references/interface-review.md`, then inspect the relevant domains. |
 | Review a branch, PR, commit range or working changes | **UI diff:** read-only; resolve exact base/head/scope, compare both sides and affected consumers. |
+| Viewport audit or breakpoint regression | **Responsive QA:** follow [viewport audit](references/viewport-audit.md) to sweep scoped routes and capture annotated evidence. |
+| A transition jumps, clips or misbehaves when interrupted | **Motion QA:** use [motion debugging](references/motion-qa.md) for slow replay, drag and reduced motion. |
 | A clear, small visual fix | **Fix:** reproduce, make the named edit, render, inspect again. |
 | New surface or ambiguous redesign | **Design:** use the brief and existing authorization; resolve material missing choices, then build within scope. |
 | Large redesign or launch surface with words | **Surface build:** delivery contract first, then layout and words together, then QA. |
@@ -145,6 +147,14 @@ editorial surface, nested bordered reading cards, system fonts or stationary
 buttons can be intentional and usable. Do not replace them with a preferred
 palette, font pairing or motion recipe. Fix the shared token/component cause
 before adding many leaf overrides; verify representative consumers afterward.
+
+**No layout rules in the project:** for an authorized new surface or system
+pass, read `references/layout-systems.md`. It picks one lead from six official
+guides (Apple, Material 3, Fluent 2, Carbon, Atlassian, Ant Design), gives its
+spacing steps, grid and breakpoints, and lists what to measure after each
+render. Project tokens and an installed component library always come first.
+Then use `references/interface-layout.md` for real content, long strings and
+states. `suede-design-guides` carries the same reference alone; load one of them.
 
 **Components the local system lacks:** consult
 `references/ui-component-sources.md` only for an authorized import. Existing
@@ -355,7 +365,9 @@ replace findings with praise or narrate internal routing steps.
 - The design change touches shared components, routing, auth, payments, or
   analytics → suede-code before the ship gate
 - Copy, layout, assets, and QA must run as coordinated parallel lanes →
-  suede-agent-teams
+  multi-agent coordination
+- Clean up a cluttered or generated-looking screen or dashboard that keeps its
+  look, controls and figures → suede-unslop-ui
 - Stress fixtures, state workbenches and live component variants →
   suede-component-lab
 - Read-only source-backed explanation of an effect or interaction mechanism →
@@ -363,7 +375,7 @@ replace findings with praise or narrate internal routing steps.
 - Build from a screenshot/design → this skill for local implementation and
   visual QA; use product-design:image-to-code only if actually available.
   Without it, inspect supplied pixels and implement in the existing stack.
-- The finished surface is ready to publish → suede-launch-packaging, only when
+- The finished surface is ready to publish → release preparation, only when
   destination-specific publication is authorized
 
 Routes name owners, not installed dependencies. Check runtime availability; if
@@ -375,6 +387,9 @@ capability. Do not invent tools or silently install another skill.
 [Worked contract](references/usage-contract.md) gives a bounded input, expected output and failure check for this workflow.
 
 ## Provenance
+
+Viewport and motion guidance also adapts Jakub Krehel’s documentation at
+`0c1a63218beb7600046ab5e8b5bd6b6518468a36` under the same MIT notice.
 
 Review and domain guidance selectively adapts documentation from
 [jakubkrehel/skills at 592aedc](https://github.com/jakubkrehel/skills/tree/592aedc44d7d5b3e29740984252902f3e5402a1c),

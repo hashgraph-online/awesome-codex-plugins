@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "attachment_memory": {
+      "command": "./scripts/attachment-memory",
+      "args": [
+        "mcp"
+      ],
+      "cwd": "."
+    }
+  }
+}

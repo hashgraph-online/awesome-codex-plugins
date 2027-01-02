@@ -1,6 +1,6 @@
 # Models: notes and quirks
 
-Limits come from the public model specs (`https://varg.ai/models/<model>.md`, catalog of 2026-10-31) and the varg-ai
+Limits come from the public model specs (`https://varg.ai/models/<model>.md`, catalog of 2026-12-22) and the varg-ai
 skill's catalog. "Observed" marks what our own paid runs showed. Credits are typical public prices; confirm each
 request with `estimate_cost` and report the billed amount with `get_job_cost`. Never quote money.
 
@@ -13,7 +13,11 @@ Routes table. Pin a route (pass its key as `model`) only when you need one of th
 | You have / want | Use |
 |---|---|
 | An approved still you love, and it must not change | `kling_v4` first frame (closest to the still) |
-| A person who must act: shout, sing, fight, dance | `seedance_2_5` (strongest body performance) |
+| Text only, and the cuts must land on written seconds | `kling_v4_5` |
+| A person who must act: shout, sing, fight, dance | `seedance_2_6`, or `seedance_2_5` for about 15% less (strongest body performance) |
+| People talking, on a budget | `muse_video_2` |
+| Ten or more reference images in one scene | `pixverse_v7` (≤30), `happy_wan` (≤50), `muse_video_2` (≤20) |
+| One take longer than 30 s | `kling_v4_5` and `happy_wan` (45 s), `pixverse_v7` (60 s) |
 | Several shots of one place with hard cuts in one take | `seedance_2_5` multi-shot with sheet + master refs |
 | A previz or rough clip whose camera and timing must be kept | `seedance_2_5` video-to-video |
 | A seamless move from one designed frame to another | `kling_v4` start + end frame, chained |
@@ -24,6 +28,18 @@ Routes table. Pin a route (pass its key as `model`) only when you need one of th
 ---
 
 ## Video
+
+### December 2026 models
+
+Each has its own skill with the prompt template, the failures and priced runs; this is the short version.
+
+| Model | Attach | Prompt habit that paid off | Watch out |
+|---|---|---|---|
+| Kling 4.5 (`kling_v4_5`) | nothing, or a first (and last) frame | timecodes: `0-3 s: ... 3-7 s: ...`, one action each | a 720p ask runs at 1080p; no references on varg yet |
+| Seedance 2.6 (`seedance_2_6`) | up to 30 images, videos, audio | give every file a role by name: `@Image1 is ...` | no photoreal person as a first frame; a logo-like mark can appear on gear, say "no logos" |
+| Muse Video 2 (`muse_video_2`) | 1 image = first frame, 2-20 = references | `Shot 1: ... Shot 2: ...` with a line of dialogue in quotes | 720p only; soft in fast fights |
+| PixVerse V7 (`pixverse_v7`) | 1 image = first frame, 2-30 = references | fill the whole length with timed beats | ran out of action at 3.8 s of 8 in our fight test; sound is off until `audio: true` |
+| FLUX 3.1 Video (`flux_3_1_video`, `_fast`) | up to 8 images, 8 videos, 8 audio | two or three references, not eight | adds moves nobody asked for |
 
 ### Seedance 2.5 (`seedance_2_5`)
 
@@ -92,7 +108,7 @@ Fast (about 30 s), 3-10 s, 16:9 and 9:16, native audio, first/last frame, multi-
 
 ### Video edits and finishing
 
-`id_v2v` (restyle from an edited first frame, keeping motion), `minimax_h3_max_recast` (swap people from up to four
+`minimax_h3_max_recast` (swap people from up to four
 photos, one clean full-body photo per person, never a sheet), `minimax_h3_max_extend` / `_insert`, `kling_v4` and
 `omni_flash_1_1` edit modes. Upscale only the final export: `seedvr_video` keeps pores; `topaz_video` can smooth
 faces. Observed: Seedance 480p clips upscaled to 1080x1920 were acceptable for a rough cut, not for faces in close-up.
@@ -100,6 +116,13 @@ faces. Observed: Seedance 480p clips upscaled to 1080x1920 were acceptable for a
 ---
 
 ## Images
+
+### Nano Banana 3 (`nano_banana_3`)
+
+The default since 2026-12-08: generates and edits, up to 10 references, size in `provider_options.fal.resolution`
+(1K / 2K / 4K / 8K), real transparency with `background: "transparent"`. Observed: a one-line edit changed 0.6-1.8% of the
+pixels, all inside the asked area. Quote every word that must appear and end with "no other text": it added two lines of
+its own to a magazine cover. Full guide: `nano-banana-3`.
 
 ### Nano Banana 2.1 (`nano_banana_2_1`)
 

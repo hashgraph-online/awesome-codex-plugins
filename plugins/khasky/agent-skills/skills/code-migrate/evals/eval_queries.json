@@ -1,0 +1,22 @@
+[
+  { "query": "Port the pricing engine in services/pricing from Python to Go. Results have to stay identical, finance reconciles against them.", "should_trigger": true, "split": "train" },
+  { "query": "we're moving off Express, migrate this API to Fastify without breaking any client", "should_trigger": true, "split": "train" },
+  { "query": "rewrite tools/packer.cpp in rust please", "should_trigger": true, "split": "train" },
+  { "query": "Convert our AngularJS admin panel to React, one screen at a time, both have to run side by side for a while.", "should_trigger": true, "split": "train" },
+  { "query": "The batch jobs are 12k lines of Perl nobody wants to touch. Get them onto Python and prove the output files don't change.", "should_trigger": true, "split": "train" },
+  { "query": "Move lib/ from JavaScript to TypeScript with real types, behavior must stay the same", "should_trigger": true, "split": "train" },
+  { "query": "I need this Java library available in Kotlin Multiplatform, can you carry it over module by module?", "should_trigger": true, "split": "validation" },
+  { "query": "take the legacy Fortran solver and redo it in C++, I have about 300 reference runs you can compare against", "should_trigger": true, "split": "validation" },
+  { "query": "Our Lambda functions are on a Ruby runtime that is being retired. Redo them in Node and tell me what behaves differently.", "should_trigger": true, "split": "validation" },
+  { "query": "replatform the Flask app onto Django, same endpoints, same responses", "should_trigger": true, "split": "validation" },
+  { "query": "Upgrade React from 18 to 19 and fix whatever the changelog says is breaking", "should_trigger": false, "split": "train", "belongs_to": "dependency-upgrade" },
+  { "query": "The image resizer is too slow. Keep it in Go but make it at least twice as fast on our benchmark.", "should_trigger": false, "split": "train", "belongs_to": "performance-optimize" },
+  { "query": "Should we rewrite the billing service in Rust or stay on Java? Compare the options and write it up for the team.", "should_trigger": false, "split": "train", "belongs_to": "design-doc-write" },
+  { "query": "Review the migrations folder, I'm worried about locks and about the down scripts", "should_trigger": false, "split": "train", "belongs_to": "database-audit" },
+  { "query": "This module has dead code and silly names left over from the old codebase, tidy it without changing what it does", "should_trigger": false, "split": "train", "belongs_to": "code-cleanup" },
+  { "query": "Write characterization tests for the legacy invoice parser before anybody refactors it", "should_trigger": false, "split": "train", "belongs_to": "test-write" },
+  { "query": "A teammate opened a PR that ports the scheduler from Python to Go. Check it before we merge.", "should_trigger": false, "split": "validation", "belongs_to": "code-review" },
+  { "query": "After we moved to the new runtime the totals are off by one cent on some orders. Find out why.", "should_trigger": false, "split": "validation", "belongs_to": "bug-fix" },
+  { "query": "перепиши README с русского на английский, структуру не меняй", "should_trigger": false, "split": "validation", "belongs_to": "translate-ru-en" },
+  { "query": "Explain how this old COBOL repo works, I just inherited it", "should_trigger": false, "split": "validation", "belongs_to": "code-explain" }
+]

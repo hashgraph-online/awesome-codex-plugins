@@ -1,0 +1,6 @@
+interface:
+  display_name: "Suede GTM Roadmap Skills"
+  short_description: "Decide which marketing channel to add next, and when"
+  default_prompt: "Use $suede-gtm-roadmap for [business]. Check that inquiries are answered and tracked, match channels to how our buyers buy, and put them in order. Give me the one step to take now, what has to be true before the next one starts, and what to leave for later."
+policy:
+  allow_implicit_invocation: true

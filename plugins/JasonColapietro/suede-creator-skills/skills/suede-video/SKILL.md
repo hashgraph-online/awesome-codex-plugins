@@ -1,6 +1,6 @@
 ---
 name: suede-video
-description: "Plan or produce marketing video with scripts, storyboards, shot and asset lists, consent-aware AI or avatar choices, programmatic rendering, edit decisions, pacing, export specs, and video-search metadata. Use when asked to \"turn this demo into a short video\" or build a repeatable production pipeline. NOT FOR: social calendars (use suede-social), clip-to-guide bridges (use suede-clip-to-guide), paid ad concepts (use suede-ad-creative), still images (use suede-image), or unapproved publishing."
+description: "Plan or produce marketing video with scripts, storyboards, shot and asset lists, consent-aware AI or avatar choices, programmatic rendering, edit decisions, pacing, export specs, and video-search metadata. Use when asked to \"turn this demo into a short video\" or to set up a production pipeline. NOT FOR: a steady weekly line of short videos (use suede-content-factory), only the camera part of a shot (use suede-camera-tricks), social calendars (use suede-social), clip-to-guide bridges (use suede-clip-to-guide), paid ad concepts (use suede-ad-creative), still images (use suede-image), or unapproved publishing."
 metadata:
   display-name: "Suede Video Skills"
   version: 2.2.1
@@ -464,6 +464,8 @@ and do not imply the blocker was resolved or that a render occurred.
 ## Routing
 
 - Use `suede-social` to choose channel strategy, cadence, and distribution.
+- Use `suede-camera-tricks` for the camera position, lens and movement of one shot.
+- Use `suede-content-factory` for short videos made every week.
 - Use `suede-clip-to-guide` when a clip has to bridge to an article, newsletter,
   or guide.
 - Use `suede-ad-creative` for paid video ad concepts and variants.

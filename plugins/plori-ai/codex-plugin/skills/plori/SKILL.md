@@ -120,10 +120,15 @@ Use `x_search` with a `query` for X posts. Choose `Latest` for recent posts or
 
 Use `reddit_search` with a `query` for discussions. Set `subreddit` to search one
 community. Pass the returned `after` cursor to fetch the next page of posts.
-Each search tool allows 1,000 free calls per account per UTC day.
+The first 20 X posts per account per UTC day are free, then each post returned
+costs $0.005. Reddit search allows 1,000 free calls per account per UTC day.
 
 ## Generate speech or an image
 
+- Use `speech_voices` to find a voice for free. Start with `{}` to browse or
+  narrow results with `query`, `native_language`, `gender`, `tag` or `name`.
+  If the result includes `next_offset`, send it as `offset` with the same filters.
+  Pass the selected voice's exact `id` as `voice` in `speech_generate`.
 - Call `speech_generate` with up to 1,000 characters of `text` per take. It returns
   a WAV link, duration and word timings for captions. To keep the same speaker,
   pass the returned `voice_id` as `voice` on the next call.

@@ -102,7 +102,7 @@ Check the real output against the requirements above first. The filter checks st
 | Engine scope, modes, and operations-as-part-of-done contract | user instruction, 2026-11-07 |
 | Public database skill gap review (DynamoDB, Cassandra, SQLite, cross-engine choice, rollback) | <https://github.com/planetscale/database-skills>, <https://github.com/supabase/agent-skills>, <https://github.com/neondatabase/postgres-skills>, <https://github.com/mongodb/agent-skills>, <https://github.com/redis/agent-skills>, read 2026-11-07 |
 | `EXPLAIN ANALYZE` executes the statement | <https://www.postgresql.org/docs/current/sql-explain.html> |
-| `[Hyper]` trigger-first description, bilingual package shape, and one-level reference rule | `instructions/skill/SKILL_AUTHORING.md` |
+| Trigger-first description, single-Markdown package shape, and one-level reference rule (checked 2026-12-10) | `instructions/skill/SKILL_AUTHORING.md`, `instructions/skill/references/skill-anatomy.md` |
 
 ### Evidence grade
 

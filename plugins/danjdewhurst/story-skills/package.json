@@ -1,6 +1,6 @@
 {
   "name": "story-skills",
-  "version": "0.29.0",
+  "version": "0.30.0",
   "description": "Agent skills and a companion CLI for planning, tracking, and drafting fiction in markdown.",
   "type": "module",
   "packageManager": "bun@1.4.2",
@@ -37,6 +37,7 @@
     "check:links": "node scripts/check-links.js",
     "check:package": "node scripts/check-package.js",
     "check:node-help": "node skills/story-maintenance/scripts/story.js --help",
+    "verify": "node scripts/verify.js",
     "release": "node scripts/release.js",
     "test:examples": "node scripts/check-examples.js",
     "eval:selftest": "node evals/run-evals.js --all evals/examples",

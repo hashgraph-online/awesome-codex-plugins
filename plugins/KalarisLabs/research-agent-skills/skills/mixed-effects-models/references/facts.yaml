@@ -1,0 +1,61 @@
+facts:
+  - key: lme4.cran_version
+    value: "2.1-0"
+    source: https://cran.r-project.org/package=lme4
+    quote: "Version: 2.1-0 ... Published: 2026-10-23"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: glmmtmb.cran_version
+    value: "1.1.15.2"
+    source: https://cran.r-project.org/package=glmmTMB
+    quote: "Version: 1.1.15.2 ... Published: 2026-09-29"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: emmeans.cran_version
+    value: "2.0.5"
+    source: https://cran.r-project.org/package=emmeans
+    quote: "Version: 2.0.5 ... Published: 2026-11-23"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: lmertest.cran_version
+    value: "3.2-1"
+    source: https://cran.r-project.org/package=lmerTest
+    quote: "Version: 3.2-1 ... Published: 2026-03-05"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: lmertest.ddf_options
+    value: 'ddf = c("Satterthwaite", "Kenward-Roger", "lme4")'
+    source: https://cran.r-project.org/web/packages/lmerTest/refman/lmerTest.html
+    quote: 'anova( object, ..., type = c("III", "II", "I", "3", "2", "1"), ddf = c("Satterthwaite", "Kenward-Roger", "lme4") )'
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: statsmodels.pypi_version
+    value: "0.15.0"
+    source: https://pypi.org/pypi/statsmodels/json
+    quote: "info.version = 0.15.0, requires_python >=3.10"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: pymer4.pypi_version
+    value: "0.9.3"
+    source: https://pypi.org/pypi/pymer4/json
+    quote: "info.version = 0.9.3, requires_python >=3.10"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: glmmfaq.singular_causes
+    value: "small numbers of random-effect levels (e.g. <5) and complex random-effects models"
+    source: https://bbolker.github.io/mixedmodels-misc/glmmFAQ.html
+    quote: "Singular fits commonly occur in two scenarios: small numbers of random-effect levels (e.g. <5)"
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: glmmfaq.kenward_roger
+    value: "K-R is the most reliable df approximation but may be expensive for large data"
+    source: https://bbolker.github.io/mixedmodels-misc/glmmFAQ.html
+    quote: "K-R is probably the most reliable option (Schaalje, McBride, and Fellingham 2002), although it may be prohibitively computationally expensive for large data sets."
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: lme4.sleepstudy.reference
+    value: "REML fit Reaction ~ Days + (Days | Subject): variances 612.1 and 35.1, corr 0.07, residual 654.9; fixed 251.41 (SE 6.82), 10.47 (SE 1.55)"
+    source: https://cran.r-project.org/web/packages/lme4/vignettes/lmer.pdf
+    quote: "Subject (Intercept) 612.1 24.74 ... Days 35.1 5.92 0.07 ... Residual 654.9 25.59 ... (Intercept) 251.41 6.82 36.84 ... Days 10.47 1.55 6.77"
+    verified: 2026-12-22
+    expires: 2027-12-22

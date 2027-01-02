@@ -58,7 +58,7 @@ On the consent page you pick an access level:
 
 | Scope | Role | What the agent may do |
 | --- | --- | --- |
-| `webly:content` | `content_editor` | Read sites and pages; create, update and publish CMS items and blog posts; upload assets |
+| `webly:content` | `content_editor` | Read sites and pages; create, update and publish CMS items and blog posts; upload assets; open and delete the files a site's code saved, private ones too |
 | `webly:edit` | `full_editor` | The above plus source files, deploys, publish / rollback / unpublish, CMS schema, domains |
 | `webly:admin` | `admin` | The above plus create/rename/delete websites, manage API keys, read the audit log |
 

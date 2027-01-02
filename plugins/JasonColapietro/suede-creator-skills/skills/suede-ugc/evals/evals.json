@@ -1,0 +1,29 @@
+{
+  "skill_name": "suede-ugc",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Turn this into swipe pages for our bakery: how to keep a sourdough loaf fresh. Navy and mustard, light background.",
+      "expected_output": "Should one idea to a page, eight pages or fewer; should edits the light color block; should never uses mustard as text on the light background; should marks facts the baker has to confirm on the page itself; should renders and looks at each picture, or says it could not.",
+      "assertions": [
+        "One idea to a page, eight pages or fewer",
+        "Edits the light color block",
+        "Never uses mustard as text on the light background",
+        "Marks facts the baker has to confirm on the page itself",
+        "Renders and looks at each picture, or says it could not"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Copy the layout of this creator's guide pages exactly for our brand.",
+      "expected_output": "Should does not copy another creator's layout, colors or wording; should asks what they like about the pages; should builds it in the bundled template.",
+      "assertions": [
+        "Does not copy another creator's layout, colors or wording",
+        "Asks what they like about the pages",
+        "Builds it in the bundled template"
+      ],
+      "files": []
+    }
+  ]
+}

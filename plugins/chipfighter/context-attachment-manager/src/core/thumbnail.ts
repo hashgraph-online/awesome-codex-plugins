@@ -1,9 +1,9 @@
-// Purpose: P3-3 — scaled-down PNGs for the panel, made from the inline images in the rollout. Only PNG is decoded;
-// other formats go to the panel as they are and the browser scales them.
+// Purpose: scaled-down PNGs for the panel, made from inline PNGs and baseline JPEGs.
 // Input: base64 image data and a maximum side length. Output: a PNG data URL, cached per content and size.
 
 import { createHash } from "node:crypto";
 import zlib from "node:zlib";
+import { JPEG_GRID_SIDE, JPEG_INPUT_BYTES, reducedJpeg } from "./jpeg-thumbnail.ts";
 import { LruCache } from "./memory.ts";
 import { decodePng } from "./png.ts";
 
@@ -35,7 +35,7 @@ export function shrink(width: number, height: number, rgba: Buffer, maxSide: num
   return { width: tw, height: th, pixels: out };
 }
 
-export function encodePngRgba(width: number, height: number, rgba: Buffer): Buffer {
+export function encodePngRgba(width: number, height: number, rgba: Buffer, profile?: Buffer): Buffer {
   const stride = width * 4;
   const raw = Buffer.alloc((stride + 1) * height);
   for (let y = 0; y < height; y++) rgba.copy(raw, y * (stride + 1) + 1, y * stride, (y + 1) * stride);
@@ -51,20 +51,33 @@ export function encodePngRgba(width: number, height: number, rgba: Buffer): Buff
   header.writeUInt32BE(height, 4);
   header[8] = 8;
   header[9] = 6;
-  return Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), chunk("IHDR", header), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
+  const color = profile ? chunk("iCCP", Buffer.concat([Buffer.from("ICC\x00\x00"), zlib.deflateSync(profile)])) : Buffer.alloc(0);
+  return Buffer.concat([Buffer.from("89504e470d0a1a0a", "hex"), chunk("IHDR", header), color, chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
 }
 
-export function pngThumbnail(base64: string, maxSide = 96): string | null {
-  const key = `${createHash("sha256").update(base64).digest("hex")}:${maxSide}`;
-  if (cache.has(key)) return cache.get(key)!;
+function thumbnail(base64: string, maxSide: number, format: "png" | "jpeg"): string | null {
+  const key = `${format}:${createHash("sha256").update(base64).digest("hex")}:${maxSide}`;
+  const hit = cache.get(key);
+  if (hit !== undefined) return hit;
   let result: string | null = null;
   try {
-    const png = decodePng(Buffer.from(base64, "base64"));
-    const small = shrink(png.width, png.height, png.pixels, maxSide);
-    result = `data:image/png;base64,${encodePngRgba(small.width, small.height, small.pixels).toString("base64")}`;
+    const bytes = Buffer.from(base64, "base64");
+    const decoded = format === "png" ? decodePng(bytes) : reducedJpeg(bytes, maxSide);
+    const small = shrink(decoded.width, decoded.height, decoded.pixels, maxSide);
+    const encoded = encodePngRgba(small.width, small.height, small.pixels, "profile" in decoded ? decoded.profile : undefined);
+    if (format === "png" || encoded.length < bytes.length) result = `data:image/png;base64,${encoded.toString("base64")}`;
   } catch {
     result = null;
   }
   cache.set(key, result);
   return result;
+}
+
+export function pngThumbnail(base64: string, maxSide = 96): string | null {
+  return thumbnail(base64, maxSide, "png");
+}
+
+export function jpegThumbnail(base64: string, maxSide = 96): string | null {
+  if (!Number.isInteger(maxSide) || maxSide < 1 || maxSide > JPEG_GRID_SIDE || base64.length > 4 * Math.ceil(JPEG_INPUT_BYTES / 3)) return null;
+  return thumbnail(base64, maxSide, "jpeg");
 }

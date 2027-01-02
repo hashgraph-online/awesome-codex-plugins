@@ -25,7 +25,8 @@ without running JavaScript.
 
 ## Storage
 
-- Posts in the project's database with a unique `external_id` (`remote_id` or `article.id`).
+- Posts in the project's database with a unique `external_id` (`remote_id` or `article.id`). It is
+  a text column (string, 64), never a numeric one: `article.id` is a UUID, and a number column turns it into 0.
   Serverless hosts have no lasting disk, so do not store posts or nonces in files there.
 - Delivery `id` in a table with a unique key; a repeat returns the stored answer.
 - Spent nonces in a shared store (cache or table with expiry), 600 seconds. Process memory is not
@@ -136,7 +137,8 @@ abort_unless(signature_ok($raw, $request->server->all(), 'POST', $path, config('
 abort_unless(Cache::add('justrank:'.$request->header('X-Nonce'), true, 600), 401);
 ```
 
-- Posts: migration with unique `external_id`, `updateOrCreate` on it; a `deliveries` table.
+- Posts: migration with a unique `external_id` (`string`, 64, never an integer column),
+  `updateOrCreate` on it; a `deliveries` table.
 - Blog pages: `web.php` routes with Blade views. Sitemap and RSS: routes returning an XML view with
   `Content-Type: application/xml`.
 - After changing env values on the server, rebuild the config cache.

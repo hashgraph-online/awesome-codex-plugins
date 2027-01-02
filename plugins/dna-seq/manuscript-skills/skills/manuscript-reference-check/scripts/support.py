@@ -439,11 +439,16 @@ def check_numbers(claim: str, quote: str) -> NumberCheck:
 
 UP_RE = re.compile(r"\b(?:increas\w*|higher|greater|more|elevat\w*|rais(?:e|ed|es|ing)|ris(?:e|es|ing)|rose|"
                    r"enhanc\w*|improv\w*|upregulat\w*|gain(?:s|ed)?|exceed\w*|larger|stronger|better|"
-                   r"outperform\w*)\b")
+                   r"outperform\w*|extend(?:s|ed|ing)?|prolong\w*|lengthen\w*)\b")
 DOWN_RE = re.compile(r"\b(?:decreas\w*|lower(?:ed|s|ing)?|reduc\w*|less|fewer|smaller|declin\w*|diminish\w*|"
                      r"downregulat\w*|impair\w*|loss|lose|lost|drop(?:s|ped)?|fell|fall(?:s|ing)?|weaker|worse|"
                      r"worst|poorer|attenuat\w*|underperform\w*)\b")
-NULL_RE = re.compile(r"\b(?:similar(?:ly)?|comparabl[ey]|unchanged|equivalent|indistinguishable|"
+# "Similar" is a null finding when it says two things did not differ, not when it says a result was seen again
+# ("similar outcomes were observed", "similar increases in lifespan").
+SEEN_AGAIN = (r"(?!\s+(?:\w+\s+)?(?:outcomes?|results?|findings?|observations?|patterns?|trends?|effects?|conclusions?|"
+              r"approach\w*|methods?|increas\w*|decreas\w*|reduc\w*|declin\w*|improve\w*|gains?|loss\w*|changes?|"
+              r"associations?)\b)")
+NULL_RE = re.compile(rf"\b(?:(?:similar(?:ly)?|comparabl[ey]|equivalent){SEEN_AGAIN}|unchanged|indistinguishable|"
                      r"no (?:significant |statistically significant |clear )?(?:difference|change|effect|association|"
                      r"correlation|relationship|link|evidence)|did not (?:differ|change|affect)|not (?:differ\w*|"
                      r"associated|correlated|significant\w*|related|linked)|independent of|unrelated|"
@@ -486,8 +491,14 @@ def polarity_terms(text: str) -> set[str]:
     return labels
 
 
+DISPUTED_RE = re.compile(r"\b(?:controversial|disputed|debated|conflicting|contradictory|inconsistent|mixed) *"
+                         r"(?:results?|findings?|evidence|reports?)?\b|\bwhether\b[^.]*\b(?:unclear|unknown|remains?)\b")
+
+
 def polarity_mismatch(claim: str, quote: str) -> list[str]:
     """Reasons the claim and the quote point different ways; empty when no mechanical reason was found."""
+    if DISPUTED_RE.search(normalise(quote)):  # it reports a dispute, not a direction
+        return []
     c, q = polarity_terms(normalise(strip_citations(claim))), polarity_terms(normalise(quote))
     reasons: list[str] = []
     directional = {"up", "down", "assoc"}
@@ -499,9 +510,9 @@ def polarity_mismatch(claim: str, quote: str) -> list[str]:
         if a in c and b not in c and b in q and a not in q:
             reasons.append(f"The claim states {_word(a)}, but the passage states {_word(b)}.")
     for label in ("up", "down", "assoc"):
-        if f"not_{label}" in c and label in q and f"not_{label}" not in q:
+        if f"not_{label}" in c and label not in c and label in q and f"not_{label}" not in q:
             reasons.append(f"The claim negates {_word(label)}, but the passage does not.")
-        if f"not_{label}" in q and label in c and f"not_{label}" not in c:
+        if f"not_{label}" in q and label not in q and label in c and f"not_{label}" not in c:
             reasons.append(f"The passage negates {_word(label)}, but the claim does not.")
     return list(dict.fromkeys(reasons))
 
@@ -1181,6 +1192,12 @@ def load_claims(path: Path, fetching: bool = False) -> tuple[list[ClaimIn], Path
         if not isinstance(item, dict):
             problems.append(f"{label}: expected a mapping of fields, got {type(item).__name__}")
             continue
+        if isinstance(item.get("sources"), dict):  # sample_claims.py: each marker's identifier; `source` names one
+            chosen = str(item.get("source") or "").strip()
+            if chosen in item["sources"]:
+                item = {**item, "source": item["sources"][chosen]}
+            elif not chosen and len(set(item["sources"].values())) == 1:
+                item = {**item, "source": next(iter(item["sources"].values()))}
         if fetching and not item.get("location"):
             item = {**item, "location": "not given yet"}
         try:
@@ -1428,6 +1445,8 @@ def run(claims_path: Path, online: bool, cache_dir: Path, shared: bool = True,
         text, info = texts[claim.source or ""]
         results.append(check_claim(claim, text, info.model_copy(deep=True)))
     summary = {status: sum(r.status == status for r in results) for status in STATUSES}
+    # A claim with two flags is counted under each, so a count of 0 never hides what set the exit code.
+    summary.update({flag: sum(flag in r.flags for r in results) for flag in FLAGGED})
     summary["claims"] = len(results)
     summary["with_secondary_markers"] = sum(bool(r.secondary_markers) for r in results)
     summary["sources_aimed_at_ai"] = len({r.source.given for r in results if r.source.aimed_at_ai})
@@ -1742,6 +1761,10 @@ def main(
     if json_out:
         json_out.write_text(report.model_dump_json(indent=2), encoding="utf-8")
     md = to_markdown(report)
+    failing = [f"{r.id} ({', '.join(STATUS_HEADING[f][0].lower() + STATUS_HEADING[f][1:] for f in r.flags if f in FLAGGED - {'polarity_mismatch'})})"
+               for r in report.results if set(r.flags) & (FLAGGED - {"polarity_mismatch"})]
+    if failing:
+        typer.echo(f"Exit 1 because of: {'; '.join(failing)}.", err=True)
     if md_out:
         md_out.write_text(md, encoding="utf-8")
         typer.echo(f"wrote {md_out}")

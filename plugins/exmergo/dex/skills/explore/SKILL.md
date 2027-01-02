@@ -120,7 +120,8 @@ the project edits, migrations and dev builds described below.
    `data.orchestration` each changed entry and its `status` (a
    `hand_edit_stands` row shows what the declarations give, not the person's
    text the file keeps), the `orphans` no trigger reaches, the `divergences`
-   (`edited`, `removed`, `outside_window`), and always `probe_cost.per_day`:
+   (`edited`, `removed`, `outside_window`), and, on Dagster, always
+   `probe_cost.per_day`:
    the price production pays each day to observe sources, which the person
    approves with the plan (`unknown` where it is, never free). A plan whose
    code location does not load is refused with the reason: fix the declaration
@@ -171,9 +172,11 @@ the project edits, migrations and dev builds described below.
    column that came back all NULL, a parent that vanished, or rows that
    multiplied is a defect to fix, not a data issue to report. Each record in
    `join_coverage`, `parent_population` and `temporal_contracts` is `satisfied`,
-   `contradicted` (a finding to fix), `not_applicable` (nothing to judge, such as
-   an empty input, which is not full coverage) or `unchecked` (its `reason_code`
-   says why, and it is not clean). The same holds for
+   `contradicted` (a finding to fix), `acknowledged` (a join finding a person
+   accepted in `.dex/config.yml`; adding one is never your decision),
+   `not_applicable` (nothing to judge, such as an empty input, which is not full
+   coverage) or `unchecked` (its `reason_code` says why, and it is not clean). The
+   same holds for
    `data.completion.obligations`: a `comparison` entry that is not `satisfied`
    (a rewrite applied uncompared, or compared without an `as_expected` or
    `equivalent` verdict) and an `incremental_replay` entry that is not
@@ -212,7 +215,8 @@ the project edits, migrations and dev builds described below.
    `refused` is a history not read, never a clean one. With
    `orchestration.vendor` set, `maintain verify` holds the schedule to the
    project (`deadline_unreachable`, `root_untriggered`,
-   `schedule_entry_dangling`, `orchestration_unloadable`) and `maintain check`
+   `schedule_entry_dangling`, `airflow_dependency_refused`,
+   `airflow_partitions_refused`, `orchestration_unloadable`) and `maintain check`
    adds `orchestration_stale` and `deadline_at_risk`. Their repairs, like a
    diagnosis's schedule steps, are plans for the transform workflow
    (`maintain reconcile orchestration`); Dex never starts a production run.
@@ -506,23 +510,39 @@ fetches the engine's dependencies from PyPI or your configured index.
    returns the dbt graph (sources, models, seeds, snapshots, semantic models,
    metrics) from the manifest, free and connectionless. Add `--for-plan <id>` to
    see which nodes a plan edited and reached and what checked each one. Relay
-   every `unchecked` node with its `reason_code`; never call it verified. Use
+   every `unchecked` node with its `reason_code`; never call it verified. For
+   "where does this column come from" pass `--column <model>.<column>`, and for
+   "what breaks if it goes" add `--downstream`. Read `data.completeness` before
+   you answer: an `indeterminate` model may read the column. Pass `--full` when an
+   `elided_*` count is not zero. The walk stops at a model that only filters on
+   the column, so add what is below each reader, metrics included, with
+   `--select <model> --downstream`. For "what reads this field of the payload" or
+   "which fields does nothing read", add `--json-paths` to a `--column` that holds
+   JSON, and never call a path unread while `json_paths.completeness` is
+   `incomplete`. Use
    `diagram` for joins and `transform references` for code sites.
 8. `explore query "<SELECT ...>" ["<SELECT ...>" ...]` answers questions the
    fixed commands do not. Read `${CLAUDE_SKILL_DIR}/references/probe-playbook.md`
    before writing a probe, and follow the query rules below.
-9. `explore cluster <object> [--features a,b] [-k N]` finds segments. Run `map`
+9. `explore shape <relation> --column <column>` answers what a text or JSON
+   column that holds JSON looks like inside: every path, its types, and how many
+   rows hold it. Run it before writing a staging model over such a column rather
+   than reading a few documents, because a rare field is what a few documents
+   miss. Read `data.content` first, then `present` against `counts.valid` for what
+   is optional, and relay `elided` and a `scan` that was a sample.
+10. `explore cluster <object> [--features a,b] [-k N]` finds segments. Run `map`
    first, so the inferred joins keep foreign keys out of the features. Read the
    notes before trusting a result: a cluster under 1% of the sample is an outlier
    pocket, so report it as outlier detection or re-run with `-k`, and when
    `sample_repeatable` is false, never compare one run with another.
-10. `explore semantic list|values|query` reads the semantic layer. Read
+11. `explore semantic list|values|query` reads the semantic layer. Read
    `${CLAUDE_SKILL_DIR}/references/semantic-playbook.md` before running a metric
    query, because a metric's `time_axis`, `filter`, and measures decide what the
    number is. Narrow `list` with `--metric` or `--for-dimension`; use `--search`
    to find matching metrics and what they reach. To discover a measure, dimension
    or semantic model that no metric uses yet, list without `--search` rather than
-   assuming an empty search result means the element is absent. Run
+   assuming an empty search result means the element is absent (a layer with no
+   metrics at all returns the elements that match). Run
    `values <dimension>` before writing a `--where`
    filter. On a native Ossie layer, `values` and `query` refuse and name the
    physical route instead (`explore profile`, then `explore query` on the
@@ -598,7 +618,7 @@ need is not described here.
 - On a metered connector, the scanning commands (`profile`, `map`,
   `relationships`, `query`, `cluster`, and a local `semantic values` or `query`)
   first return `needs_confirmation` with an estimate. Metadata (`connect test`,
-  `inventory`) is free.
+  `inventory`) is free. An inventory may offer a raw log's contract under `data.offer`.
 - When `.dex/config.yml` commits both `budget.ceiling` and
   `budget.session_ceiling` and the estimate fits `budget.ceiling`, re-issue the
   same command with `--confirm` alone and let `budget.ceiling` bind. Do not pick

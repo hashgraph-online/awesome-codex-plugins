@@ -1,0 +1,6 @@
+interface:
+  display_name: "ThinkShift"
+  short_description: "Route complex work to native agents at adaptive effort"
+  default_prompt: "Use $thinkshift to decide whether to delegate this task and choose suitable reasoning efforts."
+policy:
+  allow_implicit_invocation: true

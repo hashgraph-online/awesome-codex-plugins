@@ -1,6 +1,6 @@
 ---
 name: security
-description: Use when the operator wants to know which security mechanisms run in a repository, what the dependency advisories of its lockfiles mean, whether its install and publish settings are safe, or what steers the agent in this repo and on this host. Runs the read-only scripts/security.mjs in four modes (status, deps, posture, agent-setup) and routes "review" to the existing security-reviewer agent. Triggered by /security, "security status", "dependency advisories", "npm audit is red", "check the agent setup", "Sicherheitsstatus", "Abhängigkeiten prüfen". Not a vulnerability scanner or diff reviewer of its own, not for answering external advisory reports, and not for configuring the guards or hooks.
+description: 'Use for the security state of a repo or host: active guards, dependency advisories, install and publish settings, agent setup. Triggers: /security, "npm audit is red", "Sicherheitsstatus", "Abhängigkeiten prüfen". Not a code scanner.'
 metadata:
   user-invocable: 'true'
   argument-hint: '[status|deps|posture|agent-setup|review] [--ref <commit>]'

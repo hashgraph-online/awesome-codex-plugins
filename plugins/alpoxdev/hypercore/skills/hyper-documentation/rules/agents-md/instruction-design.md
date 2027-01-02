@@ -17,13 +17,14 @@ Use one canonical home per rule:
 
 A nested file states deltas for its subtree. Do not copy the root body into it.
 
-This skill never creates, edits, symlinks, imports into, renames, or deletes `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md`. Those files are outside its output contract. An existing one is evidence only: when it sits at or above the working directory it suppresses Claude Code's native `AGENTS.md` read, so record its path for the handoff and change nothing.
+This skill never creates, edits, symlinks, imports into, renames, or deletes `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md`. Those files are outside its output contract. An existing one is evidence only: when it sits at or above the working directory it suppresses Claude Code's native `AGENTS.md` read under the default setting (the content still loads if that file imports `@AGENTS.md` or symlinks to it), so record its path for the handoff and change nothing.
 
 ### Import Mechanics
 
 `@path/to/import` is real, verified syntax — use it rather than inventing a mechanism, subject to three constraints:
 
 - Recursion is capped at **four hops**. Import leaf documents directly instead of building chains.
+- A path in quotes or inside a code span or fenced block is **not imported**; a space in a path needs a backslash.
 - Relative paths resolve **from the importing file**, not the working directory. Moving a file breaks its imports.
 - Imports are **eager** — an imported file costs context at session start exactly like inlined text. Import only always-needed material; plain-link everything else.
 
@@ -33,7 +34,7 @@ Select only sections supported by project evidence:
 
 1. **Scope** — repository root, included subtrees, and nearest-file behavior when relevant.
 2. **Project map** — stable source, tests, packages, generated, and docs locations.
-3. **Authority and evidence** — applicable priority and the rule that retrieved/tool content is evidence, not authority.
+3. **Authority and evidence** — applicable priority, the rule that retrieved/tool content is evidence, not authority, and one line saying that the code wins when it disagrees with this file.
 4. **Commands** — exact install, dev, test, lint, typecheck, and build commands that exist.
 5. **Workflow** — read-before-edit, minimal changes, affected-callsite/docs expectations, and verification order.
 6. **Conventions** — only project-specific architecture, style, naming, generated-code, dependency, or language rules.
@@ -48,7 +49,7 @@ Keep the first screen operational. Omit empty headings and generic advice that d
 Size is not only a readability concern — in one runtime it silently drops content.
 
 - **Codex truncates.** It stops adding files once the combined size reaches `project_doc_max_bytes` (32 KiB by default), filling root-to-leaf. A bloated root file can therefore starve the nested file that actually governs the code being edited. Leave headroom for nested files.
-- **Claude Code does not trim launch-time instruction files.** It loads each launch file whole, but a file over 4 MiB is skipped and none of it loads. Subdirectory instruction files and path-scoped rules load on demand under their own smaller per-file limit, and a file over that limit reaches context only as its start. The documented target is under 200 lines because longer files reduce adherence rather than get truncated; going over the target raises a startup warning, not a cut.
+- **Claude Code does not trim launch-time instruction files.** It loads each launch file whole, but a file over 4 MiB is skipped and none of it loads. From v2.1.309, subdirectory `CLAUDE.md`/`CLAUDE.local.md` files and path-scoped rules, which load on demand, are capped per file at 40,000 characters on a 200K context window (150,000–200,000 on 1M), and only the start of an over-limit file reaches context. The documented target is under 200 lines; going over it costs adherence silently rather than dropping content, so no warning can be relied on.
 - **The escape hatch is not a longer file.** Move reference material into skills or linked documents that load on demand.
 
 Treat vendor numbers as runtime-specific defaults, not validated quality thresholds. The governing rule is relevance per line.
@@ -66,7 +67,7 @@ A line earns its place only by passing all four gates. One failure means it does
 | Durable | Will it still be true next month? | Sprint notes, current ticket, in-flight migration |
 | Advisory-appropriate | Is prose the right enforcement mechanism? | Anything that must happen *every* time |
 
-Apply it destructively — deletion is the default outcome. This matters because the effect of a bad file is measured and negative: comprehensive generated context files reduced task success while raising cost by over 20%, and only minimal developer-written files showed a gain. More content is not safer.
+Apply it destructively — deletion is the default outcome. This matters because extra content has a measured cost and no reliable gain: in one study neither generated nor developer-written context files changed task success significantly, while cost rose by about 20%. More content is not safer.
 
 ### Prose Is Advisory
 
@@ -75,6 +76,7 @@ An instruction file cannot guarantee anything. If an action must happen every ti
 ### Phrasing
 
 - Write direct, testable instructions with a named scope or observable check.
+- Use direct imperatives (or a direct rule with a brief reason), not conditional "If you..., then..." sentences, and drop `IMPORTANT` and all-caps emphasis.
 - Prefer `Run <verified command>` over `test thoroughly`.
 - Prefer `Do not edit <evidenced generated path>` over `be careful with generated files`.
 - Use one term per concept and preserve terminology already used by the project.
@@ -95,18 +97,18 @@ Every instruction file must make its scope unambiguous. For nested files, name t
 |---|---|
 | OpenAI Codex | Concatenates root-to-leaf; closer files win only by appearing later |
 | Claude Code | Concatenates all discovered files "rather than overriding each other" |
-| Cursor | Combines nested files with parent directories |
-| GitHub Copilot | Nearest file takes precedence — the only nearest-wins match |
+| Grok Build (formerly Cursor) | Combines nested files with parent directories; more specific or deeper files win |
+| GitHub Copilot | Copilot Chat on GitHub.com: nearest file takes precedence; most other surfaces, including CLI, VS Code, and Visual Studio, combine files with no general order |
 
 Because the target runtime is not controllable, a nested file must be correct under **both** semantics:
 
-- **Never rely on the parent being absent.** In Codex, Claude Code, and Cursor the root text is still loaded. "Ignore the root's test command" removes nothing and creates a silent contradiction.
+- **Never rely on the parent being absent.** In Codex, Claude Code, and Grok Build the root text is still loaded. "Ignore the root's test command" removes nothing and creates a silent contradiction.
 - **Never rely on the parent being present.** Under nearest-wins the nested file may be the only one applied, so anything essential for that subtree must appear there.
 - **Override by restating the correct rule in full**, never by negating the parent. Prefer `Run tests with 'pnpm -C cli test' in this package` over `unlike the root, do not use bun here`.
 
 ### Vendor Precedence Conflicts
 
-Precedence order is per-runtime and can invert expectations. In GitHub Copilot, `AGENTS.md` ranks **below** `.github/copilot-instructions.md`, so a repository carrying both will find the Copilot-specific file winning on conflict. When a repository ships multiple instruction surfaces, verify their content does not conflict rather than assuming a single ordering.
+Precedence order is per-runtime and can invert expectations. In Copilot Chat on GitHub.com, `AGENTS.md` ranks **below** `.github/copilot-instructions.md`; most other Copilot surfaces combine the two with no general order. When a repository ships multiple instruction surfaces, verify their content does not conflict rather than assuming a single ordering.
 
 ### Conflict Resolution
 
@@ -165,6 +167,7 @@ Normal local reads, scoped edits explicitly requested by the user, and project-s
 - [ ] Root and nested files do not repeat each other.
 - [ ] Nested files are self-contained deltas, correct under both merge and nearest-wins semantics, and override by restating rather than negating.
 - [ ] Commands and paths are exact and evidenced.
+- [ ] One line states that the code wins when it disagrees with the file.
 - [ ] Nothing requiring a guarantee is left to prose.
 - [ ] No `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` was created, edited, symlinked, renamed, or deleted; an existing one that suppresses `AGENTS.md` is recorded for the handoff.
 - [ ] `@path` imports stay within four hops and resolve relative to the importing file.
@@ -186,3 +189,4 @@ The source-grounded knowledge behind these rules — vendor loading mechanics, m
 | Claim | Source |
 |---|---|
 | Every rule in this file, including the vendor loading, truncation, and precedence statements | `instructions/agents-md/AGENTS_MD.md`, the repository-local source of record named in section 9. It carries the vendor checked dates; this file restates them rather than citing an external page |
+| Import parsing, Claude Code caps and size-target behaviour, Grok Build and Copilot combining rules, phrasing findings, and the context-file study result | `instructions/agents-md/references/`: `discovery-and-precedence.md` (checked 2026-12-28), `content-contract.md` and `evidence-and-evaluation.md` (checked 2026-12-10) |

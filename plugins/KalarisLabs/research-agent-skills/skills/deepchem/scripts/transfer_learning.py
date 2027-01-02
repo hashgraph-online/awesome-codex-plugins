@@ -16,7 +16,6 @@ for _ras_stream in (_ras_sys.stdout, _ras_sys.stderr):
         _ras_stream.reconfigure(encoding="utf-8", errors="replace")
 
 import argparse
-import deepchem as dc
 import sys
 
 
@@ -45,6 +44,8 @@ MODEL_EVALUATION = "Model Evaluation"
 
 def _default_metrics(task_type):
     """Return the standard classification or regression metrics for evaluation."""
+    import deepchem as dc
+
     if task_type == 'classification':
         return [
             dc.metrics.Metric(dc.metrics.roc_auc_score, name='ROC-AUC'),
@@ -98,6 +99,8 @@ def train_chemberta(train_dataset, valid_dataset, test_dataset, task_type='class
     Returns:
         Trained model and evaluation results
     """
+    import deepchem as dc
+
     print("=" * 70)
     print("Fine-tuning ChemBERTa")
     print("=" * 70)
@@ -137,6 +140,8 @@ def train_grover(train_dataset, test_dataset, task_type='classification', n_task
     Returns:
         Trained model and evaluation results
     """
+    import deepchem as dc
+
     print("=" * 70)
     print("Fine-tuning GROVER")
     print("=" * 70)
@@ -175,6 +180,8 @@ def train_molformer(train_dataset, valid_dataset, test_dataset, task_type='class
     Returns:
         Trained model and evaluation results
     """
+    import deepchem as dc
+
     print("=" * 70)
     print("Fine-tuning MolFormer")
     print("=" * 70)
@@ -210,6 +217,8 @@ def load_molnet_dataset(dataset_name, model_type):
     Returns:
         tasks, train/valid/test datasets, transformers
     """
+    import deepchem as dc
+
     # Map of MoleculeNet datasets
     molnet_datasets = {
         'tox21': dc.molnet.load_tox21,
@@ -256,6 +265,8 @@ def load_custom_dataset(data_path, target_cols, smiles_col, model_type):
     Returns:
         train, valid, test datasets
     """
+    import deepchem as dc
+
     print(f"\nLoading custom data from {data_path}...")
 
     # Choose featurizer based on model
@@ -415,6 +426,10 @@ def main():
 
         return 0
 
+    except ModuleNotFoundError as exc:
+        if exc.name == "deepchem":
+            parser.error("Install DeepChem with: pip install deepchem")
+        parser.error(f"Missing dependency: {exc.name}")
     except Exception as e:
         print(f"\nError: {e}", file=sys.stderr)
         import traceback

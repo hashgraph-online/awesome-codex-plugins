@@ -1,0 +1,107 @@
+[build-system]
+requires = ["hatchling>=1.24.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "thinkshift"
+version = "0.6.0"
+description = "Review plans, documents and specs in your agent. Check constraints and fix only failing items with an Agent Skill or a Python pipeline."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+authors = [
+  { name = "Zeno", email = "zh683@users.noreply.github.com" },
+]
+keywords = [
+  "ai-agents",
+  "agent-skills",
+  "multi-agent",
+  "reasoning-effort",
+  "thinking-budget",
+  "divergent-thinking",
+  "llm-orchestration",
+  "mcp",
+  "codex",
+  "antigravity",
+  "pydantic",
+  "yaml",
+  "cli",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: Software Development :: Libraries :: Python Modules",
+  "Typing :: Typed",
+]
+dependencies = [
+  "pydantic>=2.7.0",
+  "pyyaml>=6.0.1",
+  "rich>=13.7.0",
+]
+
+[project.optional-dependencies]
+gemini = ["google-genai>=3.8.0"]
+openai = ["openai>=1.60.0"]
+anthropic = ["anthropic>=2.10.0"]
+all = [
+  "google-genai>=3.8.0",
+  "openai>=1.60.0",
+  "anthropic>=2.10.0",
+]
+dev = [
+  "mypy>=1.11.0",
+  "pytest>=8.2.0",
+  "ruff>=0.6.0",
+  "types-PyYAML>=6.0.12",
+]
+
+[project.scripts]
+thinkshift = "thinkshift.cli:main"
+
+[project.urls]
+Homepage = "https://zh683.github.io/thinkshift"
+Repository = "https://github.com/zh683/thinkshift"
+Documentation = "https://github.com/zh683/thinkshift/blob/main/docs/research.md"
+Issues = "https://github.com/zh683/thinkshift/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/thinkshift"]
+
+[tool.hatch.build]
+artifacts = ["src/thinkshift/examples/*.yaml"]
+
+[tool.hatch.build.targets.wheel.force-include]
+".agents/plugins/thinkshift/plugin.json" = "thinkshift/assets/plugin.json"
+".agents/skills/thinkshift/SKILL.md" = "thinkshift/assets/SKILL.md"
+".agents/skills/thinkshift/agents/openai.yaml" = "thinkshift/assets/openai.yaml"
+".agents/skills/thinkshift/scripts/dispatch.py" = "thinkshift/assets/dispatch.py"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests", "examples"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_ignores = true
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["google", "google.*", "openai", "openai.*", "anthropic", "anthropic.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

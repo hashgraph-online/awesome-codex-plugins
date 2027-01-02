@@ -39,7 +39,7 @@ CREATE TABLE pii_vault (
 
 ### 1.2 Hashing com salt — feito do jeito certo
 
-Hash simples de campo de baixa entropia (CPF, CEP, telefone) é **reversível por força bruta** (CPF ≈ 210 milhões de combinações → segundos em GPU). Use HMAC com chave secreta (seção 1.1) ou, no mínimo, salt único por registro **sem guardar o salt junto** do dado de analytics.
+Hash simples de campo de baixa entropia (CPF, CEP, telefone) é **reversível por força bruta** (CPF tem espaço de 1 bilhão de combinações válidas, com ~210 milhões ativos → segundos em GPU). Use HMAC com chave secreta (seção 1.1) ou, no mínimo, salt único por registro **sem guardar o salt junto** do dado de analytics.
 
 ```sql
 -- ❌ ERRADO: reversível por brute force / rainbow table

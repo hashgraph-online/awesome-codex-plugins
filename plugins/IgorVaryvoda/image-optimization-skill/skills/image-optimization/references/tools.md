@@ -150,9 +150,9 @@ Sirv AI Studio fixes the source asset. The CDN still handles delivery (sizes, fo
 
 | Task | MCP tool (preferred) | REST endpoint |
 |------|----------------------|---------------|
-| Alt text for many images | `sirv_alt_text` | `POST /alt-text`, `POST /batch/alt-text` |
+| Alt text for many images | `sirv_generate_alt_text` | `POST /alt-text`, `POST /batch/alt-text` |
 | Transparent product cutouts | `sirv_remove_background` | `POST /remove-bg`, `POST /batch/remove-bg` |
-| Low-resolution masters | `sirv_upscale` | `POST /upscale`, `POST /batch/upscale` |
+| Low-resolution masters | `sirv_upscale_image` | `POST /upscale`, `POST /batch/upscale` |
 
 When the `sirv_*` MCP tools are available, call them directly. From code, use the REST API. Base URL: `https://www.sirv.studio/api/zapier`. Auth: `Authorization: Bearer sk_live_...`.
 

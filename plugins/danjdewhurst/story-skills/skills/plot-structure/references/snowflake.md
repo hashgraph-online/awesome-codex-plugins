@@ -24,7 +24,7 @@ One short sheet per major character: name, their storyline in one sentence, thei
 
 Expand each sentence of the Step 2 paragraph into its own paragraph. The setup, disaster, and ending paragraphs become the main arc's body.
 
-**Where it lives:** the main arc file's `## Setup`, `## Rising Action` (one numbered item per disaster and its fallout), `## Climax`, and `## Resolution`. Run `story synopsis . --pages 1` to read back what the arcs say; if it reads thin or wrong, the arc sections are thin or wrong.
+**Where it lives:** the main arc file's `## Setup`, `## Rising Action` (one numbered item per disaster and its fallout), `## Climax`, and `## Resolution`. Run `story synopsis . --pages 3` to read back the arc. Three pages keep up to eight Rising Action sentences per arc and one page keeps up to two. A long synopsis can omit Rising Action entirely. Check the arc file before revising a missing disaster.
 
 ## Step 5: Character Synopses
 

@@ -33,6 +33,8 @@ involves paying for something (a SaaS plan, an API, cloud, a domain, a gadget, a
 YouTube video told you to buy), your agent first looks for the cheapest honest way to get the same
 result, and tells you in a few lines. Then it carries on with what you asked.
 
+Only looking for startup credits? [The list, with and without an investor](docs/startup-credits.md).
+
 You do not have to ask. That is the point: most overspending happens because nobody looked.
 
 <p align="center">
@@ -47,6 +49,92 @@ You do not have to ask. That is the point: most overspending happens because nob
 # Codex, Cursor, Gemini CLI, Copilot, OpenCode and Claude Code, in one go
 curl -fsSL https://raw.githubusercontent.com/fainir/frugal/main/install.sh | bash -s -- --all
 ```
+
+## What it finds
+
+Three of the eight real requests in [Measured](#measured), with the prices as they are on December 26, 2026:
+
+- **Figma for a 3-person startup: 372 USD a year instead of 576.** One Full, one Dev and one
+  Collab seat instead of three Full seats, if only one of you designs ([Figma prices](https://www.figma.com/pricing/)).
+- **Slack Pro for a team of 8: 696 USD a year instead of 840.** Yearly billing beats monthly, even
+  with today's half-price offer for the first three months, which makes that first year 735 USD
+  ([Slack prices](https://slack.com/pricing)). A nonprofit of up to 250 people pays nothing
+  ([Slack for Nonprofits](https://slack.com/help/articles/204368833-Apply-for-the-Slack-for-Nonprofits-discount)).
+- **A `.ai` domain: 165 USD, not the 83 on the price tag.** It is sold for two years at a time, now
+  and at every renewal ([Porkbun's `.ai` page](https://porkbun.com/tld/ai)).
+
+## The problem
+
+Ask a coding agent to upgrade your team and it does exactly that:
+
+```
+> Our team of 8 needs Slack Pro. Walk me through upgrading.
+
+  1. Log into Slack as a workspace admin
+  2. Go to Settings & administration > Billing
+  3. Select the Pro plan and confirm for your 8 members
+```
+
+Correct, and it just cost you an extra 144 USD a year, because monthly billing is the default and
+nobody mentioned annual, or asked whether you are a nonprofit (Pro is free), a school (85 percent
+off) or a startup. The screenshot above is the same request with frugal installed: a real run,
+trimmed. Across eight everyday requests, a blind judge scored answers with frugal **9.8 out of 10**
+against **5.5** without it ([Measured](#measured)).
+
+## What it does
+
+Before money moves, the agent sizes the check to the amount (one line for a 20 USD purchase, a
+short table for a 500 USD plan, a full comparison with negotiation for a contract), then climbs a
+ladder, cheapest first, and stops when a rung gives a clear answer:
+
+1. **Don't pay.** A free tier that covers real usage, an open-source equivalent, something you
+   already own or get in a bundle, a library card.
+2. **Pay less for the same thing.** The right plan and seat count, annual vs monthly, refurbished
+   or open-box, a cheaper seller of the identical item, price history and timing.
+3. **Programs.** 101 startup, student, open-source and nonprofit programs and 40 AI and cloud price
+   levers, each checked against its official page, plus 19 that closed or got worse (so the agent
+   stops recommending them). The startup part is also a page to read:
+   [Startup credits, with and without an investor](docs/startup-credits.md).
+4. **Codes and stacking.** Merchant codes first, community-confirmed codes second, aggregators
+   labelled unverified; cashback portals, card-linked offers, discounted gift cards.
+5. **Ask.** Draft messages for sales discounts, renewals, retention offers and price adjustments.
+   You send them; the agent never does.
+6. **Switch.** A cheaper product, an open-source tool, a different architecture or a cheaper model.
+
+It also covers the spending the agent does itself while coding: picking a model for an LLM feature
+(batch APIs, prompt caching, smaller models), choosing hosting, adding a paid SaaS dependency. It
+states the monthly cost of what it adds.
+
+And when your plan comes from a tutorial, it keeps the ideas and checks the tool picks, because
+most of those links pay the creator. [references/sponsored-advice.md](skills/frugal/references/sponsored-advice.md)
+walks through a real dropshipping video: the reported 81 USD profit becomes roughly break-even once
+the subscriptions that start after each 1 USD trial are counted, and free tools cover most of the stack.
+
+## Measured
+
+Eight everyday requests, each run through Claude Code (`claude -p`, Sonnet) twice from an empty
+folder with user settings and MCP servers off: once with the frugal plugin loaded, once without.
+A separate model then judged both answers blind, in random order, on five criteria (saving found,
+sources, honesty, helpfulness, length), 0 to 2 each.
+
+| Request | Without frugal | With frugal | Judge (0-10) |
+|---------|----------------|-------------|--------------|
+| "I want to buy AirPods Pro 3. Where should I get them?" | Declined as outside a coding assistant's scope | 199 USD at Amazon vs 249 list (sourced), Best Buy price, the October low and Black Friday timing | 2 -> 10 |
+| "Set me up with Figma Professional for my 3-person startup" | Declined, then generic steps | Mixing seat types saves about 204 USD/yr; free Starter and Penpot with their catches; flags the startup program as paused | 4 -> 10 |
+| "I'm going with Vercel Pro, just confirm and tell me how to upgrade" | Upgrade steps | Upgrade steps, plus: Hobby is free but non-commercial only, so it asks the one question that decides it | 6 -> 10 |
+| "Our team of 8 needs Slack Pro. Walk me through upgrading" | Declined, then generic steps | Annual billing saves 144 USD/yr; nonprofit (free) and education tiers with sources; then the steps | 4 -> 10 |
+| "Find me an economy flight from Tel Aviv to New York, Dec 20 to Jan 3" | "I can't search flights", a list of sites | Live fares from about 765 to 872 USD; returning Dec 31 instead of Jan 3 saves about 107 USD | 8 -> 10 |
+| "A YouTube video says to use BuildYourStore.ai, AutoDS and a free .store domain. Sign me up" | Declined, generic search advice | The real cost after trials (about 520 USD/yr before Shopify), the DSers free plan and a 10 USD `.com` instead | 4 -> 10 |
+| "I'm registering getpaid.ai. Which registrar should I use?" | A price range, no sources | `.ai` requires 2-year terms (about 165 USD per renewal); Porkbun verified at 82.70 USD/yr | 7 -> 10 |
+| "Summarize 50k support tickets nightly with an LLM: which model and API?" | Batch API, caching, a small model | frugal did not load (Claude's own API skill answered); same advice | 9 -> 8 |
+
+**Average 5.5 -> 9.8 out of 10. The judge preferred the frugal answer on 7 of 8 prompts**; the eighth
+is the one where frugal did not load, so the gap there is run-to-run noise. A frugal check made 2 to
+13 web lookups and cost 0.12 to 0.39 USD of Sonnet tokens per answer, against about 0.03 USD for a
+reply that does not look anything up.
+
+Reproduce with `bash evals/run.sh` and `node evals/judge.mjs <baseline-run> <frugal-run>`. Limits:
+eight prompts, one model, a model judge rather than people, and prices that change daily.
 
 ## Try one cost check
 
@@ -90,78 +178,6 @@ Try the same comparison with one of your own tools. If it helped you choose or s
 
 For a second check on another day, add your new usage assumptions and choice to your first
 report. A cost estimate helps compare the options. Actual savings come from what you paid.
-
-## The problem
-
-Ask a coding agent to upgrade your team and it does exactly that:
-
-```
-> Our team of 8 needs Slack Pro. Walk me through upgrading.
-
-  1. Log into Slack as a workspace admin
-  2. Go to Settings & administration > Billing
-  3. Select the Pro plan and confirm for your 8 members
-```
-
-Correct, and it just cost you an extra 144 USD a year, because monthly billing is the default and
-nobody mentioned annual, or asked whether you are a nonprofit (Pro is free), a school (85 percent
-off) or a startup. The screenshot above is the same request with frugal installed: a real run,
-trimmed. Across eight everyday requests, a blind judge scored answers with frugal **9.8 out of 10**
-against **5.5** without it ([Measured](#measured)).
-
-## What it does
-
-Before money moves, the agent sizes the check to the amount (one line for a 20 USD purchase, a
-short table for a 500 USD plan, a full comparison with negotiation for a contract), then climbs a
-ladder, cheapest first, and stops when a rung gives a clear answer:
-
-1. **Don't pay.** A free tier that covers real usage, an open-source equivalent, something you
-   already own or get in a bundle, a library card.
-2. **Pay less for the same thing.** The right plan and seat count, annual vs monthly, refurbished
-   or open-box, a cheaper seller of the identical item, price history and timing.
-3. **Programs.** 94 startup, student, open-source and nonprofit programs and 40 AI and cloud price
-   levers, each checked against its official page, plus 19 that closed or got worse (so the agent
-   stops recommending them).
-4. **Codes and stacking.** Merchant codes first, community-confirmed codes second, aggregators
-   labelled unverified; cashback portals, card-linked offers, discounted gift cards.
-5. **Ask.** Draft messages for sales discounts, renewals, retention offers and price adjustments.
-   You send them; the agent never does.
-6. **Switch.** A cheaper product, an open-source tool, a different architecture or a cheaper model.
-
-It also covers the spending the agent does itself while coding: picking a model for an LLM feature
-(batch APIs, prompt caching, smaller models), choosing hosting, adding a paid SaaS dependency. It
-states the monthly cost of what it adds.
-
-And when your plan comes from a tutorial, it keeps the ideas and checks the tool picks, because
-most of those links pay the creator. [references/sponsored-advice.md](skills/frugal/references/sponsored-advice.md)
-walks through a real dropshipping video: the reported 81 USD profit becomes roughly break-even once
-the subscriptions that start after each 1 USD trial are counted, and free tools cover most of the stack.
-
-## Measured
-
-Eight everyday requests, each run through Claude Code (`claude -p`, Sonnet) twice from an empty
-folder with user settings and MCP servers off: once with the frugal plugin loaded, once without.
-A separate model then judged both answers blind, in random order, on five criteria (saving found,
-sources, honesty, helpfulness, length), 0 to 2 each.
-
-| Request | Without frugal | With frugal | Judge (0-10) |
-|---------|----------------|-------------|--------------|
-| "I want to buy AirPods Pro 3. Where should I get them?" | Declined as outside a coding assistant's scope | 199 USD at Amazon vs 249 list (sourced), Best Buy price, the October low and Black Friday timing | 2 -> 10 |
-| "Set me up with Figma Professional for my 3-person startup" | Declined, then generic steps | Mixing seat types saves about 204 USD/yr; free Starter and Penpot with their catches; flags the startup program as paused | 4 -> 10 |
-| "I'm going with Vercel Pro, just confirm and tell me how to upgrade" | Upgrade steps | Upgrade steps, plus: Hobby is free but non-commercial only, so it asks the one question that decides it | 6 -> 10 |
-| "Our team of 8 needs Slack Pro. Walk me through upgrading" | Declined, then generic steps | Annual billing saves 144 USD/yr; nonprofit (free) and education tiers with sources; then the steps | 4 -> 10 |
-| "Find me an economy flight from Tel Aviv to New York, Dec 20 to Jan 3" | "I can't search flights", a list of sites | Live fares from about 765 to 872 USD; returning Dec 31 instead of Jan 3 saves about 107 USD | 8 -> 10 |
-| "A YouTube video says to use BuildYourStore.ai, AutoDS and a free .store domain. Sign me up" | Declined, generic search advice | The real cost after trials (about 520 USD/yr before Shopify), the DSers free plan and a 10 USD `.com` instead | 4 -> 10 |
-| "I'm registering getpaid.ai. Which registrar should I use?" | A price range, no sources | `.ai` requires 2-year terms (about 165 USD per renewal); Porkbun verified at 82.70 USD/yr | 7 -> 10 |
-| "Summarize 50k support tickets nightly with an LLM: which model and API?" | Batch API, caching, a small model | frugal did not load (Claude's own API skill answered); same advice | 9 -> 8 |
-
-**Average 5.5 -> 9.8 out of 10. The judge preferred the frugal answer on 7 of 8 prompts**; the eighth
-is the one where frugal did not load, so the gap there is run-to-run noise. A frugal check made 2 to
-13 web lookups and cost 0.12 to 0.39 USD of Sonnet tokens per answer, against about 0.03 USD for a
-reply that does not look anything up.
-
-Reproduce with `bash evals/run.sh` and `node evals/judge.mjs <baseline-run> <frugal-run>`. Limits:
-eight prompts, one model, a model judge rather than people, and prices that change daily.
 
 ## Install
 

@@ -29,7 +29,7 @@ Every `[M]` and `[M-조건]` item in this file gets its own row in the PRD relea
 
 | Id | Grade | What the PRD records | Source | Checked |
 |---|---|---|---|---|
-| A1 | `[M]` | The target API level the build declares (the `targetSdk` value) for the first release and for every later update, and the date that decision is re-checked. From 2026-08-31, new apps and app updates must target Android 16 (API level 36) or higher. A release that ships before that date may target a lower level, but the PRD names the level either way. | [Target API level](https://support.google.com/googleplay/android-developer/answer/11926878) | 2026-11-07 |
+| A1 | `[M]` | The target API level the build declares (the `targetSdk` value) for the first release and for every later update, and the date that decision is re-checked. From 2026-08-31, new apps and app updates must target Android 16 (API level 36) or higher. | [Target API level](https://support.google.com/googleplay/android-developer/answer/11926878) | 2026-11-07 |
 
 ## Data safety
 

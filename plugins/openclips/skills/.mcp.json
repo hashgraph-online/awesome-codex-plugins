@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "oc-mcp": {
+      "type": "stdio",
+      "command": "bash",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/scripts/run-mcp.sh"
+      ],
+      "env": {
+        "CLAUDE_PLUGIN_OPTION_OPENCLIPS_API_KEY": "${user_config.openclips_api_key}"
+      }
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "bump-tools",
+  "version": "3.1.0",
+  "description": "All 36 non-AI audio mastering, cover art, stem prep, royalty audit, mix QC, DJ/live rig, tuner, hardware physics, MIDI & promo tools gated by a free Bump.fm Artist Account.",
+  "author": {
+    "name": "Bump.fm",
+    "email": "hello@bump.fm",
+    "url": "https://bump.fm"
+  },
+  "homepage": "https://tools.bump.fm/mcp",
+  "repository": "https://github.com/BumpIntoPresent/bump-tools-mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "agent-skills",
+    "music",
+    "audio",
+    "mastering",
+    "lufs",
+    "stems",
+    "bpm",
+    "midi",
+    "tuner",
+    "streamable-http",
+    "bump-fm"
+  ],
+  "interface": {
+    "displayName": "Bump.fm Artist Audio & Rig Tools",
+    "shortDescription": "All 36 real audio DSP, mastering, stem, royalty & hardware tools",
+    "longDescription": "Run all 36 free non-AI music tools from tools.bump.fm directly inside your AI agent: Track Report, Quick Master, EBU R128 LUFS Loudness Meter, Release Readiness & Split Sheet PDF, Cover Art Studio checks & 7-size Canvas specs, MP3/WAV/FLAC/M4A Metadata Tagger, Lossless Audio Converter, Release Planner ICS, Stem Prep multitrack QC & session sheets, RoyaltyLedger CSV audit, Spotify Playlist Forensics, ClickBridge Smart Links & Meta CAPI, DirectBeat TagLock & licenses, MixTranslate & REW acoustics, ZeroWUP STFT repair, CrateVault sample library, RawTake vocal review, SlowTab speed-ramp practice, StickBridge Rekordbox/Traktor/VDJ migration & Fake-FLAC check, StageCue ChordPro/Nashville & split FOH/click stems, Tuner & Drone (41 tunings / 9 instruments), RigPhysics (238 pedals / 25 PSUs / string tension / drill SVG), SerialBench (18-brand decoder), PluginCapsule DAW audit, BPM/Key, MIDI, Lyrics/Rhymes, Beat Chopper & Viral Hook Clipper. Free forever with a verified Bump.fm Artist Account.",
+    "developerName": "Bump.fm",
+    "category": "Music & Audio",
+    "capabilities": [
+      "Interactive"
+    ],
+    "websiteURL": "https://tools.bump.fm/mcp",
+    "supportURL": "https://tools.bump.fm/auth.md",
+    "privacyPolicyURL": "https://bump.fm",
+    "defaultPrompt": [
+      "Run bump_track_report on my WAV master and tell me what to fix before release.",
+      "Audit my DistroKid royalty CSV with bump_royalty_ledger and check for missing payouts.",
+      "Prepare my multitrack stems with bump_stem_prep and generate a mixer session sheet."
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png",
+    "screenshots": [],
+    "brandColor": "#7243EF"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

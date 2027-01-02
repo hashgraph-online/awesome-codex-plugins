@@ -52,17 +52,23 @@ entirely coincidental.
 
 First edition {Month YYYY}
 
-ISBN {ebook ISBN} (ebook)
+ISBN {ebook ISBN} (ebook)\
 ISBN {paperback ISBN} (paperback)
 
-Published by {Publisher or imprint}
+Published by {Publisher or imprint}\
 {Publisher website}
 
-Cover design by {name}
+Cover design by {name}\
 Edited by {name}
 
 {Permissions credits, one per line}
 ```
+
+The builds join consecutive lines into one paragraph. The backslash at the
+end of a line keeps the break, so each ISBN, credit, and website prints on a
+line of its own. End every permissions credit except the last with one too,
+and when you leave out the last line of a group, drop the backslash of the
+line before it.
 
 ## Optional Lines
 

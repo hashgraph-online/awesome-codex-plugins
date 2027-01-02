@@ -288,7 +288,7 @@ Before implementation, return:
 ## Routing
 
 - Use `suede-lead-magnets` for the asset that feeds a nurture sequence.
-- Use `suede-churn-prevention` for cancellation, save, and dunning strategy.
+- Use retention planning for cancellation, save, and dunning strategy.
 - Use `suede-onboarding` for in-product activation and `suede-copy` for destination-page copy.
 - Use `suede-ab-testing` for sequence experiments and `suede-revops` for lifecycle-stage orchestration.
 - Use `suede-sms` when the same lifecycle program should also reach people by text: SMS layers on top of email, it does not replace it.

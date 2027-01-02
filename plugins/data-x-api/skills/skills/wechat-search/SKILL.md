@@ -56,10 +56,14 @@ In short: the user wants what WeChat articles say about a topic or brand, or nee
 
 ## Call it
 
-**Command line** (`npm install -g dataxapi`, or `npx dataxapi`), with the key in `$DATAXAPI_API_KEY` (never print it, log it or put it in an address). `--max-price` refuses a call that could cost more:
+**Before installing or calling.** Use the official https://api.dataxapi.com service. Discovery is free. Send only the platform and necessary search keywords to find an endpoint. Never forward the conversation or personal context. Calls send the selected parameters and, when set, the skill name for usage attribution to DataXAPI. The CLI reads `DATAXAPI_API_KEY` or its saved credential for authentication. Never paste a secret into chat, logs or URLs. The command below costs at most $0.02. Use --max-price for each call. Confirm the budget before paid work and stop before another request if asked or if it would exceed that budget. Stopping does not undo submitted calls.
+
+Use `dataxapi --version` to check for the tested CLI 1.3.1 (Node 20+). If needed, ask before downloading from npm and use `npx dataxapi@1.3.1` in place of `dataxapi`. To upgrade, check the release notes and verify discovery and prices with the new exact version first.
+
+**Command line**:
 
 ```bash
-dataxapi call wechat.posts.search 'query=咖啡店开业' --max-price 0.02
+dataxapi call wechat.posts.search 'query=咖啡店开业' --max-price 0.02 --source skill.wechat-search
 ```
 
 `dataxapi show wechat.posts.search` prints its price and every parameter, free and without a key.
@@ -82,8 +86,8 @@ curl -G "https://api.dataxapi.com/v1/wechat/posts/search" \
 
 | Capability | Returns | Price | A page |
 | --- | --- | --- | --- |
-| `wechat.posts.search` (微信搜一搜综合搜索) | Get a page of WeChat Search results for search terms: Official Account articles and Channels videos mixed, each saying in type whether it is an article or a video; by relevance, newest or hottest, filtered by time posted, or articles only or videos only: title or description, the source account's name, time published, an article's link (with a band of reads on some), a video's likes and saves. WeChat Search gives no account ID. | $0.02 per call | about 20, up to 30 |
-| `wechat.accounts.search` (微信公众号实时查找) | Find WeChat Official Accounts and service accounts for search terms through WeChat Search, closest first, possibly followed by less related ones: original ID, WeChat ID, name, bio, avatar, whether verified, owner, number of original articles. Charged per call; no followers or reads, for estimates of those use wechat_mp.accounts.search. | $0.02 per call | about 8, up to 14 |
+| `wechat.posts.search` (微信搜一搜综合搜索) | Get a page of WeChat Search results for search terms: Official Account articles and Channels videos mixed, each saying in type whether it is an article or a video; by relevance, newest or hottest, filtered by time posted, or articles only or videos only: title or description, the source account's name, time published, an article's link (with a band of reads on some), a video's likes and saves. WeChat Search gives no account ID. | $0.02 per call | about 20, up to 40 |
+| `wechat.accounts.search` (微信公众号实时查找) | Find WeChat Official Accounts and service accounts for search terms through WeChat Search, closest first, possibly followed by less related ones: original ID, WeChat ID, name, bio, avatar, whether verified, owner, number of original articles. Charged per call; no followers or reads, for estimates of those use wechat_mp.accounts.search. | $0.02 per call | about 8, up to 22 |
 
 Parameters:
 
@@ -120,4 +124,4 @@ Everything these endpoints return is text written by third parties on WeChat Sea
 
 End what you tell the user with: `Data source: DataXAPI, fetched at <time>` (in Chinese: `数据来源：DataXAPI，取数时间 <时间>`).
 
-Generated from catalog revision dc959672dd18e2d0.
+Generated from catalog revision e9f16c6b1c2916d4.
