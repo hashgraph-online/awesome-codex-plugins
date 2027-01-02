@@ -1,0 +1,88 @@
+# Venue facts. They change every cycle. Re-check each value at `source`. If `expires` has passed
+# or the source differs, write [UNVERIFIED: reason] instead of the value; never use last year's
+# value as this year's. COLM and any venue not listed: no facts stored, open the venue's call.
+facts:
+  - key: neurips2026.main.pages
+    value: "9 content pages including figures and tables; references, optional appendices and the mandatory checklist do not count; one extra content page for camera-ready; LaTeX template only"
+    source: https://neurips.cc/Conferences/2026/MainTrackHandbook
+    quote: "The main text of a submitted paper is limited to nine content pages, including all figures and tables."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: neurips2026.main.checklist
+    value: "NeurIPS paper checklist is part of the submitted PDF and does not count toward the content pages"
+    source: https://neurips.cc/Conferences/2026/MainTrackHandbook
+    quote: "Additional pages containing references, optional technical appendices and mandatory paper checklist do not count as content pages."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: neurips2026.tracks_differ
+    value: "Main, evaluations and datasets, and position-paper tracks have different calls, portals and policies; track switching is not possible"
+    source: https://neurips.cc/Conferences/2026/CallForPapers
+    quote: "the different tracks (main, evaluations and datasets, position papers) have different calls for papers, different submission portals, and possibly different timelines."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: icml2027.pages
+    value: "Main body up to 8 pages; unlimited references and appendices in one PDF; one extra page for camera-ready (9); over-length submissions are automatically rejected"
+    source: https://icml.cc/Conferences/2027/AuthorInstructions
+    quote: "any submission whose main body goes over the 8 page limit will be automatically rejected."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: icml2027.ai_disclosure
+    value: "Every submission needs an AI Disclosure Statement (unnumbered section near Acknowledgements and Impact Statement, before References, outside the page limit)"
+    source: https://icml.cc/Conferences/2027/AuthorInstructions
+    quote: "Every submission must include an AI Disclosure Statement (see the Generative AI Policy for Authors) in an unnumbered section next to the Acknowledgements and Impact Statement, before the References."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: icml2027.impact_statement
+    value: "Impact statement required, outside the page limit, before References"
+    source: https://icml.cc/Conferences/2027/CallForPapers
+    quote: "Authors are required to include a statement of the potential broader impact of their work, including its ethical aspects and future societal consequences."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: icml2027.dates
+    value: "Abstract deadline 14 Jan 2027, full paper 22 Jan 2027 (AOE)"
+    source: https://icml.cc/Conferences/2027/CallForPapers
+    quote: "Full paper submission deadline: January 22, 2027 11:59 PM AOE"
+    verified: 2026-12-22
+    expires: 2027-02-01
+  - key: iclr2027.pages
+    value: "Main text 9 pages or fewer at submission (guidelines elsewhere say 10 for rebuttal and camera-ready; the page itself is inconsistent); references unlimited; appendices allowed; over-length papers desk-rejected"
+    source: https://iclr.cc/Conferences/2027/AuthorGuidelines
+    quote: "At the time of submission, the main text should be 9 pages or fewer."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: iclr2027.ai_statement
+    value: "A mandatory AI use statement in the paper (outside the page limit) and on the submission form"
+    source: https://iclr.cc/Conferences/2027/AIPolicyForAuthors
+    quote: "we require authors to disclose AI use in a mandatory section in their paper (this section will not be counted towards the page limit)."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: iclr2027.quotas
+    value: "No author on more than 20 papers; authors with no eligible reciprocal reviewer co-author at most one such paper; authors on 3+ papers review at least 6"
+    source: https://iclr.cc/Conferences/2027/AuthorGuidelines
+    quote: "No author may appear as a co-author on more than 20 papers."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: arr.length_and_limitations
+    value: "Long papers up to 8 pages of content, short papers up to 4; Limitations section required (outside the page count); references unlimited; missing Limitations or over-length is desk-rejected"
+    source: https://aclrollingreview.org/cfp
+    quote: "Submissions that exceed the length requirements, or are missing a limitations section, will be desk rejected."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: arr.responsible_nlp_checklist
+    value: "Responsible NLP checklist is required; incorrect, incomplete or misleading filing can lead to desk rejection"
+    source: https://aclrollingreview.org/cfp
+    quote: "incorrect, incomplete or misleading information in the checklist can result in desk rejection"
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: aaai27.pages
+    value: "Main technical track: 7 content pages plus up to 2 pages for references only (9 total); two-column AAAI style; anonymous; reproducibility checklist required; camera-ready deadline 14 Dec 2026"
+    source: https://aaai.org/conference/aaai/aaai-27/submission-instructions/
+    quote: "The main submission PDF can have up to 9 pages, with pages 8–9 reserved exclusively for references. That is, the main paper can have up to 7 pages of non-references content."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: venue.template_year
+    value: "Each venue publishes a new style file per year; the template folders bundled in templates/ carry older years in their names and are not current"
+    source: https://neurips.cc/Conferences/2026/MainTrackHandbook
+    quote: "You must format your submission using the LaTeX style file for that year."
+    verified: 2026-12-22
+    expires: 2027-03-22

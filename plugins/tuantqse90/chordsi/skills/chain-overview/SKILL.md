@@ -20,8 +20,9 @@ metadata:
 A chain's day as Chord's own trade index sees it, rebuilt every minute. Totals count every DEX trade Chord indexed on
 the chain (above a floor on some chains: `minTradeUsd`). On Solana Chord reads 11 venues (pump.fun, PumpSwap,
 Meteora, Raydium, Orca), not prop AMMs or order books, so SOL and major pairs show less than the whole market. Monad
-has no venue split and no wallet count. The top tokens are the chain's board (screened wash volume and stablecoins
-left out), so they do not add up to the total; the rest is returned as one figure.
+has no venue split and no wallet count. Volume made by a few wallets, or by
+the same money bought and sold back, is in no total. The top tokens are the chain's board (screened tokens and
+stablecoins left out), so they do not add up to the total; the rest is returned as one figure.
 
 ## Run it
 
@@ -60,6 +61,6 @@ Example: `python3 scripts/chain_overview.py base --days 7`
 
 ## Cost
 
-One call; `--days` adds one. 300 calls a month are free; then $0.006 a call from your ChordSI credit. If the script
+One call; `--days` adds one. 10,000 calls a month are free; then $0.0003 a call from your ChordSI credit. If the script
 exits with code 4, show the person the message: their credit is empty or a limit was reached, and chordsi.xyz/me is
 where they top up.

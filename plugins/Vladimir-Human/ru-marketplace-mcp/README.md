@@ -45,13 +45,13 @@ uvx ru-marketplace-mcp setup
 
 ### Какой профиль выбрать
 
-Описания подключённых инструментов уходят модели в каждом запросе, поэтому `setup` и `install` по умолчанию ставят компактный профиль `compare`. Во всех трёх профилях доступны 6 встроенных MCP-промптов (`best_price_hunt`, `weekly_grocery_basket`, `fake_discount_audit`, `pc_build_compare`, `pharmacy_price_check`, `diy_materials_estimate`).
+Описания подключённых инструментов занимают место в контексте модели, поэтому `setup` и `install` по умолчанию ставят компактный профиль `compare`. Во всех трёх профилях доступны 6 встроенных MCP-промптов (`best_price_hunt`, `weekly_grocery_basket`, `fake_discount_audit`, `pc_build_compare`, `pharmacy_price_check`, `diy_materials_estimate`).
 
 | Профиль | Размер (`tools/list`) | Когда выбирать |
 | --- | --- | --- |
-| `compare` *(по умолч.)*<br>`compare-mcp` | 9 инстр. · ≈3.9k | Сравнение цен, корзина, поиск по URL, история цен, сигналы отзывов, watchlist и сверка карточки |
-| `decision`<br>`decision-mcp` | 10 инстр. · ≈4.2k | Всё из `compare` плюс `decision_inspect` для осмотра карточки и отзывов из шортлиста |
-| `full`<br>`marketplace-mcp` | 123 инстр. · ≈44.8k | Прямой поиск, отзывы, продавцы, категории и Циан по 51 площадке (сужается через `MARKETPLACE_SOURCES` и `@category`-пресеты) |
+| `compare` *(по умолч.)*<br>`compare-mcp` | 9 инстр. · ≈4.0k | Сравнение цен, корзина, поиск по URL, история цен, сигналы отзывов, watchlist и сверка карточки |
+| `decision`<br>`decision-mcp` | 10 инстр. · ≈4.3k | Всё из `compare` плюс `decision_inspect` для осмотра карточки и отзывов из шортлиста |
+| `full`<br>`marketplace-mcp` | 123 инстр. · ≈44.9k | Прямой поиск, отзывы, продавцы, категории и Циан по 51 площадке (сужается через `MARKETPLACE_SOURCES` и `@category`-пресеты) |
 | Одна площадка<br>`--per-source` | 2–8 инстр. · мин. | Нужен один магазин (`wb-mcp`, `ozon-mcp`, `vkusvill-mcp`, `cian-mcp`, …) |
 
 > Не включайте эти серверы в одну сессию агента с инструментами, которые читают личные данные и могут отправить их наружу без вашего подтверждения, и держите отдельный профиль Chrome без почты и банка ([SECURITY.md](SECURITY.md)).
@@ -92,6 +92,24 @@ uvx ru-marketplace-mcp setup
   in_stock_only=true
 )
 Покажи single_store_totals против split_basket_total_rub и split_savings_rub.
+```
+
+### Выбор продуктов, скидки и доставка
+
+[Руководство по покупкам](docs/GROCERY.md) показывает, как выбрать витрину, проверить свежесть цены, сравнить корзины со скидками и прочитать чек с неизвестными сборами. Этикетки, акции и список наблюдения включаются отдельно; [компаньон DSH](dsh-native/README.md) не нужен для обычного сравнения.
+
+### Сколько заплачу за нужное количество?
+
+Для двух литров молока нужны три пачки по 900 мл или две по литру. При ценах 81 и 95 ₽ это 243 и 190 ₽: меньшая цена за литр не гарантирует меньший чек.
+
+Для расчёта по количеству в командной строке используйте `marketplace-mcp compare --basket-lines plan.json --sources metro,auchan --format json` ([формат списка и примеры](docs/QUICKSTART.md#quantity-plans)). Для весового товара сумма оценочная. Доставка не включена.
+
+`compare_basket` принимает и обычный список строк, и список объектов с `query`, `quantity`, `unit`. Не смешивайте форматы. Если магазин потребовал проверки, остальные продолжат работу. Для заказа в одном месте проверяйте `single_store_totals`, а не сумму минимумов по товарам: один источник может показывать несколько точек (`store_key`).
+
+Проверка из исходников без ИИ и без запросов в магазины:
+
+```console
+uv run --frozen pytest -q packages/compare-connector/tests/benchmark/test_grocery_basket.py packages/marketplace-connector/tests/test_basket_lines.py packages/compare-connector/tests/test_basket_requests.py
 ```
 
 ### Продукты по цене за литр или килограмм
@@ -303,8 +321,8 @@ uvx ru-marketplace-mcp config --client cursor --profile compare --sources "@hard
 
 ### Сужение полного сервера: `MARKETPLACE_SOURCES` и `@category`-пресеты
 
-Объединённый `marketplace-mcp` монтирует 123 инструмента (≈44.8k токенов). Чтобы
-сэкономить контекст, передайте в `MARKETPLACE_SOURCES` нужные магазины, короткие
+Чтобы сократить список инструментов `marketplace-mcp`, передайте в
+`MARKETPLACE_SOURCES` нужные магазины, короткие
 псевдонимы (`wb`, `ym`, `detmir`, `ali`, `5ka`, `vv`, `obi`, `lemana`, `vi`, `ot`, …)
 или любой из 15 `@category`-пресетов (`@general`, `@hardware`, `@electronics`,
 `@grocery`, `@diy`, `@pharmacy`, `@digital`, `@fashion`, `@kids`, `@books`,
@@ -362,10 +380,10 @@ dsh plugin --profile web add github:Vladimir-Human/ru-marketplace-mcp#path:/dsh
 все три строки MCP выключены, пока не задана переменная `RU_MARKETPLACE_MCP_DIR`
 с путём к клону.
 <!-- tools-cost:start -->
-Так сделано потому, что смонтированный сервер платится в каждом запросе:
-рекомендуемый режим сравнения цен стоит ≈3.9k токенов, режим с инспекцией
-карточки — ≈4.2k, полный набор — ≈44.8k (оценка по `tools/list`;
-подробности в [docs/TOOLS.md](docs/TOOLS.md)).
+Так сделано потому, что описания инструментов занимают место в контексте.
+Для сравнения цен это ≈4.0k токенов, для режима с инспекцией
+карточки — ≈4.3k, для полного набора — ≈44.9k. Это оценка
+размера `tools/list`, а не счёт за запрос. [Методика](docs/TOOLS.md).
 <!-- tools-cost:end -->
 Включение и полный режим описаны в [dsh/README.md](dsh/README.md).
 
@@ -423,7 +441,7 @@ uv run python scripts/check_arch.py
 uv run python scripts/grace_index.py --check
 ```
 
-Офлайн-тесты покрывают все 54 пакета (в CI порог покрытия 80%), `check_no_print.py` следит за чистотой stdout для JSON-RPC, а `check_versions.py` проверяет единую версию во всех 286 точках. Публикация на PyPI (для владельца): [DEPLOYMENT.md — PyPI](docs/DEPLOYMENT.md#pypi-maintainer). Добавление нового источника описано в [docs/ADDING_A_SOURCE.md](docs/ADDING_A_SOURCE.md). Для DOM-тестов JS-экстракторов нужен Node + `npm ci --no-audit --no-fund` (в зависимости пакетов не входит).
+Офлайн-тесты покрывают все 54 пакета (в CI порог покрытия 80%), `check_no_print.py` следит за чистотой stdout для JSON-RPC, а `check_versions.py` проверяет единую версию во всех пакетах и манифестах. Публикация на PyPI (для владельца): [DEPLOYMENT.md — PyPI](docs/DEPLOYMENT.md#pypi-maintainer). Добавление нового источника описано в [docs/ADDING_A_SOURCE.md](docs/ADDING_A_SOURCE.md). Для DOM-тестов JS-экстракторов нужен Node + `npm ci --no-audit --no-fund` (в зависимости пакетов не входит).
 
 ## Надёжность и границы доверия
 

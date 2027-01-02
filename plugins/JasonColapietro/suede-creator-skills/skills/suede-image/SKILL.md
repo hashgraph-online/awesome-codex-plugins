@@ -1,6 +1,6 @@
 ---
 name: suede-image
-description: "Use when asked \"create an Open Graph image\" or to produce marketing heroes, banners, social graphics, mockups or image workflows. Suede chooses generation, editing, templates or real screenshots, then specifies layout, rights, export sizes, compression and image SEO. NOT FOR: paid-ad systems (use suede-ad-creative), video (use suede-video), app-store assets (use suede-aso), or social strategy (use suede-social)."
+description: "Use when asked \"create an Open Graph image\" or to produce marketing heroes, banners, social graphics, mockups or image workflows. Suede chooses generation, editing, templates or real screenshots, then specifies layout, rights, export sizes, compression and image SEO. NOT FOR: how-to or checklist pages as a set (use suede-ugc), paid-ad systems (use suede-ad-creative), video (use suede-video), app-store assets (use suede-aso), or social strategy (use suede-social)."
 metadata:
   display-name: "Suede Image Skills"
   version: 2.1.0
@@ -416,6 +416,7 @@ and do not imply an image was produced.
 ## Routing
 
 - Use `suede-ad-creative` for paid-ad production and `suede-video` for motion.
+- Use `suede-ugc` for a how-to or checklist as a set of guide pages.
 - Use `suede-social` for channel strategy and `suede-site-alchemy` for conversion placement.
 - Use `suede-social` for platform format contracts (Reel covers, carousel slide counts, Story frames) before producing those assets here.
 - Use `suede-seo-audit` for image-search checks and `suede-aso` for app-store screenshots.

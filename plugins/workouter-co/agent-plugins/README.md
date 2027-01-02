@@ -9,7 +9,7 @@ them. It handles runs, rides, swims, HIIT, EMOMs, circuits and strength work,
 and can lay out a multi-week plan whose workouts are scheduled for their dates.
 
 Workouts run in Apple's Workout app on the watch.
-Garmin delivery is coming soon.
+A Garmin watch needs the Workouter watch app from the Connect IQ Store, linked to your account.
 
 This package is configuration only: one remote MCP server entry
 (`https://workouter.co/api/mcp`) and its listing details. It ships no code, no

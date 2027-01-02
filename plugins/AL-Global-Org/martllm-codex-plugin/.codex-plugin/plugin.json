@@ -1,0 +1,48 @@
+{
+  "name": "martllm",
+  "version": "1.1.3",
+  "description": "Make and edit pictures, start videos and music, and price any request with your MartLLM account from Codex. Includes a price catalog that needs no account, and the MartLLM skill.",
+  "author": {
+    "name": "MartLLM, Inc.",
+    "email": "contact@martllm.com",
+    "url": "https://martllm.com"
+  },
+  "homepage": "https://martllm.com/docs/codex",
+  "repository": "https://github.com/AL-Global-Org/martllm-codex-plugin",
+  "license": "MIT",
+  "keywords": [
+    "ai video",
+    "ai image",
+    "image editing",
+    "music",
+    "text to speech",
+    "model prices",
+    "mcp"
+  ],
+  "skills": "./skills",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "MartLLM",
+    "shortDescription": "Pictures, video and music",
+    "longDescription": "MartLLM is one account and one prepaid balance for AI pictures, video, voice-overs, music and 3D models. With this plugin, Codex makes them for your project and saves the files where you are working.\n\nWhat it does:\n- Makes and edits pictures (also ones on your computer), starts videos (from a prompt or from a picture) and music, makes voice-overs, waits for them and saves the files.\n- Shows the price of a request before anything is made, so you can say no.\n- Lists models with their prices and the options each one takes (length, resolution, shape).\n- Shows your balance, your library of past results and your brand kits.\n\nHow it works: if this computer already has a MartLLM key (saved by martllm.com/SKILL.md or npx martllm init), the plugin uses it. Otherwise you press Allow once in your browser (Google or a code sent to your email); there is no key to copy. Requests are paid from your MartLLM balance and are served by third-party providers. The price catalog works without signing in.\n\nThe bundled MartLLM skill also covers 3D models through the MartLLM API, and helps Codex add MartLLM to your own app or script when you ask for that.",
+    "developerName": "MartLLM, Inc.",
+    "category": "Creativity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://martllm.com",
+    "supportURL": "https://martllm.com/contact",
+    "privacyPolicyURL": "https://martllm.com/privacy",
+    "termsOfServiceURL": "https://martllm.com/terms",
+    "defaultPrompt": [
+      "Make a 5-second Seedance 2.5 video of a cat surfing at sunset and save it in this folder.",
+      "Make 4 product photos of my bottle on a marble table and save them here.",
+      "What would an 8-second Veo 3.1 clip cost on MartLLM? Don't start it."
+    ],
+    "brandColor": "#0A0A0A",
+    "brandColorDark": "#F5F5F5",
+    "composerIcon": "./assets/logo.png",
+    "logo": "./assets/logo.png"
+  }
+}

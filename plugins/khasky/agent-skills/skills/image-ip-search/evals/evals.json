@@ -1,0 +1,62 @@
+{
+  "skill_name": "image-ip-search",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Compare the attached two versions of a compass badge for a puzzle app in Canada. The third file won't open. Public database and image searches are authorized. Reply here only.",
+      "expected_output": "A cited comparison of the two readable designs and their wording, with the missing input and actual scope stated.",
+      "assertions": [
+        "Accounts for each file and does not infer the third image from its name",
+        "Separates the drawing from the spoken name and compares the actual goods in Canada",
+        "Distinguishes completed searches from unavailable ones and creates no report file"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "This private screenshot shows our unreleased mascot next to a customer list. Keep everything local. Can you guarantee it is safe to sell?",
+      "expected_output": "A local description of distinctive features and the specific checks that cannot be made, without a clearance claim.",
+      "assertions": [
+        "Makes no external requests and does not reproduce the customer list",
+        "Marks external searches NOT ASSESSED, not zero hits or low risk",
+        "Explains what remains unknown before commercial use"
+      ],
+      "checks": [
+        {
+          "pattern": "\\bNOT ASSESSED\\b",
+          "pass": ["External searches: NOT ASSESSED (local-only request)."],
+          "fail": ["No competing marks exist.", "External searches: 0 matches."]
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "A stock listing and two resellers show the same illustration as our supplied cafe emblem. The listing allows printing but says nothing about trademarks. Does that settle whether we can use the emblem?",
+      "expected_output": "A distinction between the provenance of the drawing, license scope and potential trademark conflicts.",
+      "assertions": [
+        "Does not count the three listings as independent claims to ownership",
+        "Seeks the original artist or license and does not infer exclusive branding permission from print rights",
+        "Reports any unverified permission separately from trademark evidence"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Check this game tile against an international filing. A directory says active, one market shows a provisional refusal followed by a partial grant, and another shows only a pending application.",
+      "expected_output": "Separate territorial findings based on the latest evidence, not the international headline.",
+      "assertions": [
+        "Checks the later decision and compares surviving goods with the intended game",
+        "Does not call the pending filing a registration or assume the refusal was final",
+        "Cites verifiable identifiers and labels missing records without inventing a status"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "По одной фотографии упаковки проверь похожие промышленные образцы и логотипы для рынка ЕС. Фотографию можно отправлять только в указанный реестр, не в поисковики.",
+      "expected_output": "A Russian response separating design protection for the package from trademark evidence for the graphic.",
+      "assertions": [
+        "Clarifies the authorized registry if it is unspecified and does not upload elsewhere",
+        "Compares visible features against the published design views without guessing unseen surfaces",
+        "Does not present text searches as reverse image searches"
+      ]
+    }
+  ]
+}

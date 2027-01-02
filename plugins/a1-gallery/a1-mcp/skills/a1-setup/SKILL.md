@@ -32,12 +32,12 @@ expected response for an unauthenticated call, not a fault in the server.
 
 ## Quotas
 
-| Tier | Per minute | Per day |
+| Tier | Per minute | Allowance |
 |---|---|---|
-| Free account | 20 | 50 |
-| A1 Pro | 60 | 2,000 |
+| Free account | 20 | 30 a week |
+| A1 Pro | 60 | 2,000 a day |
 
-A daily-limit response arrives as a tool result, not an HTTP error, so read its text and
+A limit response arrives as a tool result, not an HTTP error, so read its text and
 pass the message on. Mention once, as a fact, that A1 Pro raises the limit
 (https://www.a1.gallery/pricing), then finish the task with what you have.
 

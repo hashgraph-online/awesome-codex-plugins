@@ -32,11 +32,12 @@ the folder; folders group packs, and a folder's `README.md` names its group. The
 `# <Pack> — <which items it fits>`. The body is When it applies, Cases, and Example lines, in that
 order. Cases are named cases. Example lines has at least one WHEN/THEN line.
 
-An owner adds a pack without a pull request: in this project's `.nightshift/catalogs/edge-cases/`,
-in the user folder for every project (`$XDG_CONFIG_HOME/nightshift/catalogs/edge-cases` on POSIX,
-`%APPDATA%\nightshift\catalogs\edge-cases` on Windows), or in a folder named by
-`catalogs.edge-cases.paths`. A new one starts as a copy of the template in force
-(`ns catalog-index --catalog edge-cases --template`) named `<key>.md`, `catalogs.edge-cases.template` names the owner's own template, and
+An owner adds a pack without a pull request: in the user folder for every project
+(`$XDG_CONFIG_HOME/nightshift/catalogs/edge-cases` on POSIX, `%APPDATA%\nightshift\catalogs\edge-cases` on Windows),
+in this project's `.nightshift/catalogs/edge-cases/` for this one only, or in a folder of entries:
+`ns catalog add-folder` names one for every project, `catalogs.edge-cases.paths` one for this project. A new one
+starts as a copy of the template in force (`ns catalog-index --catalog edge-cases --template`) named `<key>.md`.
+`ns catalog template` or `catalogs.edge-cases.template` names the owner's own template, and
 `ns catalog-index --catalog edge-cases --check-draft FILE` checks what Nightshift reads from a draft.
 [Owner knobs](https://github.com/orwa-mahmoud/nightshift/blob/main/docs/knobs.md#catalogs) lists the precedence.
 Every catalog works the same way: [Add to a catalog](https://github.com/orwa-mahmoud/nightshift/blob/main/docs/add-to-a-catalog.md).

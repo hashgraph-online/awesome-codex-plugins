@@ -35,7 +35,7 @@ bkt pr <command> [flags]
 | [auto-merge](#bkt-pr-auto-merge) | Manage pull request auto-merge *(DC)* | — |
 | [checkout](#bkt-pr-checkout) | Check out the pull request branch | `--branch`, `--project`, `--remote`, `--repo` |
 | [checks](#bkt-pr-checks) | Show build/CI status for a pull request | `--fail-fast`, `--interval`, `--max-interval`, `--project` |
-| [comment](#bkt-pr-comment) | Comment on a pull request | `--file`, `--from-line`, `--parent`, `--pending` |
+| [comment](#bkt-pr-comment) | Comment on a pull request | `--attach`, `--file`, `--from-line`, `--parent` |
 | [comments](#bkt-pr-comments) | List comments on a pull request | `--details`, `--project`, `--repo`, `--state` |
 | [create](#bkt-pr-create) | Create a new pull request | `--body`, `--close-source`, `--description`, `--destination` |
 | [decline](#bkt-pr-decline) | Decline a pull request | `--body`, `--comment`, `--delete-source`, `--project` |
@@ -184,7 +184,7 @@ bkt pr auto-merge enable <id> [flags]
 | `--message` |  | Custom merge commit message |
 | `--project` |  | Bitbucket project key override |
 | `--repo` |  | Repository slug override |
-| `--strategy` |  | Merge strategy ID (leave empty for default) |
+| `--strategy` |  | Merge strategy ID, e.g. squash or rebase-ff-only (leave empty for default) |
 
 ### Inherited Flags
 
@@ -295,7 +295,8 @@ bkt pr checkout <id> [flags]
 ## bkt pr checks
 
 Display CI/build statuses for the head commit of a pull request. Use --wait to
-poll until all builds complete, with exponential backoff and jitter. The
+poll until all builds complete, with exponential backoff and jitter. If no
+build exists yet, --wait gives the first one 60 seconds to appear. The
 --fail-fast flag exits on the first failure. Use --web to open the first
 build's URL in your browser.
 
@@ -303,8 +304,11 @@ On Data Center, statuses are fetched from the commit build-status API using
 the source branch's latest commit. On Cloud, the source commit hash from the
 pull request is used.
 
-Exit codes in --wait mode: 0 = all passed, 1 = a build failed,
-8 = timed out with builds still pending, 130 = interrupted.
+Exit codes in --wait mode: 0 = at least one build exists and all passed,
+1 = a build failed, was stopped, or was cancelled, or an error came before the
+wait started, 8 = the result is not known: no build appeared, the wait timed out
+with builds still pending, or the status could not be read 3 times in a row,
+130 = interrupted.
 
 **Alias:** `builds`
 
@@ -364,7 +368,11 @@ range of lines on the same side of the diff; --from-line or --to-line is then
 the last line of the range. Data Center needs 9.2 or later for ranges. Use
 --pending to create a draft review comment that is not visible until submitted.
 
-Works on both Data Center and Cloud.
+On Cloud, repeat --attach to append images in order after the required text.
+Uploads require write access to Downloads and a paid plan. Anyone with repository
+access can see the files, which remain after comment deletion. Attachments
+cannot be combined with --pending. Structured output includes attachment names
+and URLs.
 
 ### Usage
 
@@ -376,6 +384,7 @@ bkt pr comment <id> --text <message> [flags]
 
 | Flag | Short | Description |
 |---|---|---|
+| `--attach` |  | Append a PNG, JPEG, GIF or WebP image (Cloud only, repeatable) |
 | `--file` |  | File path in the diff (requires --from-line or --to-line) |
 | `--from-line` |  | Line in the old file (removed/source side) |
 | `--parent` |  | Parent comment ID for threaded replies |
@@ -403,6 +412,9 @@ bkt pr comment <id> --text <message> [flags]
 ```bash
 # Add a general comment
   bkt pr comment 42 --text "Looks good to me"
+
+  # Attach two images to a published Cloud comment
+  bkt pr comment 42 --text "Layout change" --attach before.png --attach after.png
 
   # Reply to an existing comment thread
   bkt pr comment 42 --text "Fixed in the latest push" --parent 1001
@@ -704,7 +716,7 @@ bkt pr create [flags]
 | Flag | Short | Description |
 |---|---|---|
 | `--body` | `-b` | Pull request description (alias for --description) |
-| `--close-source` |  | Close source branch on merge |
+| `--close-source` |  | Close source branch on merge (Cloud only; on Data Center use it with pr merge) |
 | `--description` |  | Pull request description |
 | `--destination` |  | Target branch (alias for --target) |
 | `--draft` | `-d` | Create pull request as a draft (DC 8.18+, Cloud always supported) |
@@ -744,7 +756,7 @@ bkt pr create [flags]
   bkt pr create --pr-template .bitbucket/pull_request_template.md
   bkt pr create -T bugfix.md
 
-  # Create with reviewers and close source branch on merge
+  # Create with reviewers and close source branch on merge (Cloud)
   bkt pr create --title "Fix login bug" --reviewer alice --reviewer bob --close-source
 
   # Create a draft pull request
@@ -989,9 +1001,19 @@ bkt pr list [flags]
 
 ## bkt pr merge
 
-Merge a pull request. The source branch is closed by default (use
---close-source=false to keep it). An optional merge strategy can be specified
-(e.g. fast_forward, squash) and a custom merge commit message can be provided.
+Merge a pull request. An optional merge strategy and a custom merge commit
+message can be provided.
+
+On Cloud, the source branch is closed by default; use --close-source=false to
+keep it. On Data Center, bkt keeps the source branch by default; give
+--close-source to delete it after the merge.
+
+Strategy IDs are different on each platform, and a repository can disable some
+of them:
+  Data Center   no-ff, ff, ff-only, rebase-no-ff, rebase-ff-only, squash,
+                squash-ff-only
+  Cloud         merge_commit, squash, fast_forward, squash_fast_forward,
+                rebase_fast_forward, rebase_merge
 
 Works on both Data Center and Cloud. On Data Center, the current PR version
 is used for optimistic locking.
@@ -1006,11 +1028,11 @@ bkt pr merge <id> [flags]
 
 | Flag | Short | Description |
 |---|---|---|
-| `--close-source` |  | Close source branch on merge |
+| `--close-source` |  | Close source branch on merge (on Data Center only when you give the flag) |
 | `--message` |  | Merge commit message override |
 | `--project` |  | Bitbucket project key override |
 | `--repo` |  | Repository slug override |
-| `--strategy` |  | Merge strategy ID (e.g., rebase_fast_forward) |
+| `--strategy` |  | Merge strategy ID (e.g., squash; other IDs depend on the platform) |
 | `--workspace` |  | Bitbucket Cloud workspace override |
 
 ### Inherited Flags
@@ -1033,8 +1055,11 @@ bkt pr merge <id> [flags]
   # Merge with a custom commit message
   bkt pr merge 42 --message "Release v1.2.0"
 
-  # Merge using rebase fast-forward strategy and keep source branch
+  # Rebase and fast-forward on Cloud, and keep the source branch
   bkt pr merge 42 --strategy rebase_fast_forward --close-source=false
+
+  # Rebase and fast-forward on Data Center, then delete the source branch
+  bkt pr merge 42 --strategy rebase-ff-only --close-source
 ```
 
 ## bkt pr mergeability

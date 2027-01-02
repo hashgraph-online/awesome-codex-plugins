@@ -109,6 +109,8 @@ The following responsibilities remain outside this skill:
 
 ## Audit Flow
 
+Steps 8, 10, and 11 name validator modules under `src/lib/`. The installed plugin package does not ship them; when they are absent, follow the fallback under References before starting those steps.
+
 ### 1. Select mode and freeze scope
 
 State the selected mode and the audit boundary before collecting findings.
@@ -378,6 +380,11 @@ When both phrases appear, prefer this audit skill only if the user explicitly as
 The `unknown-coverage-review` security-audit profile is reachable only from this explicit audit flow; normal PR review keeps the existing generic profile behavior.
 
 ## References
+
+The `src/lib/security-audit-*.mjs` modules and the `docs/` entries below live in the River Review repository.
+The installed plugin package does not include them; it does include the two schemas.
+When the modules are not available, write the coverage ledger and the run record by hand against the bundled schemas.
+In that case do not carry over any prior-run coverage, and report semantic validation (`validateSecurityAuditCoverageSemantics`) and prior-run reconciliation as not run under Unverified / Residual Risk.
 
 - `docs/adr/010-security-audit-harness-integration.md`
 - `docs/development/2267-phase0-gap-analysis.md`

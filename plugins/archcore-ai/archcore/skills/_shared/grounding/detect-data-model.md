@@ -60,7 +60,7 @@ Drop the relations line when no cross-entity relation is detected (a flat `*.pro
 
 No declaration resolves to at least one named entity → produce nothing. Do NOT emit a placeholder/empty data-model doc. Surface once in the init closing message:
 
-> No data model detected (no ORM schema, SQL migrations, `.proto`, or equivalent declaration). Run `/archcore:document` on the data layer when one exists.
+> No data model detected (no ORM schema, SQL migrations, `.proto`, or equivalent declaration). Run `/archcore:plan` on the data layer when one exists.
 
 ## Edge cases
 

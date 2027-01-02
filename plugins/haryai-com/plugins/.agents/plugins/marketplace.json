@@ -1,0 +1,21 @@
+{
+  "name": "haryai",
+  "interface": {
+    "displayName": "HaryAI"
+  },
+  "plugins": [
+    {
+      "name": "haryai",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/haryai-com/plugins.git",
+        "ref": "main"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

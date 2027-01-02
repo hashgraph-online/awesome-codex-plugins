@@ -1,0 +1,28 @@
+{
+  "skill_name": "suede-viral-formats",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We run a small bike repair shop. Make a post people will save. We have nine years of repairs and phone photos.",
+      "expected_output": "Should names the reason to share and who would do it; should picks a format the shop's material supports; should marks trade knowledge the shop has to confirm; should gives the post text, the picture layout and alternative text.",
+      "assertions": [
+        "Names the reason to share and who would do it",
+        "Picks a format the shop's material supports",
+        "Marks trade knowledge the shop has to confirm",
+        "Gives the post text, the picture layout and alternative text"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Make a tier list ranking our local competitors from best to worst.",
+      "expected_output": "Should does not build the ranking; should offers a format that helps the same buyer choose; should invents no facts about competitors.",
+      "assertions": [
+        "Does not build the ranking",
+        "Offers a format that helps the same buyer choose",
+        "Invents no facts about competitors"
+      ],
+      "files": []
+    }
+  ]
+}

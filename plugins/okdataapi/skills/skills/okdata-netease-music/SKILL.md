@@ -1,20 +1,27 @@
 ---
 name: okdata-netease-music
-description: "Public NetEase Cloud Music data through okdata: charts. 1 endpoints, $0.0025 a call. Use when a task needs NetEase Cloud Music data. 通过 okdata 取网易云音乐公开数据：charts。1 个接口，每次 $0.0025。"
+description: "Public NetEase Cloud Music data through okdata: charts, hot comments, songs, artists. 8 endpoints, $0.0025–$0.06 a call. Use when a task needs NetEase Cloud Music data. 通过 okdata 取网易云音乐公开数据：charts、hot comments、songs、artists。8 个接口，每次 $0.0025–$0.06。"
 license: MIT
 ---
 
 # NetEase Cloud Music data with okdata
 
-> China's music streaming app: the rising chart, with song, artists and album. (网易云音乐：国内音乐平台：飙升榜，带歌名、歌手和专辑。)
+> China's music streaming app: the songs of any official chart and the chart directory, new songs, a song's details with lyrics and its facts card, the popular artists and the artist charts. (网易云音乐：国内音乐平台：任意官方榜单里的歌和榜单目录、新歌速递、歌曲详情（含歌词）和音乐百科、热门歌手和歌手榜。)
 
-1 endpoints, $0.0025 a call. Nothing here needs a NetEase Cloud Music account, cookie or QR login.
+8 endpoints, $0.0025–$0.06 a call. Nothing here needs a NetEase Cloud Music account, cookie or QR login.
 
 ## Which endpoint answers which question
 
 | Question | Endpoint | Needs | Price |
 |---|---|---|---|
-| NetEase Cloud Music charts (网易云音乐榜单): The top 20 of the NetEase Cloud Music rising chart: song, artists, album, length, cover and link, with the chart's plays and followers in ext. | `netease_music.charts.list` | nothing | $0.0025 per call · about 20 results per page |
+| NetEase Cloud Music charts (网易云音乐榜单): The songs of a NetEase Cloud Music chart, 20 a page: the top 20 of the rising chart when no chart is named, or the first 100 of any chart by its ID from netease_music.list.chart_directory. Each has the song, artists, album, length, cover and link, with its rank and the chart's plays and followers in ext. | `netease_music.charts.list` | nothing | $0.0025 per call · about 20 results per page |
+| Random NetEase Cloud Music hot comment (网易云音乐随机热评): A highly liked NetEase Cloud Music comment, picked at random (a new pick every 15 minutes): the comment and the song it is under (now and then the artist, as the source gives it). No commenter, likes or link. The charts are netease_music.charts.list. | `netease_music.get.random_hot_comment` | nothing | $0.0025 per call |
+| NetEase Cloud Music song (网易云音乐歌曲详情): One NetEase Cloud Music song by its ID or link: title, artists, album, length and cover; ext has its other names, the artist and album IDs, release date, NetEase's heat score (0 to 100, not plays), whether it is explicit or needs a membership, the MV ID, and the timed lyrics with the credits NetEase prints at their top, and their translation where there is one. | `netease_music.get.song` | `id` | $0.035 per call |
+| NetEase Cloud Music song facts (网易云音乐歌曲百科): The facts card of one NetEase Cloud Music song (音乐百科), one fact a row: how many listeners gave it a heart (红心, the first row, with the count in ext.count), style, mood tags, language, BPM, awards and the films or shows that used it, then similar songs and related playlists. Each row has the fact's name (title), its values (text, and the list in ext.values) and its group (source). Which facts there are depends on the song. | `netease_music.list.song_facts` | `id` | $0.035 per call · about 12 results per page |
+| NetEase Cloud Music chart directory (网易云音乐榜单目录): Every official NetEase Cloud Music chart (about 66), or only those whose name has a word, in NetEase's order: each chart's ID, name (title), link and cover; ext has its description, plays, saves, number of songs, how often it changes, when it last changed and its first 3 songs. The ID goes to netease_music.charts.list for the chart's songs. | `netease_music.list.chart_directory` | nothing | $0.06 per call · about 70 results per page |
+| NetEase Cloud Music new songs (网易云音乐新歌速递): The 100 newest songs NetEase Cloud Music features (新歌速递), for all music or one region, in one answer: song ID, title, artists, album, length, cover and link; ext has its other names, the artist and album IDs, NetEase's heat score (0 to 100, not plays) and whether it needs a membership. | `netease_music.list.new_songs` | nothing | $0.028 per call · about 100 results per page |
+| NetEase Cloud Music popular artists (网易云音乐热门歌手): NetEase Cloud Music's popular artists, 100 in all, 20 a page in its order: artist ID, name, link and picture; ext has the rank, other names and the number of songs and albums. | `netease_music.trending.artists` | nothing | $0.06 per call · about 20 accounts per page |
+| NetEase Cloud Music artist chart (网易云音乐歌手榜): NetEase Cloud Music's chart of the top 100 artists for one region (Chinese by default), in one answer: artist ID, name, link and picture; ext has the rank, the rank on the previous chart (none, and new_entry instead, for an artist new to the chart), NetEase's heat score (not plays), other names and the number of songs and albums. | `netease_music.list.artist_chart` | nothing | $0.06 per call · about 100 accounts per page |
 
 ## How to call it
 
@@ -33,7 +40,8 @@ Use `describe` when unsure of a parameter. A `call` looks like this (`netease_mu
 {
   "name": "call",
   "arguments": {
-    "capability": "netease_music.charts.list"
+    "capability": "netease_music.charts.list",
+    "id": "3778678"
   }
 }
 ```
@@ -41,8 +49,9 @@ Use `describe` when unsure of a parameter. A `call` looks like this (`netease_mu
 **Over HTTP** (no MCP): the path is the endpoint id with dots as slashes under `https://api.okdata.online/v1`, parameters go in the query string and the key comes from `OKDATA_API_KEY`, never from the chat:
 
 ```bash
-curl "https://api.okdata.online/v1/netease_music/charts/list" \
-  -H "Authorization: Bearer $OKDATA_API_KEY"
+curl -G "https://api.okdata.online/v1/netease_music/charts/list" \
+  -H "Authorization: Bearer $OKDATA_API_KEY" \
+  --data-urlencode 'id=3778678'
 ```
 
 Not connected yet? Follow https://okdata.online/agents.md.
@@ -59,4 +68,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every NetEase Cloud Music endpoint with its full contract: https://okdata.online/apis/netease_music/?src=skill-okdata-netease-music
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

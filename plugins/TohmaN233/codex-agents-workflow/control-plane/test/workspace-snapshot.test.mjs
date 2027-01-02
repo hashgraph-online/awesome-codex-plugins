@@ -29,11 +29,22 @@ test('automatic Python caches cannot gate validation unless explicitly required'
 
 test('scoped metadata observation excludes unrelated large contents while preserving change detection',async t=>{
  const f=await fixture(t),outside=join(f.root,'large-unrelated');await fs.writeFile(outside,'first');
- const fileSystem={...fs,lstat:async(path,...args)=>{const info=await fs.lstat(path,...args);if(path===outside)info.size=typeof info.size==='bigint'?2147483649n:2147483649;return info;},
+ let modifiedNs=1n;
+ const fileSystem={...fs,lstat:async(path,...args)=>{
+   const info=await fs.lstat(path,...args);
+   if(path===outside){
+     info.size=typeof info.size==='bigint'?2147483649n:2147483649;
+     // Two writes can share one Windows timestamp tick. Model a same-size edit explicitly.
+     info.ctimeNs=1n;
+     info.mtimeNs=modifiedNs;
+   }
+   return info;
+  },
   readFile:async(path,...args)=>{assert.notEqual(path,outside);return fs.readFile(path,...args);}};
  const before=await snapshotWorkspace(f.root,{hashPaths:['allowed/result.txt'],fileSystem});
  assert(before.get('large-unrelated').startsWith('metadata:'));
  await fs.writeFile(outside,'second value');
+ modifiedNs=2n;
  const after=await snapshotWorkspace(f.root,{hashPaths:['allowed/result.txt'],fileSystem});
  assert.deepEqual(changedWorkspacePaths(before,after),['large-unrelated']);
  assert.equal(before.get('allowed/result.txt'),after.get('allowed/result.txt'));

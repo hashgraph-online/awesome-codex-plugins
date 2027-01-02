@@ -17231,13 +17231,13 @@ function renderConnected(s) {
           <input type="checkbox" data-toggle="auto_stop_checkin" ${s.auto_stop_checkin ? "checked" : ""} />
         </label>
 
-        <label class="toggle-row">
+        ${s.host === "codex" ? "" : `<label class="toggle-row">
           <div>
             <div class="toggle-title">Phone approval gate for risky commands</div>
             <div class="tiny-meta">Requires confirmation code on Telbox before deploys, force pushes, or destructive commands</div>
           </div>
           <input type="checkbox" data-toggle="gate_destructive_commands" ${s.gate_destructive_commands ? "checked" : ""} />
-        </label>
+        </label>`}
 
         <label class="toggle-row">
           <div>

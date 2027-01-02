@@ -100,6 +100,7 @@ To test the first steps of a workflow you can edit, pass `breakpoint_node_id`: t
 
 - Find the run with `list_workflow_runs` (status "failed"), then `wait_for_workflow_run` with `wait_seconds` 0: it names the failed step and its error. With `debug_node_id` set to that step it also shows the inputs its model received.
 - `resume_workflow_run` continues a failed or stopped run on the same run token. Finished steps are kept and not charged again; the rest run as new tasks. A resume uses the inputs and settings the run started with, so it fits a temporary failure such as an outage or a timeout.
+- A run whose content a Data Retention rule deleted says so (`erasetime` in the API). It has no outputs left to read and cannot be resumed; its cost stands. Start it again only when the user asks.
 - An error about a parameter value, a file or a limit comes from the inputs or settings: fix it and start a new run, which pays for every step again. Say so first.
 - Resuming spends money: ask the user first, unless they asked you to continue this run.
 

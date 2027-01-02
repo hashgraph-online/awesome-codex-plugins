@@ -17,7 +17,8 @@ Three habits, in order of how much they save:
   when looking for metrics: it returns metrics matched by their own words or by
   the elements they reach, together with what those metrics reach. To find an
   unused measure, dimension or semantic model while authoring a metric, list
-  without `--search`.
+  without `--search`, unless the layer has no metrics yet: there `--search`
+  returns the elements that match.
 - **Read the metric's caveats before its dimensions.** `time_axis`, `filter` and
   `input_measures` change what the number is. The dimension list only changes how
   it is cut.
@@ -32,7 +33,8 @@ Three habits, in order of how much they save:
    labels and descriptions of the elements it reaches, and its groupable tokens.
    It returns those metrics with what they reach. A term matching only an element
    no metric uses returns an empty catalog; list without `--search` to discover
-   that unused element while authoring a metric. `--for-dimension pricing_tier`
+   that unused element while authoring a metric. In a layer with no metrics the
+   matching elements themselves come back. `--for-dimension pricing_tier`
    answers "what can I slice by this", and is also
    the cheapest way to find the metrics that can go on one chart against one axis,
    because it returns the metrics groupable by **all** the tokens named.

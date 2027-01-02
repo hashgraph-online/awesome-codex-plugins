@@ -14,7 +14,8 @@ Task tool (general-purpose):
 
     ## SubagentContextPacket
 
-    [Paste the compact packet here: Task, Goal, Stop condition, Relevant baseline
+    [Paste the compact packet here: Task, Goal, Stop condition, Plan goal and
+    plan-level constraints (as text, not a file reference), Relevant baseline
     refs, Relevant files, Known facts, Unknowns, Non-goals, Expected output,
     Verification expected, recorded TDD Mode/Route/authority and selecting
     owner, Must-read excerpts, Unsafe assumptions.]
@@ -49,8 +50,8 @@ Task tool (general-purpose):
 
     The coordinator is the Git mutation owner. Do not stage, commit, amend,
     create/switch/delete branches, or create/remove worktrees. Leave the
-    task-owned delta available for spec and quality review before the
-    coordinator creates one verified task commit.
+    task-owned delta in place; the coordinator checks it and creates one
+    verified task commit.
 
     Work from: [directory]
 
@@ -83,6 +84,8 @@ Task tool (general-purpose):
     no work. You will not be penalized for escalating.
 
     **STOP and escalate when:**
+    - A step would migrate or destroy data that cannot be restored: prepare it, do
+      not run it, and report BLOCKED until the coordinator confirms its review
     - The task requires architectural decisions with multiple valid approaches
     - You need to understand code beyond what was provided and can't find clarity
     - You feel uncertain about whether your approach is correct

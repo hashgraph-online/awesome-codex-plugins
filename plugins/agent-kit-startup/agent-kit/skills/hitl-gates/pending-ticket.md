@@ -46,7 +46,7 @@ Skip or cancel means stop: the command does not continue. `Accept` and `Discard`
 
 ## Unattended dispatch
 
-When nobody can answer (a `/run-plan-all` per-plan Task, a headless run started with `--no-hitl`, a Countdown fire), do not Ask and do not block: report the pending stamps in the worker return or run summary as `Pending tickets: <stamp>, ...` and continue. A Countdown fire already refuses to start while a ticket is pending.
+When nobody can answer (a `/run-plan-all` worker, a headless run started with `--no-hitl`, a Countdown fire), do not Ask and do not block: report the pending stamps in the worker return or run summary as `Pending tickets: <stamp>, ...` and continue. A Countdown fire already refuses to start while a ticket is pending.
 
 ## HANDOFF provenance
 

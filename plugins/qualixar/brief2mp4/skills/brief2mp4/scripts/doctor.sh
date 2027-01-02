@@ -26,6 +26,7 @@ fix() {  # fix <tool> -> install command for this OS
     macos:ffmpeg) echo "brew install ffmpeg" ;;
     macos:git) echo "xcode-select --install" ;;
     macos:blender) echo "brew install --cask blender" ;;
+    macos:bloodshot) echo "curl -fsSL https://anoma.ly/release/bloodshot/cli/stable/install | sh" ;;
     macos:python) echo "brew install python@3.12" ;;
     windows:node) echo "winget install -e --id OpenJS.NodeJS.LTS" ;;
     windows:ffmpeg) echo "winget install -e --id Gyan.FFmpeg" ;;
@@ -36,6 +37,7 @@ fix() {  # fix <tool> -> install command for this OS
     *:ffmpeg) echo "$PKG ffmpeg" ;;
     *:git) echo "$PKG git" ;;
     *:blender) echo "download from https://www.blender.org/download" ;;
+    *:bloodshot) echo "curl -fsSL https://anoma.ly/release/bloodshot/cli/stable/install | sh (macOS arm64 / Linux x86_64)" ;;
     *:python) echo "$PKG python3 (3.12 or 3.13; Debian 12 ships 3.11: uv python install 3.12)" ;;
   esac
 }
@@ -79,6 +81,14 @@ if command -v git >/dev/null 2>&1; then row git 1 ok "$(git --version)"; else ro
 b="$(find_blender)"
 if [[ -n "$b" ]]; then row blender 0 ok "$("$b" --version 2>/dev/null | head -1) ($b)"
 else row blender 0 missing "only for Blender briefs. $(fix blender)"; fi
+
+if command -v bloodshot >/dev/null 2>&1; then
+  row bloodshot 0 ok "$(bloodshot --version 2>/dev/null | head -1)"
+elif [[ -x "$HOME/.local/bin/bloodshot" ]]; then
+  row bloodshot 0 ok "$("$HOME/.local/bin/bloodshot" --version 2>/dev/null | head -1) ($HOME/.local/bin/bloodshot)"
+else
+  row bloodshot 0 missing "only for Bloodshot MetalRT 3D briefs. $(fix bloodshot)"
+fi
 
 py="$(find_python)"
 if [[ -n "$py" ]]; then row python 0 ok "$py"

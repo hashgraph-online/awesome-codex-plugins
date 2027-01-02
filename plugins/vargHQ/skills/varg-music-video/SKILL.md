@@ -257,7 +257,7 @@ On varg:
 Keep a running total of billed credits per project (`get_job_cost` per job) against the agreed ceiling, and stop at the ceiling.
 
 **Near-miss clips.** Edit the footage instead of regenerating, e.g. adding missing jet engines to a clip from a corrected still.
-- On varg: `seedance_2_5` and `kling_v4` edit modes, `omni_flash_1_1` edit, `grok_imagine_edit`, `minimax_h3_max_insert`, and `id_v2v` (restyle from an edited first frame, keeping motion), the closest to edit-from-still. **Outside varg:** Runway Aleph.
+- On varg: `seedance_2_5` and `kling_v4` edit modes, `omni_flash_1_1` edit, `grok_imagine_edit`, and `minimax_h3_max_insert`. **Outside varg:** Runway Aleph.
 
 **Very short v2v shots.** Slow the source to half speed before the swap and speed it back up after; otherwise the model invents motion past the end.
 
@@ -370,7 +370,7 @@ Quote every amount in credits from `estimate_cost` / `POST /v2/estimate`, never 
 | Surgical crop → redraw → feather-paste | edit models (`nano_banana_2_1`, `gpt_image_2_5`) | ImageMagick / ffmpeg for crop and paste |
 | Seedance 2.5 i2v and reference-to-video with audio refs | `seedance_2_5` routes | — |
 | Blank-video audio ref, slicing, trims | `ffmpeg`, `trim` tools | local ffmpeg |
-| Edit an existing clip from a corrected still | `id_v2v`, `seedance_2_5` / `kling_v4` edit, `omni_flash_1_1` edit, `grok_imagine_edit` | Runway Aleph |
+| Edit an existing clip from a corrected still | `seedance_2_5` / `kling_v4` edit, `omni_flash_1_1` edit, `grok_imagine_edit` | Runway Aleph |
 | Lip-sync redraw | `sync_v2_pro`, `sync_v3` | — |
 | Take scoring + per-word time-warp; lip-sync score | `transcription`, `analyze_video` (coarse) | local scripts, SyncNet/LSE |
 | Time-driven code graphics + parallel render + lyric gate | `Captions` / `Title` / `Overlay` (simple only) | HyperFrames, Remotion |

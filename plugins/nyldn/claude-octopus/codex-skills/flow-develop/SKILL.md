@@ -46,33 +46,6 @@ Two or more spec/plan/tasks artifacts trigger deterministic analysis automatical
 
 Use stable task IDs and metadata when present. The parent resolves paths, dependencies and current Git state at every wave. A hint cannot grant concurrency or permit overwriting user changes. Legacy inputs retain their existing planner and execution path.
 
-## Pre-Development: State Check
-
-If the project root has Markdown state, check it before starting development:
-1. Read `.octo/STATE.md` to verify Define phase complete
-2. Mark phase 3 in progress. Stop if the update fails or the state already
-   records a later phase.
-
-```bash
-project_state_tool="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/octo-state.sh"
-project_dir=$("$project_state_tool" project_root) || exit 1
-cd -- "$project_dir" || exit 1
-# Verify Define phase is complete
-if [[ -f ".octo/STATE.md" ]]; then
-  define_status=$("$project_state_tool" get_phase_status 2)
-  if [[ "$define_status" != "complete" ]]; then
-    echo "⚠️ Warning: Define phase not marked complete. Consider running definition first."
-  fi
-
-  "$project_state_tool" update_state \
-    --phase 3 \
-    --max-current-phase 3 \
-    --position "Development" \
-    --status "in_progress" || exit 1
-fi
-```
-
-
 ## ⚠️ EXECUTION CONTRACT (MANDATORY - CANNOT SKIP)
 
 This skill uses **ENFORCED execution mode**. You MUST follow this exact sequence.
@@ -179,21 +152,34 @@ Provider Availability:
 
 ### STEP 3: Read Prior State (MANDATORY - State Management)
 
-**Before executing the workflow, read any prior context:**
+Read saved decisions and context before marking Develop in progress in either
+workflow state or the project's Markdown state. Stop before dispatch if a state
+operation fails.
 
 ```bash
-# Initialize state if needed
-"${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" init_state
+plugin_root="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}"
+state_manager="$plugin_root/scripts/state-manager.sh"
+project_state_tool="$plugin_root/scripts/octo-state.sh"
+project_dir=$("$project_state_tool" project_root) || exit 1
+cd -- "$project_dir" || exit 1
 
-# Set current workflow
-"${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" set_current_workflow "flow-develop" "develop"
+"$state_manager" init_state || exit 1
+prior_decisions=$("$state_manager" get_decisions all) || exit 1
+discover_context=$("$state_manager" get_context discover) || exit 1
+define_context=$("$state_manager" get_context define) || exit 1
 
-# Get prior decisions (critical for implementation)
-prior_decisions=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" get_decisions "all")
-
-# Get context from discover and define phases
-discover_context=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" get_context "discover") || exit 1
-define_context=$("${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" get_context "define") || exit 1
+if [[ -f ".octo/STATE.md" ]]; then
+  define_status=$("$project_state_tool" get_phase_status 2) || exit 1
+  if [[ "$define_status" != "complete" ]]; then
+    echo "⚠️ Warning: Define phase not marked complete. Consider running definition first."
+  fi
+  "$project_state_tool" update_state \
+    --phase 3 \
+    --max-current-phase 3 \
+    --position "Development" \
+    --status "in_progress" || exit 1
+fi
+"$state_manager" set_current_workflow flow-develop develop || exit 1
 
 # Display what you found (if any)
 if [[ "$discover_context" != "null" ]]; then
@@ -291,28 +277,8 @@ or rerun the workflow to recover a shell variable.
 Stop on the first failed write. Preserve prior successful writes for inspection
 before retrying; do not present completion while implementation state is incomplete.
 
-```bash
-# Extract key implementation decisions from synthesis
-implementation_approach=$(head -50 "$SYNTHESIS_FILE" | grep -A 3 "## Implementation\|## Approach" | tail -3 | tr '\n' ' ')
-
-# Record implementation decisions
-decision_made=$(echo "$implementation_approach" | grep -o "implemented\|using [A-Za-z0-9 ]*\|chose to\|pattern:" | head -1)
-
-if [[ -n "$decision_made" ]]; then
-  "${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" write_decision \
-    "develop" \
-    "$decision_made" \
-    "Multi-AI implementation consensus" || exit 1
-fi
-
-# Update develop phase context
-"${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" update_context \
-  "develop" \
-  "$implementation_approach" || exit 1
-
-# Update metrics
-"${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/state-manager.sh" update_metrics "phases_completed" "1" || exit 1
-```
+Run the [Develop state recipe](references/reference.md#record-develop-state)
+using the exact synthesis path validated in Step 4.
 
 **DO NOT PROCEED TO STEP 7 until state updated.**
 
@@ -337,6 +303,14 @@ Read the synthesis file and present:
 
 
 **Agent Teams continuation (CC v2.1.77+):** When `orchestrate.sh` emits `AGENT_TEAMS_RESUME:${agent_id}:${task_id}:${role}:${phase}`, resume the existing agent with `SendMessage({to: "${agent_id}", message: "<iteration prompt>"})` (never `Agent(resume: ...)`), falling back to a new agent if GC'd, and record the agent via `bridge_store_agent_id(task_id, agent_id)`.
+
+## Loop Self-Regulation
+
+When implementation enters iterative fix/retry rounds, record the validated absolute `OCTO_ROOT` selected by the Portable feature boundary step above, verify `[[ -r "$OCTO_ROOT/scripts/lib/loop-regulation.sh" ]]`, and source `"$OCTO_ROOT/scripts/lib/loop-regulation.sh"` (configured via `~/.claude-octopus/loop-config.conf`, template in `"$OCTO_ROOT/config/loop-config.conf.example"`):
+- Initialize a dedicated per-loop state file once before retrying (e.g., `LOOP_STATE="${HOME}/.claude-octopus/loop-state-<task-id>.tsv"; octo_loop_reg_init "$LOOP_STATE"`); never reinitialize it on later attempts.
+- In each fresh shell that records or evaluates an attempt, restore that saved absolute `OCTO_ROOT` path (re-running the Portable feature boundary root-resolution step only if no saved root is available), verify `[[ -r "$OCTO_ROOT/scripts/lib/loop-regulation.sh" ]]`, re-source `"$OCTO_ROOT/scripts/lib/loop-regulation.sh"`, and set `LOOP_STATE` to that same path before running `octo_loop_reg_record "$LOOP_STATE" <iteration> <files_csv> <error_sig> <metric_val> [reverts] [unrelated_files] [fix_count] [all_low_sev]` and `octo_loop_reg_evaluate "$LOOP_STATE"` (`--json` for structured output).
+
+Treat `octo_loop_reg_evaluate` as authoritative for threshold decisions: sliding-window tracking catches repeated states and `A->B->A->B` / `A->B->C->A->B->C` cycles, and cumulative WTF-likelihood penalties (`reverts`, `unrelated_files`, `wide_fixes`, `fix_count`) accumulate across iterations (+15% revert, +20% unrelated file, >20% threshold) while `all_low_sev` is a latest-entry flag only. When pattern detection or WTF score > 20% triggers, Strike 1 -> `diagnostic_retry` (change strategy/re-diagnose; clean recovery resets strikes — only cumulative penalties stay permanently elevated once they exceed 20%, whereas `all_low_sev` applies only to the latest recorded entry, so 1 revert `15%` + `all_low_sev=1` `+10%` = `25%` Strike 1 followed by a clean entry with `all_low_sev=0` drops to `15%`, returns `continue`, and resets strikes to `0`) and Strike 2 -> `halt`; the independent `HARD_CAP=50` ceiling (may be lowered below 50; values above 50 clamp to 50) always halts immediately with a structured report.
 
 ## Reference & Templates
 
@@ -414,20 +388,23 @@ After writing code, ensure:
 After development completes:
 1. Run fresh targeted tests for the changed behavior through
    `skill-verification-gate`; stop if they fail.
-2. Create checkpoint: `git tag octo-checkpoint-post-develop-$(date +%Y%m%d-%H%M%S)`
+2. Create the checkpoint with the guarded recipe below.
 3. If project persistence is enabled or its state or roadmap already exists,
    record phase 3 completion and the modified files in `.octo/STATE.md`.
 
 Stop before creating the checkpoint if required project state is missing, its
-saved phase is invalid, or it already records a later phase. The state update
-checks the phase again while holding the writer lock. If it fails after tagging,
-preserve the checkpoint and inspect the project state before retrying.
+saved phase is invalid, it already records a later phase, or HEAD changes while
+preparing the checkpoint. The tag names the commit read when this block starts.
+If HEAD changes after tagging, preserve the checkpoint and stop before recording
+completion. The state update also checks the phase while holding the writer lock.
+If it fails, inspect the project state before retrying.
 
 ```bash
 # Enter this block only after fresh targeted tests pass.
 project_state_tool="${CLAUDE_PLUGIN_ROOT:-${CODEX_PLUGIN_ROOT:-${HOME}/.claude-octopus/plugin}}/scripts/octo-state.sh"
 project_dir=$("$project_state_tool" project_root) || exit 1
 cd -- "$project_dir" || exit 1
+checkpoint_head=$(git rev-parse --verify 'HEAD^{commit}') || exit 1
 project_state_required=false
 if [[ "${OCTOPUS_PROJECT_PERSISTENCE:-false}" == true ||
       -e ".octo/STATE.md" || -L ".octo/STATE.md" ||
@@ -440,12 +417,25 @@ if [[ "${OCTOPUS_PROJECT_PERSISTENCE:-false}" == true ||
   project_state_required=true
 fi
 
-checkpoint_tag="octo-checkpoint-post-develop-$(date +%Y%m%d-%H%M%S)"
-git tag "$checkpoint_tag" -m "Post-develop checkpoint from embrace workflow" || exit 1
+if ! checkpoint_timestamp=$(LC_ALL=C date +%Y%m%d-%H%M%S) ||
+   [[ ! "$checkpoint_timestamp" =~ ^[0-9]{8}-[0-9]{6}$ ]]; then
+  printf '%s\n' 'Develop stopped: could not determine the checkpoint timestamp.' >&2
+  exit 1
+fi
+checkpoint_tag="octo-checkpoint-post-develop-$checkpoint_timestamp"
+if [[ $(git rev-parse --verify 'HEAD^{commit}') != "$checkpoint_head" ]]; then
+  printf '%s\n' 'Develop stopped: HEAD changed before the checkpoint was created.' >&2
+  exit 1
+fi
+git tag "$checkpoint_tag" "$checkpoint_head" -m "Post-develop checkpoint from embrace workflow" || exit 1
 echo "📌 Created checkpoint: $checkpoint_tag"
 
+if [[ $(git rev-parse --verify 'HEAD^{commit}') != "$checkpoint_head" ]]; then
+  printf '%s\n' 'Develop stopped: HEAD changed after the checkpoint was created.' >&2
+  exit 1
+fi
 if [[ "$project_state_required" == true ]]; then
-  modified_files=$(git diff --name-only HEAD~1 2>/dev/null || echo "See git log")
+  modified_files=$(git diff --name-only "$checkpoint_head~1" 2>/dev/null || echo "See git log")
   "$project_state_tool" update_state \
     --phase 3 \
     --max-current-phase 3 \

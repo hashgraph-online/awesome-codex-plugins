@@ -1,0 +1,89 @@
+{
+  "name": "memhole",
+  "version": "1.29.0",
+  "mcpName": "io.github.nanafy/memhole",
+  "type": "module",
+  "description": "Search every chat with your coding agents (Claude Code, Codex, Antigravity, Hermes, pi, opencode) by meaning and keyword. Runs locally, keeps exact words, and uses no LLM at write time.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nanafy/memhole.git"
+  },
+  "homepage": "https://memhole.dev",
+  "keywords": [
+    "memory",
+    "search",
+    "transcripts",
+    "rag",
+    "sqlite",
+    "claude"
+  ],
+  "bin": {
+    "memhole": "dist/memhole.mjs",
+    "memsearch": "dist/memsearch.mjs"
+  },
+  "files": [
+    "dist",
+    "vendor/pdfjs-cmaps",
+    "skills",
+    "NOTICE"
+  ],
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "4.2.0",
+    "better-sqlite3": "12.11.1",
+    "sqlite-vec": "0.1.9",
+    "unpdf": "3.1.0",
+    "usearch": "2.26.5"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^26.1.1",
+    "esbuild": "^0.28.1",
+    "fast-check": "4.10.2",
+    "fastmcp": "^4.3.2",
+    "tar-stream": "3.3.0",
+    "tsx": "^4.22.4",
+    "typescript": "^7.1.2",
+    "typescript6": "npm:typescript@6.0.3"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:plugins": "npm run build && node scripts/build-plugins.mjs",
+    "prepare": "node scripts/build.mjs",
+    "ingest": "tsx bin/ingest.ts",
+    "migrate:vec-meta": "tsx core/migrations/vec-meta.ts",
+    "migrate:chunks": "tsx core/migrations/chunks.ts",
+    "migrate:kind": "tsx core/migrations/kind.ts",
+    "migrate:refusal": "tsx core/migrations/refusal.ts",
+    "migrate:stamp": "tsx core/migrations/stamp.ts",
+    "migrate:reembed": "tsx core/migrations/reembed.ts",
+    "migrate:agent": "tsx core/migrations/agent-entry.ts",
+    "backfill:history": "tsx core/migrations/backfill-history.ts",
+    "test": "node scripts/build.mjs && tsx tests/fixture.mts && tsx core/dense-fast.test.mts && tsx tests/checkpoint-gate.test.mjs && node tests/compact-hits.test.mjs && node tests/mem-status.test.mjs && tsx tests/skill-frontmatter.test.mjs && node tests/manifests.test.mjs && tsx tests/depth.test.mjs && tsx tests/lean-reply.test.mts && tsx tests/reader-key.test.mjs && node tests/strip-comments.test.mjs && tsx tests/embed-batch.test.mts && tsx tests/onnx-rewrite.test.mts && tsx tests/fts-contentless.test.mts && tsx tests/first-open.test.mts && tsx tests/units.test.mts && tsx tests/cli.test.mts && tsx tests/setup.test.mts && tsx tests/lines.test.mts && tsx tests/ingest.test.mts && tsx tests/refusal.test.mts && tsx tests/ingest-lock.test.mts && tsx tests/pi.test.mts && tsx tests/opencode.test.mts && tsx tests/antigravity.test.mts && tsx tests/hermes.test.mts && node tests/hermes-plugin.test.mjs && tsx tests/agy-forget.test.mts && tsx tests/agent-places.test.mts && tsx tests/agy-pane.test.mts && tsx tests/gpu-job.test.mts && tsx tests/foreign-port.test.mts && tsx tests/pdf.test.mts && tsx tests/remove.test.mts && tsx tests/backup-place.test.mts && tsx tests/backup-store.test.mts && tsx tests/backup-rows.test.mts && tsx tests/backup-command.test.mts && tsx tests/backup-seal.test.mts && tsx tests/backup-due.test.mts && tsx tests/restore-rows.test.mts && tsx tests/restore-virtual.test.mts && tsx tests/restore-choose.test.mts && tsx tests/restore-rules.test.mts && tsx tests/restore-place.test.mts && tsx tests/restore-hold.test.mts && tsx tests/restore-command.test.mts && tsx tests/sync-vault.test.mts && tsx tests/sync-accounts.test.mts && tsx tests/sync-server.test.mts && tsx tests/sync-outbox.test.mts && tsx tests/sync-push.test.mts && tsx tests/sync-pull.test.mts && tsx tests/sync-run.test.mts && tsx tests/sync-commands.test.mts && tsx tests/sync-client.test.mts && tsx tests/sync-rules.test.mts && tsx tests/sync-rm.test.mts && tsx tests/sync-hits.test.mts && tsx tests/sentences.test.mts && tsx tests/exchanges.test.mts && tsx tests/exchange-reply.test.mts && tsx tests/sim-invariants.test.mts && tsx tests/sim-world.test.mts && tsx tests/sync-scenarios.test.mts && tsx tests/sync-sim.test.mts 25 20261027 && tsx tests/lookups.test.mts && tsx tests/visibility.test.mts && tsx tests/started.test.mts && tsx tests/private-delete.test.mts && tsx tests/rm-copies.test.mts && tsx tests/no-comeback.test.mts && tsx tests/closed-chats.test.mts && tsx tests/forget.test.mts && tsx tests/forget-index.test.mts && tsx tests/forget-agent.test.mts && tsx tests/codex-hook-forget.test.mts && tsx tests/forget-lineage.test.mts && tsx tests/forget-sweep.test.mts && tsx tests/forget-clean.test.mts && tsx tests/forget-cut.test.mts && tsx tests/trail.test.mts && tsx tests/cascade.test.mts && tsx tests/repeats.test.mts && tsx tests/shared-server.test.mts && node tests/launcher.test.mjs && node tests/plugin-programs.test.mjs && node tests/embed-stop.test.mjs && node tests/fresh-index.test.mjs && tsx tests/mcp-command.test.mts && tsx tests/addons.test.mts",
+    "typecheck": "tsc --noEmit",
+    "sim": "tsx tests/sync-sim.test.mts",
+    "migrate:codex-rows": "tsx core/migrations/codex-rows-entry.ts",
+    "init:config": "node scripts/init-config.mjs",
+    "smoke": "tsx scripts/smoke-sweep.mjs",
+    "proof": "node scripts/proof.mjs",
+    "test:live": "tsx tests/live.mts",
+    "test:live:baseline": "tsx tests/live.mts --capture-baseline",
+    "bench:bq": "tsx bench/binary-quant-ab.mts",
+    "bench:chunk": "tsx bench/chunk-arm-b.mts",
+    "bench:rank": "tsx bench/rank-baseline.mts",
+    "bench:rank:check": "tsx bench/rank-baseline.mts --check",
+    "bench:lme:index": "tsx bench/longmemeval-index.mts",
+    "bench:lme:recall": "tsx bench/longmemeval-recall.mts",
+    "probe:filter": "tsx bench/probe-filter.mts",
+    "test:codex": "node scripts/test-codex.mjs",
+    "test:refresh": "tsx tests/refresh.test.mts",
+    "test:encoder-cache": "tsx tests/encoder-cache.test.mts",
+    "posttest": "npm run test:refresh && npm run test:encoder-cache && npm run test:codex"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

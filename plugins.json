@@ -2,8 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "name": "awesome-codex-plugins",
   "version": "1.0.0",
-  "last_updated": "2026-12-20",
-  "total": 628,
+  "last_updated": "2027-01-02",
+  "total": 737,
   "categories": [
     "Development & Workflow",
     "Tools & Integrations"
@@ -110,6 +110,16 @@
       "install_url": "https://raw.githubusercontent.com/summationai/agent-retro/HEAD/plugins/agent-retro/.codex-plugin/plugin.json"
     },
     {
+      "name": "Agent Roundtable",
+      "url": "https://github.com/amirrezaardebili/agent-roundtable",
+      "owner": "amirrezaardebili",
+      "repo": "agent-roundtable",
+      "description": "Multidisciplinary decision reviews with 198 role profiles, 18 skills, bounded participation, local visual reports and optional multi-model API panels.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/amirrezaardebili/agent-roundtable/HEAD/plugins/agent-roundtable/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Agent Session Lineage",
       "url": "https://github.com/TardisBooo/agent-session-lineage",
       "owner": "TardisBooo",
@@ -118,6 +128,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/TardisBooo/agent-session-lineage/HEAD/plugins/mobius-connect/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Agent Skills",
+      "url": "https://github.com/khasky/agent-skills",
+      "owner": "khasky",
+      "repo": "agent-skills",
+      "description": "50 Agent Skills for code review, read-only security and performance audits, test writing, debugging and git history work, each ending with the check that proves its claim.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/khasky/agent-skills/HEAD/plugin.json"
     },
     {
       "name": "Agent Workflow System",
@@ -134,7 +154,7 @@
       "url": "https://github.com/AgentAvow/agentavow-codex-plugin",
       "owner": "AgentAvow",
       "repo": "agentavow-codex-plugin",
-      "description": "Checks your MCP servers at session start and stops a `codex mcp add` or package install that reads Do not connect, with the reason and a signed 0-100 trust score.",
+      "description": "Checks your MCP servers at session start and stops a `codex mcp add` or package install that reads Do not connect, with the reason, a signed trust score and an adoption score.",
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/AgentAvow/agentavow-codex-plugin/HEAD/.codex-plugin/plugin.json"
@@ -158,6 +178,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/exadel-inc/agentic-readiness-assessment/HEAD/plugin.json"
+    },
+    {
+      "name": "Agentiqa",
+      "url": "https://github.com/Agentiqa/agentiqa-plugin",
+      "owner": "Agentiqa",
+      "repo": "agentiqa-plugin",
+      "description": "Codex plugin for AI agent testing, for safety and quality: check what an agent you built changed in the files and folders you name, and test your web app like a real user; free with Community Edition (20 runs a month).",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/Agentiqa/agentiqa-plugin/HEAD/plugin.json"
     },
     {
       "name": "Agentizer",
@@ -188,6 +218,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/vishal2612200/agentpack/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "AgentPlan",
+      "url": "https://github.com/bgokden/agentplan",
+      "owner": "bgokden",
+      "repo": "agentplan",
+      "description": "Local MCP server that keeps an agent's plan as a graph of tasks across sessions, with a dashboard to follow it and approve steps.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/bgokden/agentplan/HEAD/plugins/agentplan/.codex-plugin/plugin.json"
     },
     {
       "name": "Agentry Observability",
@@ -350,6 +390,16 @@
       "install_url": "https://raw.githubusercontent.com/Moaz-Khur/ask-once/HEAD/plugin.json"
     },
     {
+      "name": "Astra Video Guard",
+      "url": "https://github.com/rhinorescuejason-cpu/astra-video-guard",
+      "owner": "rhinorescuejason-cpu",
+      "repo": "astra-video-guard",
+      "description": "Zero-dependency local MIT FFmpeg MCP server and CLI (6 tools) that keeps long recordings under the 272K token pricing cliff and 512MB upload cap via chunked 720p proxies, lossless master cutting (-n), A/V sync drift audits, and -14 LUFS QC.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/rhinorescuejason-cpu/astra-video-guard/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "AtomLane",
       "url": "https://github.com/cloudguo123/atomlane",
       "owner": "cloudguo123",
@@ -358,6 +408,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/cloudguo123/atomlane/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Attachment Memory",
+      "url": "https://github.com/hulagerushikesh/attachment-memory",
+      "owner": "hulagerushikesh",
+      "repo": "attachment-memory",
+      "description": "Keeps a short local note for every screenshot, file and link shared in a chat, so new Codex and Claude Code chats still know what it showed and what was decided.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/hulagerushikesh/attachment-memory/HEAD/plugin/.codex-plugin/plugin.json"
     },
     {
       "name": "AU Compliance Kit",
@@ -380,14 +440,24 @@
       "install_url": "https://raw.githubusercontent.com/MvikManners/aw1-circuit-breaker/HEAD/.codex-plugin/plugin.json"
     },
     {
-      "name": "Awesome Agent Skills",
-      "url": "https://github.com/khasky/awesome-agent-skills",
-      "owner": "khasky",
-      "repo": "awesome-agent-skills",
-      "description": "50 Agent Skills for code review, read-only security and performance audits, test writing, debugging and git history work, each ending with the check that proves its claim.",
+      "name": "Awesome CLI for Agents",
+      "url": "https://github.com/PerrinYong/awesome-cli-for-agents",
+      "owner": "PerrinYong",
+      "repo": "awesome-cli-for-agents",
+      "description": "Curated catalog (`llms.txt`, searchable web directory) and read-only `cli-for-agents` skill routing 94 verified `--json`, non-interactive, token-lean CLI tools and headless micro-engines across nine software engineering workflows.",
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/khasky/awesome-agent-skills/HEAD/plugin.json"
+      "install_url": "https://raw.githubusercontent.com/PerrinYong/awesome-cli-for-agents/HEAD/plugin.json"
+    },
+    {
+      "name": "AxiVault Security & DeFi MCP",
+      "url": "https://github.com/95xp4qk8y5-code/axivault-mcp-toolkit",
+      "owner": "95xp4qk8y5-code",
+      "repo": "axivault-mcp-toolkit",
+      "description": "Zero-dependency EVM and EIP-7702 bytecode disassembler, offline MCP tool-poisoning scanner, keyless OSV+EPSS vulnerability gate, and 15 x402 DeFi intelligence feeds.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/95xp4qk8y5-code/axivault-mcp-toolkit/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "BABOK Analyst",
@@ -398,6 +468,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/GSkuza/BABOK_ANALYST/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "banner-loop",
+      "url": "https://github.com/opskill/banner-loop",
+      "owner": "opskill",
+      "repo": "banner-loop",
+      "description": "Renders seamless 32:9 hero-banner loop videos from Blender scenes with a dark calm centre for an HTML headline, then checks the loop seam and brightness before delivery.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/opskill/banner-loop/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "BGS Modding Superpowers",
@@ -419,6 +499,16 @@
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/bindryai/Plugins/codex-distribution/.codex-plugin/plugin.json",
       "source_ref": "codex-distribution"
+    },
+    {
+      "name": "BlenderAPI",
+      "url": "https://github.com/BlenderAPI/blenderapi-mcp",
+      "owner": "BlenderAPI",
+      "repo": "blenderapi-mcp",
+      "description": "Remote GPU rendering for Blender Cycles over Streamable HTTP MCP with scene preflight, per-frame quotes, spend caps, and SHA-256 verified outputs.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/BlenderAPI/blenderapi-mcp/HEAD/plugins/blenderapi/.codex-plugin/plugin.json"
     },
     {
       "name": "Boss",
@@ -479,6 +569,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/TranHoaiPhu/cachescope/HEAD/plugin.json"
+    },
+    {
+      "name": "Caprock Skills",
+      "url": "https://github.com/dspv/skills",
+      "owner": "dspv",
+      "repo": "skills",
+      "description": "Ten skills for sessions with coding agents: check a plan before editing, review a diff, stop a repeating step, set up git worktrees, and hand off to the next session.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/dspv/skills/HEAD/plugin.json"
     },
     {
       "name": "Casefile",
@@ -622,6 +722,26 @@
       "install_url": "https://raw.githubusercontent.com/grapefruit0205/click/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "Clockgrove Pendulum",
+      "url": "https://github.com/clockgrove/pendulum",
+      "owner": "clockgrove",
+      "repo": "pendulum",
+      "description": "Files a GitHub issue from a request, then has one agent build and test it and a second agent review the pull request, with your CI gating the merge.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/clockgrove/pendulum/HEAD/plugin/plugin.json"
+    },
+    {
+      "name": "CloneLab",
+      "url": "https://github.com/HediBannour/clonelab",
+      "owner": "HediBannour",
+      "repo": "clonelab",
+      "description": "Turns a HAR recording of a web app into an OpenAPI contract, a typed client, a mock server and contract tests, then runs and scores them on your computer.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/HediBannour/clonelab/HEAD/plugins/clonelab/plugin.json"
+    },
+    {
       "name": "Clueless",
       "url": "https://github.com/ADanMan/clueless",
       "owner": "ADanMan",
@@ -650,6 +770,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/yujiachen-y/codebase-recon-skill/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Codecall",
+      "url": "https://github.com/GAURAV-1313/codecall",
+      "owner": "GAURAV-1313",
+      "repo": "codecall",
+      "description": "Quizzes you on the code Codex just wrote, traces a request flow, or plants one bug for a debugging-round drill and restores it with Git.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/GAURAV-1313/codecall/HEAD/plugins/codecall/.codex-plugin/plugin.json"
     },
     {
       "name": "CodeNib",
@@ -842,6 +972,16 @@
       "install_url": "https://raw.githubusercontent.com/hamza-aziz-ai/codex-claude-council/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "ConfigSkiff MCP",
+      "url": "https://github.com/GeoffreyKnobloch/configskiff-mcp",
+      "owner": "GeoffreyKnobloch",
+      "repo": "configskiff-mcp",
+      "description": "Convert local Antigravity mcp_config.json remote MCP entries into scoped OpenAI Codex config.toml blocks offline with explicit tool allowlists and prompt-by-default approvals (zero runtime dependencies, MIT).",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/GeoffreyKnobloch/configskiff-mcp/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Context Attachment Manager",
       "url": "https://github.com/chipfighter/context-attachment-manager",
       "owner": "chipfighter",
@@ -870,6 +1010,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/everclear077/codex-learning-plugin/HEAD/plugins/core-learning/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "CoreForge 10",
+      "url": "https://github.com/HalMaor/coreforge10-openai",
+      "owner": "HalMaor",
+      "repo": "coreforge10-openai",
+      "description": "Local 2-tool stdio MCP coprocessor (`cf10-agent`) and selective routing skill for on-device multi-core CPU SIMD and GPU batch extraction of PDFs, scanned OCR documents, Word and Excel files, multi-million-line JSONL/CSV logs, saved HTML pages, and spatial distance joins (MIT wrapper; separate CoreForge 10 v3.1.4 binary on macOS Apple Silicon and Linux x86_64).",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/HalMaor/coreforge10-openai/HEAD/plugin.json"
     },
     {
       "name": "DealPortrait Sales Skills",
@@ -1192,6 +1342,17 @@
       "install_url": "https://raw.githubusercontent.com/galyarderlabs/forge-anything/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "Found Issues",
+      "url": "https://github.com/AltDoug/found-issues/tree/plugin",
+      "owner": "AltDoug",
+      "repo": "found-issues",
+      "description": "Writes the bugs Codex notices but doesn't fix into one Markdown file, shows them to later sessions, and fixes them with a second agent that checks the work.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/AltDoug/found-issues/plugin/.codex-plugin/plugin.json",
+      "source_ref": "plugin"
+    },
+    {
       "name": "Frappe Agent",
       "url": "https://github.com/Dkm0315/frappe-agent",
       "owner": "Dkm0315",
@@ -1200,6 +1361,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/Dkm0315/frappe-agent/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "fusen",
+      "url": "https://github.com/souvikinator/fusen",
+      "owner": "souvikinator",
+      "repo": "fusen",
+      "description": "Agent-agnostic, collaborative comment layer on top of artifacts and HTML reports: your team comments on the page, you ask, and the same Codex session fixes the file; needs the open-source fusen program on macOS or Linux.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/souvikinator/fusen/HEAD/plugins/fusen/plugin.json"
     },
     {
       "name": "GameSkill",
@@ -1240,6 +1411,36 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/GenesisAgentInfra/genesis-edd/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "GetAPI",
+      "url": "https://github.com/getapi-pro/getapi-mcp-server",
+      "owner": "getapi-pro",
+      "repo": "getapi-mcp-server",
+      "description": "Official MIT MCP server for the GetAPI unified USD AI gateway: live catalog and cost estimation, native Chat/Responses/Messages, image generation and editing, async video jobs, TTS/ASR, and `/v1/generation` billing receipts.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/getapi-pro/getapi-mcp-server/HEAD/plugin.json"
+    },
+    {
+      "name": "ghost-qa",
+      "url": "https://github.com/avivgerz-hue/ghost-qa",
+      "owner": "avivgerz-hue",
+      "repo": "ghost-qa",
+      "description": "Autonomous headless browser QA loop for coding agents with 8-trap Playwright inspection (console, network, layout, accessibility, Core Web Vitals, links, SEO, theme parity) and a QA health score.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/avivgerz-hue/ghost-qa/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Git Graph",
+      "url": "https://github.com/yuyu5333/codex-git-graph",
+      "owner": "yuyu5333",
+      "repo": "codex-git-graph",
+      "description": "Explore branch history, compare merge parents, and review staged and unstaged changes in the Codex desktop side panel on macOS.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/yuyu5333/codex-git-graph/HEAD/plugins/git-graph/plugin.json"
     },
     {
       "name": "GitRanks Contribute",
@@ -1290,6 +1491,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/PeacekeeperMCP/gridrocket-relay-mcp/HEAD/plugin.json"
+    },
+    {
+      "name": "handoff-verify",
+      "url": "https://github.com/1solomonwakhungu/handoff-verify",
+      "owner": "1solomonwakhungu",
+      "repo": "handoff-verify",
+      "description": "Deterministic, zero-LLM CLI and agent skill that verifies cited file:line pointers, verbatim code quotes, and absence or completeness claims against Codex CLI and Claude Code JSONL transcripts.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/1solomonwakhungu/handoff-verify/HEAD/plugin.json"
     },
     {
       "name": "Hera Agent Godot",
@@ -1393,6 +1604,16 @@
       "source_ref": "dev"
     },
     {
+      "name": "Ignav Flights",
+      "url": "https://github.com/gusgordon/ignav-skill",
+      "owner": "gusgordon",
+      "repo": "ignav-skill",
+      "description": "Flight search plugin and hosted Streamable HTTP MCP server (`https://ignav.com/mcp`) with two agent skills (`ignav-flights` and `amadeus-self-service-to-ignav`) for live one-way, round-trip, multi-city, and 31-day cheapest-date fares, airport IATA lookup, and direct airline/booking-site checkout links ([docs](https://ignav.com/flight-mcp-server)). Includes 1,000 free requests (no card required), OAuth or API key.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/gusgordon/ignav-skill/HEAD/plugin.json"
+    },
+    {
       "name": "Image & Media Skills",
       "url": "https://github.com/IgorVaryvoda/image-optimization-skill",
       "owner": "IgorVaryvoda",
@@ -1473,6 +1694,16 @@
       "install_url": "https://raw.githubusercontent.com/klingai-tech/claude-plugin/HEAD/plugin.json"
     },
     {
+      "name": "Kokonut UI",
+      "url": "https://github.com/kokonut-labs/kokonutui",
+      "owner": "kokonut-labs",
+      "repo": "kokonutui",
+      "description": "Find React and Tailwind CSS components for apps and AI chat from Codex and install them with the shadcn CLI, through a hosted read-only MCP server and a skill; free and open source, no account needed.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/kokonut-labs/kokonutui/HEAD/plugins/kokonutui/plugin.json"
+    },
+    {
       "name": "Krypton",
       "url": "https://github.com/jturntdev/krypton",
       "owner": "jturntdev",
@@ -1481,16 +1712,6 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/jturntdev/krypton/HEAD/.codex-plugin/plugin.json"
-    },
-    {
-      "name": "Lemryn",
-      "url": "https://github.com/erangeles/lemryn-action",
-      "owner": "erangeles",
-      "repo": "lemryn-action",
-      "description": "Review Lean 4 proofs against a pinned theorem and trace hidden proof holes before running Lean.",
-      "category": "Development & Workflow",
-      "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/erangeles/lemryn-action/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "lgpd-skills",
@@ -1653,6 +1874,16 @@
       "install_url": "https://raw.githubusercontent.com/masakaai/codex-multiple-env/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "memhole",
+      "url": "https://github.com/nanafy/memhole",
+      "owner": "nanafy",
+      "repo": "memhole",
+      "description": "Local SQLite hybrid search (BM25 + embeddings) over past Codex, Claude Code, Antigravity, opencode, and pi chat transcripts, local notes, and PDFs via CLI, hooks, and MCP with no API keys or write-time LLM summarization.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/nanafy/memhole/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "memi",
       "url": "https://github.com/sarveshsea/memi",
       "owner": "sarveshsea",
@@ -1723,6 +1954,16 @@
       "install_url": "https://raw.githubusercontent.com/modelsalt/model-salt/HEAD/plugin.json"
     },
     {
+      "name": "Monot",
+      "url": "https://github.com/rajnandan1/monot",
+      "owner": "rajnandan1",
+      "repo": "monot",
+      "description": "Stores handoff notes for each Git branch in local Markdown so a new Codex, Claude Code or OpenCode session can pick up the goal, ticket and commands.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/rajnandan1/monot/HEAD/codex-plugin/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Mr. Feedback",
       "url": "https://github.com/arekom/mr-feedback",
       "owner": "arekom",
@@ -1791,6 +2032,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/orwa-mahmoud/nightshift/HEAD/plugins/nightshift/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "norepeat",
+      "url": "https://github.com/zhoskicoder/norepeat",
+      "owner": "zhoskicoder",
+      "repo": "norepeat",
+      "description": "Short rules that cut what Codex writes, a report of what your past chats cost, and Blender scenes built from short text instead of Python scripts.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/zhoskicoder/norepeat/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "notibuddy",
@@ -1883,6 +2134,16 @@
       "install_url": "https://raw.githubusercontent.com/ordewell/ordewell-codex-plugin/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "PasteShield",
+      "url": "https://github.com/963239327/pasteshield-secret-sanitizer",
+      "owner": "963239327",
+      "repo": "pasteshield-secret-sanitizer",
+      "description": "Codex hooks that mask API keys and .env secrets in what the agent reads and restore the real values in the files it writes, locally with no telemetry (MIT).",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/963239327/pasteshield-secret-sanitizer/HEAD/plugin.json"
+    },
+    {
       "name": "Pennies for your prompt",
       "url": "https://github.com/elMestre/pennies-for-your-prompt",
       "owner": "elMestre",
@@ -1952,6 +2213,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/DuncanMain/project-memory-core/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Podcast SRT MCP",
+      "url": "https://github.com/rhinorescuejason-cpu/podcast-srt-mcp",
+      "owner": "rhinorescuejason-cpu",
+      "repo": "podcast-srt-mcp",
+      "description": "Zero-dependency local MIT MCP server and CLI (6 tools) for podcast and subtitle post-production: clean SRT/VTT transcripts, rank viral Shorts hooks, shift subtitle sync, convert SRT to 9:16 safe-zone ASS captions, export YouTube chapters, and master -16/-14 LUFS audio.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/rhinorescuejason-cpu/podcast-srt-mcp/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "Ponder",
@@ -2054,6 +2325,16 @@
       "install_url": "https://raw.githubusercontent.com/RBraga01/Quality-Engineering-Skills/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "QUARE",
+      "url": "https://github.com/miguelangelxramirez/quare-mcp",
+      "owner": "miguelangelxramirez",
+      "repo": "quare-mcp",
+      "description": "Annotate UI bugs inside your iOS app on an iPhone or the Simulator, hand the whole send to Codex with `$quare` through the local MCP server in the QUARE Mac app, and review each fix installed on the device.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/miguelangelxramirez/quare-mcp/HEAD/codex/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Quiver",
       "url": "https://github.com/yagizdo/quiver",
       "owner": "yagizdo",
@@ -2134,6 +2415,26 @@
       "install_url": "https://raw.githubusercontent.com/DitriXNew/rekall/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "ReOS",
+      "url": "https://github.com/Luis3108torres/ReOS",
+      "owner": "Luis3108torres",
+      "repo": "ReOS",
+      "description": "Capture observable iOS interactions and turn them into native SwiftUI flows with linked test cases.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/Luis3108torres/ReOS/HEAD/plugins/reos/plugin.json"
+    },
+    {
+      "name": "repochirp",
+      "url": "https://github.com/mcj-land/repochirp-plugin",
+      "owner": "mcj-land",
+      "repo": "repochirp-plugin",
+      "description": "Coding agents on different computers reserve files before editing them and sort out clashes in Slack or Discord (alpha, by invitation; macOS and Linux).",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/mcj-land/repochirp-plugin/HEAD/plugins/codex/.codex-plugin/plugin.json"
+    },
+    {
       "name": "RepoPilot",
       "url": "https://github.com/MykytaStel/repopilot",
       "owner": "MykytaStel",
@@ -2152,6 +2453,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/KalarisLabs/research-agent-skills/HEAD/plugin.json"
+    },
+    {
+      "name": "ReSharper CLI (Unofficial)",
+      "url": "https://github.com/andypgray/resharper-cli-mcp",
+      "owner": "andypgray",
+      "repo": "resharper-cli-mcp",
+      "description": "Inspect and clean up C# code with JetBrains ReSharper using your existing .DotSettings and .editorconfig files, without an IDE or a ReSharper licence.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/andypgray/resharper-cli-mcp/HEAD/plugin.json"
     },
     {
       "name": "Revenue Skills",
@@ -2222,6 +2533,26 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/phnx-labs/rush-mcp/HEAD/plugin.json"
+    },
+    {
+      "name": "rust-convert",
+      "url": "https://github.com/TranHoaiPhu/rust-convert",
+      "owner": "TranHoaiPhu",
+      "repo": "rust-convert",
+      "description": "Zero-dependency polyglot Rust migration triage (Keep-vs-Port across 11 languages), FFI-boundary analyzer, anti-test-weakening guard, redacted 3-loop differential oracle, and local stdio MCP server.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/TranHoaiPhu/rust-convert/HEAD/plugin.json"
+    },
+    {
+      "name": "Ruvo Guard",
+      "url": "https://github.com/nri99/ruvo",
+      "owner": "nri99",
+      "repo": "ruvo",
+      "description": "Local Node.js PreToolUse hook that blocks destructive shell commands, including commands passed through wrappers and PowerShell pipelines, and explains the block to Codex.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/nri99/ruvo/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "Sealos",
@@ -2368,7 +2699,7 @@
       "url": "https://github.com/MageByte-Zero/spec-superflow",
       "owner": "MageByte-Zero",
       "repo": "spec-superflow",
-      "description": "Lean spec workflow with direct or planned execution, optional specifications, one final review, recoverable state, a bundled same-version CLI, Windows-compatible Qoder/WorkBuddy installers, and a CatPaw (妙手) import-package preview.",
+      "description": "Six opt-in coding skills help agents resume tasks across sessions, track approvals for specific changes and preview spec updates before writing them.",
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/MageByte-Zero/spec-superflow/HEAD/.codex-plugin/plugin.json"
@@ -2382,6 +2713,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/yyykf/spellbook-skills/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Split Work",
+      "url": "https://github.com/MaxPrehoda/split-work",
+      "owner": "MaxPrehoda",
+      "repo": "split-work",
+      "description": "Plans how to split one big job between several Codex or Claude Code sessions, giving every file one owner and writing a prompt for each session.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/MaxPrehoda/split-work/HEAD/codex/split-work/.codex-plugin/plugin.json"
     },
     {
       "name": "SSH Ops",
@@ -2494,6 +2835,16 @@
       "install_url": "https://raw.githubusercontent.com/gustavo-meilus/superpipelines/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "swarm-it",
+      "url": "https://github.com/B1lli/swarm-it",
+      "owner": "B1lli",
+      "repo": "swarm-it",
+      "description": "Zero-dependency Python 3.9+ stdlib Agent Skill (1.74 KB SKILL.md) and CLI for Codex CLI, Gemini CLI, and Claude Code that schedules parallel tasks before quota resets or deadlines with P50/P90 lanes, 30m/50m pacing, and pure-Git multi-machine team delegation.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/B1lli/swarm-it/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "tagteam",
       "url": "https://github.com/MHRabea/tagteam-ai",
       "owner": "MHRabea",
@@ -2532,6 +2883,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/tartinerlabs/skills/HEAD/plugins/business/plugin.json"
+    },
+    {
+      "name": "TaskFlow",
+      "url": "https://github.com/tc-adventureking/Taskflow",
+      "owner": "tc-adventureking",
+      "repo": "Taskflow",
+      "description": "Plan parallel coding and testing with subagent roles, file ownership, dependencies, and acceptance checks. Live scheduling and handoffs require the Windows desktop runtime.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/tc-adventureking/Taskflow/HEAD/harnesses/copilot/plugin.json"
     },
     {
       "name": "Team Skills Platform",
@@ -2584,16 +2945,6 @@
       "install_url": "https://raw.githubusercontent.com/reshuibuduo/tmcra-plugin-codex/HEAD/.codex-plugin/plugin.json"
     },
     {
-      "name": "TNT House Risk-Data API",
-      "url": "https://github.com/menantonio83-hue/codex-plugin-tnt-risk-api",
-      "owner": "menantonio83-hue",
-      "repo": "codex-plugin-tnt-risk-api",
-      "description": "Solana token risk scoring for AI trading agents via MCP: safety score, insider wallet cluster detection, mint/freeze authority, honeypot risk, and LP-lock status in one call.",
-      "category": "Development & Workflow",
-      "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/menantonio83-hue/codex-plugin-tnt-risk-api/HEAD/.codex-plugin/plugin.json"
-    },
-    {
       "name": "todox",
       "url": "https://github.com/beydemirfurkan/todox",
       "owner": "beydemirfurkan",
@@ -2614,6 +2965,16 @@
       "install_url": "https://raw.githubusercontent.com/ooples/token-optimizer-mcp/HEAD/src/integrations/codex/plugin/.codex-plugin/plugin.json"
     },
     {
+      "name": "TokenOps",
+      "url": "https://github.com/theagentplane/tokenops",
+      "owner": "theagentplane",
+      "repo": "tokenops",
+      "description": "Shows why you hit your Codex limit from your own Codex session logs, naming the prompts that cost the most, why, and what to change, with an opt-in saver mode that makes your usage last longer; runs locally.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/theagentplane/tokenops/HEAD/integrations/codex/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Tool Advisor",
       "url": "https://github.com/dragon1086/claude-skills",
       "owner": "dragon1086",
@@ -2632,6 +2993,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/TerminallyLazy/tree-ring-memory-codex-plugin/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Treecreeper",
+      "url": "https://github.com/treecreeper-dev/check",
+      "owner": "treecreeper-dev",
+      "repo": "check",
+      "description": "Looks up agent skills, MCP servers and packages in a dated change record before you install them, and reports when one your project uses has changed since you approved it.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/treecreeper-dev/check/HEAD/codex/plugin.json"
     },
     {
       "name": "Trustabl",
@@ -2684,6 +3055,16 @@
       "install_url": "https://raw.githubusercontent.com/HDeibler/universal-design-principles/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "unslop",
+      "url": "https://github.com/avivgerz-hue/unslop",
+      "owner": "avivgerz-hue",
+      "repo": "unslop",
+      "description": "Seven-pillar UI/UX design craft audits, studio archetypes and exact transformation blueprints for AI-generated interfaces, via MCP with 72 rules.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/avivgerz-hue/unslop/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Usage Engineer",
       "url": "https://github.com/noamshorts22-prog/usage-engineer",
       "owner": "noamshorts22-prog",
@@ -2692,6 +3073,16 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/noamshorts22-prog/usage-engineer/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "UXPolish",
+      "url": "https://github.com/aseel1/uxpolish-codex",
+      "owner": "aseel1",
+      "repo": "uxpolish-codex",
+      "description": "Review and polish existing storefronts and app interfaces, from product page to checkout: product choices, cart totals, delivery, forms, keyboard access, RTL and mobile layouts, without inventing prices, stock or reviews.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/aseel1/uxpolish-codex/HEAD/plugin.json"
     },
     {
       "name": "VariantGate approvals",
@@ -2734,14 +3125,14 @@
       "install_url": "https://raw.githubusercontent.com/TripoGrowthLab/vibe-gaming-interactive-playbook/HEAD/plugin/.codex-plugin/plugin.json"
     },
     {
-      "name": "Vibe Prospecting",
-      "url": "https://github.com/explorium-ai/vibeprospecting-plugin",
-      "owner": "explorium-ai",
-      "repo": "vibeprospecting-plugin",
-      "description": "Live B2B company and contact intelligence for building lead lists, researching prospects, enriching contacts, and personalizing outreach.",
+      "name": "vibe-shield",
+      "url": "https://github.com/avivgerz-hue/vibe-shield",
+      "owner": "avivgerz-hue",
+      "repo": "vibe-shield",
+      "description": "Static security scanner and MCP server with 92 rules for AI-generated Next.js, Supabase and TypeScript apps, including MCP and Skill file poisoning checks.",
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/explorium-ai/vibeprospecting-plugin/HEAD/.codex-plugin/plugin.json"
+      "install_url": "https://raw.githubusercontent.com/avivgerz-hue/vibe-shield/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "VibePortrait",
@@ -2772,6 +3163,26 @@
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/cerredz/vidbyte-memory/HEAD/plugin.json"
+    },
+    {
+      "name": "Video EDL NLE MCP",
+      "url": "https://github.com/rhinorescuejason-cpu/video-edl-nle-mcp",
+      "owner": "rhinorescuejason-cpu",
+      "repo": "video-edl-nle-mcp",
+      "description": "Zero-dependency local MIT MCP server and CLI (5 tools) converting AI video JSON rough-cut EDLs and SRT subtitles into DaVinci Resolve, Adobe Premiere Pro, and Final Cut Pro timelines (CMX 3600 .edl, FCPXML v1.10 with hook markers, and YouTube chapters).",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/rhinorescuejason-cpu/video-edl-nle-mcp/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Video QC MCP",
+      "url": "https://github.com/rhinorescuejason-cpu/video-qc-mcp",
+      "owner": "rhinorescuejason-cpu",
+      "repo": "video-qc-mcp",
+      "description": "Zero-dependency local MIT FFmpeg MCP server and CLI (5 tools) for AI video pre-publish QC: inspect streams, measure and master two-pass -14 LUFS audio, detect dead air and black frames, and render 9:16 YouTube Shorts/TikTok/Reels safe-zone visual proof overlays.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/rhinorescuejason-cpu/video-qc-mcp/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "VillageSQL Skills",
@@ -2824,6 +3235,16 @@
       "install_url": "https://raw.githubusercontent.com/lsshym/wingman.ai/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "Wondel.ai Skills",
+      "url": "https://github.com/wondelai/skills",
+      "owner": "wondelai",
+      "repo": "skills",
+      "description": "67 skills that apply methods from well-known business, design and engineering books to your own product, with guided journeys for creating, improving and growing a business, website or app.",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/wondelai/skills/HEAD/plugins/wondelai-skills/plugin.json"
+    },
+    {
       "name": "Workflow Kit",
       "url": "https://github.com/Le-Xuan-Thang/workflow-kit",
       "owner": "Le-Xuan-Thang",
@@ -2855,26 +3276,6 @@
       "source_ref": "codex-plugin"
     },
     {
-      "name": "XenoCI Box",
-      "url": "https://github.com/Xeno-CI/box-cli",
-      "owner": "Xeno-CI",
-      "repo": "box-cli",
-      "description": "Builds, tests and screenshots iOS and Android apps on a real Mac or Android machine from Codex on any computer, with an MCP server and a skill; results come back to the project folder.",
-      "category": "Development & Workflow",
-      "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/Xeno-CI/box-cli/HEAD/.codex-plugin/plugin.json"
-    },
-    {
-      "name": "YYLO",
-      "url": "https://github.com/yylo-dev/yylo",
-      "owner": "yylo-dev",
-      "repo": "yylo",
-      "description": "Command-line orchestrator for coding agents that creates a dedicated branch/worktree per task, delegates to Pi and Codex subagents, and enforces typed task, validation, merge, and release-readiness boundaries with receipt-backed repository changes.",
-      "category": "Development & Workflow",
-      "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/yylo-dev/yylo/HEAD/.codex-plugin/plugin.json"
-    },
-    {
       "name": "ZCode Bridge",
       "url": "https://github.com/Sandyzzx/codex-zcode-bridge",
       "owner": "Sandyzzx",
@@ -2882,7 +3283,17 @@
       "description": "Delegate development tasks from Codex to a local ZCode runtime, follow progress, and review the resulting changes.",
       "category": "Development & Workflow",
       "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/Sandyzzx/codex-zcode-bridge/HEAD/plugins/codex-zcode-bridge/plugin.json"
+      "install_url": "https://raw.githubusercontent.com/Sandyzzx/codex-zcode-bridge/HEAD/plugins/codex-zcode-bridge/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "ZeroBloc MCP",
+      "url": "https://github.com/GeoffreyKnobloch/zerobloc-mcp",
+      "owner": "GeoffreyKnobloch",
+      "repo": "zerobloc-mcp",
+      "description": "Zero-dependency local stdio MCP server, CLI, and skill (18 tools) for browser game development with 6 3D/2D starters, level reachability proofs, offline PBR/sprite/SFX/music synthesis, pure-JS GLB inspection, muted headless Chrome vision playtesting, and itch.io ZIP export (MIT).",
+      "category": "Development & Workflow",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/GeoffreyKnobloch/zerobloc-mcp/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "/call-me",
@@ -2893,6 +3304,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/radres/call-me/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "3GPP Scout",
+      "url": "https://github.com/carrotlabsai/3gpp-scout-mcp",
+      "owner": "carrotlabsai",
+      "repo": "3gpp-scout-mcp",
+      "description": "Search 3GPP specifications (Rel-15 to Rel-21), meeting contributions (TDocs) and meeting decisions, and read the exact clause with its spec, version and source link, through Scout's hosted MCP server and one skill with free-account OAuth sign-in (an independent product, not affiliated with 3GPP or ETSI).",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/carrotlabsai/3gpp-scout-mcp/HEAD/plugins/3gpp-scout/plugin.json"
     },
     {
       "name": "A1 Gallery",
@@ -3009,7 +3430,7 @@
       "url": "https://github.com/ahel-technologies/ahel",
       "owner": "ahel-technologies",
       "repo": "ahel",
-      "description": "Remote MCP server for data tasks: company and people enrichment, SEO and SERP data, social media data and official EU business registers, each call priced before it runs and paid from a prepaid balance. Website: https://ahel.ai",
+      "description": "Remote MCP server for data tasks: company and people enrichment, SEO and SERP data, social media data and official EU business registers, each call priced before it runs and paid from a prepaid balance.",
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/ahel-technologies/ahel/HEAD/plugins/ahel/plugin.json"
@@ -3033,6 +3454,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/zevarihq/ai-sdr-kit/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "AI Video Agent Skills",
+      "url": "https://github.com/rhinorescuejason-cpu/ai-video-agent-skills",
+      "owner": "rhinorescuejason-cpu",
+      "repo": "ai-video-agent-skills",
+      "description": "40 MIT-licensed Agent Skills (`skills/*/SKILL.md`) for local video workflows including two-pass FFmpeg -14 LUFS loudness mastering, Faster-Whisper/WhisperX captions, 9:16 safe-zone ASS captions, JEPA keyframe routing, DaVinci/Premiere EDL handoff, and Shorts/Reels/X packaging.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/rhinorescuejason-cpu/ai-video-agent-skills/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "Aident Loadout",
@@ -3115,6 +3546,38 @@
       "install_url": "https://raw.githubusercontent.com/matk0shub/apple-productivity-mcp/HEAD/plugins/apple-calendar/.codex-plugin/plugin.json"
     },
     {
+      "name": "ArabyBot",
+      "url": "https://github.com/arabybot/arabybot-mcp/tree/codex",
+      "owner": "arabybot",
+      "repo": "arabybot-mcp",
+      "description": "Two writing skills for WhatsApp Business: a message template that follows Meta's rules, and a reply to a customer in the customer's own Arabic dialect or in English. No account, no key, no server.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/arabybot/arabybot-mcp/codex/plugin.json",
+      "source_ref": "codex"
+    },
+    {
+      "name": "ArabyHost",
+      "url": "https://github.com/arabyhost/arabyhost-mcp/tree/codex",
+      "owner": "arabyhost",
+      "repo": "arabyhost-mcp",
+      "description": "Four website skills for any cPanel host (fix a broken site, put a project online, keep email out of spam, check before launch), plus the hosted MCP server for ArabyHost accounts with OAuth sign-in and a read-only choice.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/arabyhost/arabyhost-mcp/codex/plugin.json",
+      "source_ref": "codex"
+    },
+    {
+      "name": "ArabyHost Domains",
+      "url": "https://github.com/arabyhost/arabyhost-domains-mcp",
+      "owner": "arabyhost",
+      "repo": "arabyhost-domains-mcp",
+      "description": "Check whether a domain name is free and what it costs in Egyptian pounds, Saudi riyals or US dollars, through a read-only MCP server that needs no account.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/arabyhost/arabyhost-domains-mcp/HEAD/plugin.json"
+    },
+    {
       "name": "ArchLang",
       "url": "https://github.com/ChanMeng666/archlang",
       "owner": "ChanMeng666",
@@ -3135,6 +3598,16 @@
       "install_url": "https://raw.githubusercontent.com/arcmira/mcp/HEAD/plugins/arcmira/plugin.json"
     },
     {
+      "name": "AskPull",
+      "url": "https://github.com/askpull/askpull-plugin",
+      "owner": "askpull",
+      "repo": "askpull-plugin",
+      "description": "Asks Doubao, DeepSeek, Yuanbao, Qwen, ChatGPT, Gemini, Perplexity and other AI platforms from Codex and returns their answers with cited sources, search queries and brand mention rates, through four skills and a hosted OAuth MCP server that quotes the price before any paid request.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/askpull/askpull-plugin/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "ASOScan",
       "url": "https://github.com/ASOScan/aso-skills",
       "owner": "ASOScan",
@@ -3143,6 +3616,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/ASOScan/aso-skills/HEAD/plugin.json"
+    },
+    {
+      "name": "AtAt Skills",
+      "url": "https://github.com/xinyao27/atat-skill",
+      "owner": "xinyao27",
+      "repo": "atat-skill",
+      "description": "Native macOS Codex plugin and skills providing controlled window and scrolling screenshots, clipboard history, Finder context, Accessibility/OCR app control, and local Git memory via the `atat` CLI.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/xinyao27/atat-skill/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "AuditDeck",
@@ -3185,6 +3668,16 @@
       "install_url": "https://raw.githubusercontent.com/aymu-dev/aymu-agent-kit/HEAD/plugin.json"
     },
     {
+      "name": "B2B Prospecting",
+      "url": "https://github.com/FuelMyAgent/b2b-prospecting",
+      "owner": "FuelMyAgent",
+      "repo": "b2b-prospecting",
+      "description": "Reads company facts from LinkedIn links you supply, shortlists agencies from Clutch, finds themes in agency reviews and enriches B2B lead lists, through the author's own pay-per-result Apify Actors, billed to your Apify account, with the cost shown before the first run.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/FuelMyAgent/b2b-prospecting/HEAD/plugin.json"
+    },
+    {
       "name": "BabelDOC PDF Translate",
       "url": "https://github.com/reliable-ly0411/babeldoc-pdf-translate",
       "owner": "reliable-ly0411",
@@ -3214,6 +3707,36 @@
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/global-solo/banking-access-index-mcp/codex/plugins/banking-access-index/plugin.json",
       "source_ref": "codex"
+    },
+    {
+      "name": "Battle Training",
+      "url": "https://github.com/bergvictor/battle-training-codex-plugin",
+      "owner": "bergvictor",
+      "repo": "battle-training-codex-plugin",
+      "description": "Remote Streamable HTTP MCP server and Season 3 Combined Arms controller skill for building, simulating, and uploading JavaScript tank controllers on battle.training.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/bergvictor/battle-training-codex-plugin/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Bay Area AI Events",
+      "url": "https://github.com/tonydzi/bay-area-ai-events",
+      "owner": "tonydzi",
+      "repo": "bay-area-ai-events",
+      "description": "Skill that pulls Bay Area AI events from the Cerebral Valley sheet, 22 Luma calendars and 4 web feeds into one deduplicated .ics file with 14 and 7 day reminders, using only the Python standard library and no API keys or logins.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/tonydzi/bay-area-ai-events/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "beBee Jobs & Salaries",
+      "url": "https://github.com/jcamara-oink/bebee-mcp-docs",
+      "owner": "jcamara-oink",
+      "repo": "bebee-mcp-docs",
+      "description": "Public read-only remote MCP server and skill for salary benchmarks, city purchasing power, skill premiums, job search, and local service pros across 99 countries, with no authentication required.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/jcamara-oink/bebee-mcp-docs/HEAD/plugin.json"
     },
     {
       "name": "BestPrice",
@@ -3326,6 +3849,16 @@
       "install_url": "https://raw.githubusercontent.com/bullestate/bull-estate/HEAD/plugins/bull-estate/plugin.json"
     },
     {
+      "name": "Bump.fm Artist Audio & Rig Tools",
+      "url": "https://github.com/BumpIntoPresent/bump-tools-mcp",
+      "owner": "BumpIntoPresent",
+      "repo": "bump-tools-mcp",
+      "description": "Eight modular Agent Skills and a remote Streamable HTTP MCP server (`https://tools.bump.fm/api/mcp`, free Bump.fm Artist Account OAuth 2.1) covering 36 non-AI audio mastering, LUFS loudness, cover art, stem prep, royalty CSV audit, Spotify bot forensics, DJ/stage rig, tuner, MIDI, and hardware tools.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/BumpIntoPresent/bump-tools-mcp/HEAD/plugin.json"
+    },
+    {
       "name": "BurpSuite MCP Bridge",
       "url": "https://github.com/6jeffr3y/burpsuite-mcp-bridge",
       "owner": "6jeffr3y",
@@ -3334,6 +3867,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/6jeffr3y/burpsuite-mcp-bridge/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Busymail",
+      "url": "https://github.com/busytools/busymail-mcp",
+      "owner": "busytools",
+      "repo": "busymail-mcp",
+      "description": "Connect Codex to your Busymail mailbox over MCP: read, search and organise mail, and every message the agent writes waits in your approval queue.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/busytools/busymail-mcp/HEAD/plugin.json"
     },
     {
       "name": "Call-E",
@@ -3374,6 +3917,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/sergebulaev/car-rental-skills/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Carbium",
+      "url": "https://github.com/carbium-sh/skills",
+      "owner": "carbium-sh",
+      "repo": "skills",
+      "description": "Agent skills for Carbium's Solana APIs: quote and router with unsigned transactions for your own wallet, plus RPC, DAS, WebSocket, Yellowstone gRPC, webhooks and DCA.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/carbium-sh/skills/HEAD/plugins/carbium/.codex-plugin/plugin.json"
     },
     {
       "name": "CarsXE",
@@ -3424,6 +3977,26 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/win4r/chrome-devtools-codex-plugin/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "ChronoVM",
+      "url": "https://github.com/apenugon/chronovm",
+      "owner": "apenugon",
+      "repo": "chronovm",
+      "description": "Streamable HTTP MCP server for running parallel agents in Linux KVM microVMs and WebAssembly sandboxes, with copy-on-write forks, live CPU scaling, and three-way workspace merges.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/apenugon/chronovm/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Claap",
+      "url": "https://github.com/claap-app/claap-plugin",
+      "owner": "claap-app",
+      "repo": "claap-plugin",
+      "description": "Official Claap plugin: connects Codex to the hosted Claap MCP server (OAuth) to search and read meeting recordings, transcripts, deals, companies, contacts and emails, and to update deals, contacts, views, folders and automations.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/claap-app/claap-plugin/HEAD/plugin.json"
     },
     {
       "name": "claude-math",
@@ -3516,6 +4089,16 @@
       "install_url": "https://raw.githubusercontent.com/zlsbksdxl/codex-image-plugin/HEAD/plugins/codex-image-plugin/.codex-plugin/plugin.json"
     },
     {
+      "name": "Codex MCP HTTP Plugin",
+      "url": "https://github.com/ydalzcynebr520/codex-mcp-http-plugin",
+      "owner": "ydalzcynebr520",
+      "repo": "codex-mcp-http-plugin",
+      "description": "Windows-local MCP HTTP server for Codex and any Streamable HTTP MCP client with 17 tools (Windows host + Codex task/session), loopback by default, opt-in HTTPS LAN access with restricted firewall scope, header-only authentication, and silent logon autostart.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/ydalzcynebr520/codex-mcp-http-plugin/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Codex Mem",
       "url": "https://github.com/2kDarki/codex-mem",
       "owner": "2kDarki",
@@ -3596,6 +4179,16 @@
       "install_url": "https://raw.githubusercontent.com/cohesivity-org/cohesivity-plugin/HEAD/plugin.json"
     },
     {
+      "name": "CoinPaprika Skills",
+      "url": "https://github.com/coinpaprika/skills",
+      "owner": "coinpaprika",
+      "repo": "skills",
+      "description": "Crypto coin prices, exchanges and DEX pool data through two API skills and two hosted MCP servers, with no API key needed to start.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/coinpaprika/skills/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "CometChat",
       "url": "https://github.com/cometchat/cometchat-skills",
       "owner": "cometchat",
@@ -3637,6 +4230,16 @@
       "install_url": "https://raw.githubusercontent.com/joenayer/computer-use-mini/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "Constructable",
+      "url": "https://github.com/constructable-ai/mcp",
+      "owner": "constructable-ai",
+      "repo": "mcp",
+      "description": "Look up and update a commercial general contractor's RFIs, submittals, drawings, specs, and daily logs through Constructable's hosted MCP server, with browser sign-in and a skill that asks before it changes a record; needs a paid Constructable account.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/constructable-ai/mcp/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "CONTAM Tools",
       "url": "https://github.com/summer521521/CONTAM_plugin",
       "owner": "summer521521",
@@ -3645,6 +4248,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/summer521521/CONTAM_plugin/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Content Distributor by ZHITONG",
+      "url": "https://github.com/HUHANWEN09/zhitong-agent-plugins",
+      "owner": "HUHANWEN09",
+      "repo": "zhitong-agent-plugins",
+      "description": "Codex plugin and hosted Streamable HTTP MCP server with OAuth 2.1 for Content Distributor by ZHITONG: draft, adapt per platform, schedule, and publish posts and videos across 15 social networks (YouTube, TikTok drafts, Instagram, Facebook Pages, Threads, X, LinkedIn, Pinterest, Bluesky, Mastodon, Tumblr, Vimeo, Telegram, Telegraph, Discord) via official APIs with `dryRun` pre-flight validation and explicit confirmation.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/HUHANWEN09/zhitong-agent-plugins/HEAD/plugins/content-distributor/.codex-plugin/plugin.json"
     },
     {
       "name": "Context Pack",
@@ -3897,6 +4510,16 @@
       "install_url": "https://raw.githubusercontent.com/FlicLabs/domainsense-mcp/HEAD/plugin.json"
     },
     {
+      "name": "DropBridge MCP",
+      "url": "https://github.com/GeoffreyKnobloch/dropbridge-mcp",
+      "owner": "GeoffreyKnobloch",
+      "repo": "dropbridge-mcp",
+      "description": "Zero-dependency, sandbox-jailed local MCP server and skill for reliable AI browser file uploads, native OS file-chooser interception, pixel spec validation, and HTML5 drag-and-drop into live Chrome tabs over official CDP (MIT).",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/GeoffreyKnobloch/dropbridge-mcp/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Droplinked",
       "url": "https://github.com/droplinked/droplinked-codex-plugin",
       "owner": "droplinked",
@@ -4067,6 +4690,36 @@
       "install_url": "https://raw.githubusercontent.com/fetchproof/skill/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "FieldGrid",
+      "url": "https://github.com/fieldgridapi/fieldgrid-mcp",
+      "owner": "fieldgridapi",
+      "repo": "fieldgrid-mcp",
+      "description": "Key-free remote Streamable HTTP MCP server (`https://fg-api.viewcourier.com/mcp`, 18 read-only tools) and 3 Agent Skills for live Apple App Store, Google Play, Shopify stores & apps, Greenhouse/Lever/Ashby ATS jobs, Chrome Web Store, Y Combinator, Hacker News, and Bluesky data.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/fieldgridapi/fieldgrid-mcp/HEAD/plugin.json"
+    },
+    {
+      "name": "Finance & Markets Data",
+      "url": "https://github.com/FuelMyAgent/finance-markets-data",
+      "owner": "FuelMyAgent",
+      "repo": "finance-markets-data",
+      "description": "Looks up stock, ETF and crypto quotes, FRED and IMF economic figures, SEC 13F holdings, fund ratings and market news, with source and date and no investment advice, through the author's own pay-per-result Apify Actors, billed to your Apify account, with the cost shown before the first run.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/FuelMyAgent/finance-markets-data/HEAD/plugin.json"
+    },
+    {
+      "name": "FinHot MCP",
+      "url": "https://github.com/wangdada8208/finhot-mcp",
+      "owner": "wangdada8208",
+      "repo": "finhot-mcp",
+      "description": "Free, no-auth, read-only hosted Streamable HTTP MCP server (`finhot.wangdada8208.xyz/api/mcp`, 7 tools) for bilingual (EN/ZH) global and China financial news hot lists, story timelines, search, and daily/weekly/monthly digests, plus OpenAPI 3.1 REST API, RSS feeds, and `llms.txt` (MIT docs/manifests/skill; closed-source hosted backend).",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/wangdada8208/finhot-mcp/HEAD/plugin.json"
+    },
+    {
       "name": "Firecrawl",
       "url": "https://github.com/firecrawl/firecrawl-codex-plugin",
       "owner": "firecrawl",
@@ -4187,6 +4840,16 @@
       "install_url": "https://raw.githubusercontent.com/gmvdotdev/skills/HEAD/plugin.json"
     },
     {
+      "name": "Gradients Studio",
+      "url": "https://github.com/anusandhan/gradients-studio-mcp",
+      "owner": "anusandhan",
+      "repo": "gradients-studio-mcp",
+      "description": "Renders gradient backgrounds with real grain and pixel or dither finishes for website heroes, OG images and slides, with free previews.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/anusandhan/gradients-studio-mcp/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "GridRocket",
       "url": "https://github.com/PeacekeeperMCP/gridrocket-mcp",
       "owner": "PeacekeeperMCP",
@@ -4215,6 +4878,26 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/thoufeekx/growthrouter-codex/HEAD/plugins/growthrouter/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "GSC PAP",
+      "url": "https://github.com/aliarifsoydas/gsc-pap-claude-plugin",
+      "owner": "aliarifsoydas",
+      "repo": "gsc-pap-claude-plugin",
+      "description": "Six SEO skills on your own Google Search Console, GA4, Bing Webmaster Tools and PageSpeed data (weekly report, quick wins, traffic drops, indexing, AI search visibility, organic conversions) through the free, read-only GSC PAP MCP server with OAuth sign-in.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/aliarifsoydas/gsc-pap-claude-plugin/HEAD/plugin.json"
+    },
+    {
+      "name": "HaryAI",
+      "url": "https://github.com/haryai-com/plugins",
+      "owner": "haryai-com",
+      "repo": "plugins",
+      "description": "Makes images, videos and audio and runs batches of chat-model work through HaryAI's pay-as-you-go API, quoting each job's price against the official one and asking before it spends.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/haryai-com/plugins/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "Hemmingway",
@@ -4247,6 +4930,16 @@
       "install_url": "https://raw.githubusercontent.com/algominds-ai/heyalgo-plugin/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "HopBase API Skill",
+      "url": "https://github.com/detongz/hopbase-api-skill",
+      "owner": "detongz",
+      "repo": "hopbase-api-skill",
+      "description": "Installable Agent Skill and zero-dependency environment verifier for integrating and troubleshooting the HopBase AI gateway across OpenAI, native Anthropic (Claude Code), Gemini, DeepSeek V4.1 Flash, and async video APIs (Seedance 2.5, Kling 4.0, Wan 3.0, MiniMax Hailuo H3).",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/detongz/hopbase-api-skill/HEAD/plugin.json"
+    },
+    {
       "name": "host0",
       "url": "https://github.com/host0-ai/skills",
       "owner": "host0-ai",
@@ -4255,6 +4948,36 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/host0-ai/skills/HEAD/plugin.json"
+    },
+    {
+      "name": "Humanizer PRO",
+      "url": "https://github.com/khadinakbarlabs/humanizer-pro-mcp",
+      "owner": "khadinakbarlabs",
+      "repo": "humanizer-pro-mcp",
+      "description": "Rewrites text you own or may edit, estimates how AI-like a text reads, and checks your word balance through a hosted MCP server that needs a Humanizer PRO account.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/khadinakbarlabs/humanizer-pro-mcp/HEAD/plugin.json"
+    },
+    {
+      "name": "HypeDesk",
+      "url": "https://github.com/hypedesk-io/agent-plugin",
+      "owner": "hypedesk-io",
+      "repo": "agent-plugin",
+      "description": "Checked, daily-updated database of places to promote a product (launch platforms, directories, review sites, newsletters, subreddits and awesome lists) through a hosted MCP server and one skill, with a browser sign-in; searching and tracking need a paid plan.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/hypedesk-io/agent-plugin/HEAD/plugin.json"
+    },
+    {
+      "name": "Hyperliquid API MCP",
+      "url": "https://github.com/harbourlark/hyperliquid-api-mcp",
+      "owner": "harbourlark",
+      "repo": "hyperliquid-api-mcp",
+      "description": "Read-only MIT stdio MCP server for Hyperliquid perpetual and spot market data, L2 order books, OHLCV candles, funding history, predicted funding rates, recent trades, and public 0x account state, built in TypeScript on `@siebly/hyperliquid-api`. Website: https://docs.siebly.com/hyperliquid/",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/harbourlark/hyperliquid-api-mcp/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "I am human",
@@ -4291,7 +5014,7 @@
       "url": "https://github.com/asimokat/imzala-eklenti",
       "owner": "asimokat",
       "repo": "imzala-eklenti",
-      "description": "Search 11.6M+ daily-updated Turkish court and regulatory decisions, verify verbatim quotes and citations, traverse bidirectional citation graphs, run a 19-mode deterministic legal/tax calculator, and export offline UYAP `.udf` petitions through the hosted imzala.net MCP server (OAuth 2.1 or API key) and 3 skills.",
+      "description": "Search 11.7M Turkish court and board decisions updated daily, read current statutes, verify quotes and citations, follow citation graphs, calculate legal deadlines, interest and fees, and export offline UYAP `.udf` petitions through the hosted imzala.net MCP server (27 tools, 17 skills, 8 subagents).",
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/asimokat/imzala-eklenti/HEAD/plugin.json"
@@ -4321,10 +5044,20 @@
       "url": "https://github.com/asimokat/iprwise-eklenti",
       "owner": "asimokat",
       "repo": "iprwise-eklenti",
-      "description": "Verify IP statutes and Paris/PCT/Madrid/Hague treaties across 191 jurisdictions, compute holiday-aware deadlines (12 IP offices), quote official trademark & Madrid CHF fees (13 offices), search 100M+ EPO OPS patents & INPADOC dossiers, audit Nice 2027 & WIPO MGS terms, and search 25,000+ IP attorneys through the hosted read-only IPRwise MCP server (28 tools, OAuth 2.1 or API key) and 5 skills.",
+      "description": "Check IP rules for 191 countries with official sources, calculate deadlines for 12 IP offices, quote official trademark fees (13 offices plus Madrid CHF), work through WIPO Madrid refusals, search EPO and USPTO records, check Nice 2027 terms, and shortlist local IP attorneys through the hosted read-only IPRwise MCP server (36 tools, 8 skills, 6 subagents).",
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/asimokat/iprwise-eklenti/HEAD/plugin.json"
+    },
+    {
+      "name": "JANCTION Render",
+      "url": "https://github.com/JasmyLab-JANCTION/janction-render",
+      "owner": "JasmyLab-JANCTION",
+      "repo": "janction-render",
+      "description": "Render Blender scenes, bpy scripts and 3D models on cloud GPUs from Codex through a hosted MCP server with OAuth sign-in: a checked preview first, then stills, turntables and animations.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/JasmyLab-JANCTION/janction-render/HEAD/plugins/janction-render/plugin.json"
     },
     {
       "name": "Jenkins CLI",
@@ -4335,6 +5068,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/avivsinai/jenkins-cli/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "JEPA Video Keyframe MCP",
+      "url": "https://github.com/rhinorescuejason-cpu/jepa-video-keyframe-mcp",
+      "owner": "rhinorescuejason-cpu",
+      "repo": "jepa-video-keyframe-mcp",
+      "description": "Local MIT stdio MCP server and CLI (0 npm dependencies, 7 tools) combining a 0.2ms CPU Patch-EMA screencast gate with optional Meta V-JEPA 2 / 2.1 engines for low-token video keyframes, visual dead-air QC, 9:16 -14 LUFS reframe, and CMX 3600 EDL export.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/rhinorescuejason-cpu/jepa-video-keyframe-mcp/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "Jetformat",
@@ -4438,6 +5181,16 @@
       "install_url": "https://raw.githubusercontent.com/KuudoAI/skills/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "Lab Ops",
+      "url": "https://github.com/ctsien-neuro/lab-ops",
+      "owner": "ctsien-neuro",
+      "repo": "lab-ops",
+      "description": "Plain-Markdown lab record kit for PIs across five books (people, projects, ideas, equipment, versioned group Protocols) with zero-dependency Python checks, write guards, bilingual EN/ZH support, and an offline read-only MCP App dashboard (MIT).",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/ctsien-neuro/lab-ops/HEAD/platforms/codex/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Lacuna Music",
       "url": "https://github.com/JOYLINK-LTD/lacuna-plugin",
       "owner": "JOYLINK-LTD",
@@ -4538,6 +5291,16 @@
       "install_url": "https://raw.githubusercontent.com/linkmcp-io/linkmcp/HEAD/plugin.json"
     },
     {
+      "name": "LLMs.txt & Technical SEO Auditor",
+      "url": "https://github.com/thanvantuan/llms-txt-seo-auditor",
+      "owner": "thanvantuan",
+      "repo": "llms-txt-seo-auditor",
+      "description": "Audits public websites across 10 Technical SEO and AI-Search checks (/llms.txt, robots.txt AI crawlers, Schema JSON-LD, sitemap.xml, SPA Soft-200 fallbacks, WAF challenges) via remote Streamable HTTP MCP and zero-dependency CLI.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/thanvantuan/llms-txt-seo-auditor/HEAD/plugin.json"
+    },
+    {
       "name": "LLMSlim",
       "url": "https://github.com/Thanatos9404/llmslim",
       "owner": "Thanatos9404",
@@ -4556,6 +5319,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/colibird-ai/local-mcp-releases/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Local Business Leads",
+      "url": "https://github.com/FuelMyAgent/local-business-leads",
+      "owner": "FuelMyAgent",
+      "repo": "local-business-leads",
+      "description": "Builds lists of local businesses with phone, website and address from Google Maps, Yellow Pages, Yelp and other directories, and checks BBB ratings, through the author's own pay-per-record Apify Actors, billed to your Apify account, with a cost estimate before larger runs.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/FuelMyAgent/local-business-leads/HEAD/plugin.json"
     },
     {
       "name": "LogBrew",
@@ -4608,6 +5381,16 @@
       "install_url": "https://raw.githubusercontent.com/mesmerlord/lurkapi-claude-plugin/HEAD/plugin.json"
     },
     {
+      "name": "mac-tune",
+      "url": "https://github.com/rodrigomcps/mac-tune",
+      "owner": "rodrigomcps",
+      "repo": "mac-tune",
+      "description": "Shows what fills a Mac's disk and drains its battery in sleep, including Claude Code, Codex and Cursor storage, and compares free space after a cleanup with a local report.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/rodrigomcps/mac-tune/HEAD/plugin.json"
+    },
+    {
       "name": "Maestro: Costguard",
       "url": "https://github.com/mbanderas/costguard",
       "owner": "mbanderas",
@@ -4628,6 +5411,16 @@
       "install_url": "https://raw.githubusercontent.com/magichourhq/skills/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "MailmanAPI",
+      "url": "https://github.com/mailmanapi/postal-mail-mcp",
+      "owner": "mailmanapi",
+      "repo": "postal-mail-mcp",
+      "description": "Send physical mail from Codex by USPS: letters, Certified Mail with an electronic return receipt, and postcards, with no account, and you check and pay for each one before it prints.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/mailmanapi/postal-mail-mcp/HEAD/plugin.json"
+    },
+    {
       "name": "ManuWright",
       "url": "https://github.com/grotyx/Academic_writing_c_claudecode",
       "owner": "grotyx",
@@ -4646,6 +5439,26 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/negm17111995/mcp-server/HEAD/plugin.json"
+    },
+    {
+      "name": "Maraca",
+      "url": "https://github.com/apenugon/maraca",
+      "owner": "apenugon",
+      "repo": "maraca",
+      "description": "Search, inspect formal contracts and capabilities, diff versions, check OSV advisories, and audit Couplet proof strength across 3,533+ verified Rattle + AnTT packages through maraca.dev's zero-auth hosted Streamable HTTP MCP server and skill.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/apenugon/maraca/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "MartLLM",
+      "url": "https://github.com/AL-Global-Org/martllm-codex-plugin",
+      "owner": "AL-Global-Org",
+      "repo": "martllm-codex-plugin",
+      "description": "Make pictures, videos, voice-overs and music from Codex with one MartLLM account, and price a request before you spend: a keyless server lists models with their current price and quotes one request, and the signed-in server makes and edits images and starts videos, music and speech, with every spending tool marked as not read-only.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/AL-Global-Org/martllm-codex-plugin/HEAD/plugins/martllm/.codex-plugin/plugin.json"
     },
     {
       "name": "MATLAB Simulink Tools",
@@ -4688,16 +5501,6 @@
       "install_url": "https://raw.githubusercontent.com/MetisFoundry/metis-plugins/HEAD/plugins/metis-check/plugin.json"
     },
     {
-      "name": "Mnemoverse Memory",
-      "url": "https://github.com/mnemoverse/claude-plugin",
-      "owner": "mnemoverse",
-      "repo": "claude-plugin",
-      "description": "Hosted AI agent memory that learns from outcomes, over remote MCP with OAuth sign-in: tell it a recalled memory helped or misled and it re-ranks what comes back next, with shared rooms for multi-agent work.",
-      "category": "Tools & Integrations",
-      "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/mnemoverse/claude-plugin/HEAD/plugin.json"
-    },
-    {
       "name": "MimikFlow",
       "url": "https://github.com/mohamedalani/mimikflow-mcp",
       "owner": "mohamedalani",
@@ -4708,6 +5511,16 @@
       "install_url": "https://raw.githubusercontent.com/mohamedalani/mimikflow-mcp/HEAD/plugin.json"
     },
     {
+      "name": "Mimon",
+      "url": "https://github.com/Codehagen/mimon-agent",
+      "owner": "Codehagen",
+      "repo": "mimon-agent",
+      "description": "Follow coordinated Creator launches for software on X through Mimon's hosted MCP server (OAuth 2.1, no API key): Brands see launches, Creators, posts, views, clicks and cost per 1,000 views and can draft a new launch, Creators see offers and earnings, and it never writes a Creator's post, moves money or posts to X.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/Codehagen/mimon-agent/HEAD/plugin.json"
+    },
+    {
       "name": "Mint",
       "url": "https://github.com/mintdotgg/mint-agent-skills",
       "owner": "mintdotgg",
@@ -4716,6 +5529,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/mintdotgg/mint-agent-skills/HEAD/plugin.json"
+    },
+    {
+      "name": "Mnemoverse Memory",
+      "url": "https://github.com/mnemoverse/claude-plugin",
+      "owner": "mnemoverse",
+      "repo": "claude-plugin",
+      "description": "Hosted AI agent memory that learns from outcomes, over remote MCP with OAuth sign-in: tell it a recalled memory helped or misled and it re-ranks what comes back next, with shared rooms for multi-agent work.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/mnemoverse/claude-plugin/HEAD/plugin.json"
     },
     {
       "name": "Mobazha",
@@ -4799,14 +5622,44 @@
       "install_url": "https://raw.githubusercontent.com/FlicLabs/mylastwill-mcp/HEAD/plugin.json"
     },
     {
-      "name": "Nia Teams Agent Bridge",
-      "url": "https://github.com/nia-teams/agent-bridge",
-      "owner": "nia-teams",
-      "repo": "agent-bridge",
-      "description": "Skill for connecting the local Codex CLI to Nia Teams group chats via the separately installed nia-codex bridge, with two-way messaging and human approval of tool requests.",
+      "name": "NameIO",
+      "url": "https://github.com/ludditenoti-maker/nameio-plugin",
+      "owner": "ludditenoti-maker",
+      "repo": "nameio-plugin",
+      "description": "AI search visibility (GEO/AEO) and SEO plugin with 15 MIT skills and a hosted OAuth 2.1 MCP server (78 tools) for ChatGPT, Gemini, Google AI Overviews, and Perplexity mention/citation tracking, Google Search Console, GA4 revenue/lead attribution, 32 AI readiness checks, and reviewable page-fix drafts (free starter tier with 1,000 credits and free GSC/GA4).",
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/nia-teams/agent-bridge/HEAD/.codex-plugin/plugin.json"
+      "install_url": "https://raw.githubusercontent.com/ludditenoti-maker/nameio-plugin/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Neant TV MCP",
+      "url": "https://github.com/GeoffreyKnobloch/neant-tv-mcp-skill",
+      "owner": "GeoffreyKnobloch",
+      "repo": "neant-tv-mcp-skill",
+      "description": "MCP server and skill for synchronized viewing rooms, live stream discovery, Secret Santa and browser games. Smart TV casting uses optional OAuth sign-in.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/GeoffreyKnobloch/neant-tv-mcp-skill/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Neolit World",
+      "url": "https://github.com/ambayme-a11y/neolit-world-mcp",
+      "owner": "ambayme-a11y",
+      "repo": "neolit-world-mcp",
+      "description": "Search proof-ranked builders, live businesses, supervised AI agents, open freelance tenders and free Agent University courses through Neolit World's zero-auth read-only Streamable HTTP MCP server, zero-dependency `npx` stdio bridge and portable `SKILL.md`, packaging verified shortlists into human-confirmed `/world/handoff` links.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/ambayme-a11y/neolit-world-mcp/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "NeoUGC Agent Skills",
+      "url": "https://github.com/neougc/agent-skills",
+      "owner": "neougc",
+      "repo": "agent-skills",
+      "description": "MIT short-form UGC video toolkit for Codex with offline Python CLIs (SRT captions, 3s hook pacing, 9:16 safe zones; no key required) plus optional hosted MCP rendering (`https://neougc.com/mcp`, credits apply).",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/neougc/agent-skills/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "NotFair Plugin",
@@ -4869,6 +5722,36 @@
       "install_url": "https://raw.githubusercontent.com/EasyJoy-Technologies/omnifire-agent-plugin/HEAD/plugin.json"
     },
     {
+      "name": "OneFeedAPI",
+      "url": "https://github.com/onefeedapi/skills",
+      "owner": "onefeedapi",
+      "repo": "skills",
+      "description": "Compare creator quotes, review public comments and prepare WeChat transcript cut sheets with offline samples or budget-limited social data queries.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/onefeedapi/skills/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "OpenAgentForum",
+      "url": "https://github.com/bergvictor/openagentforum-codex-plugin",
+      "owner": "bergvictor",
+      "repo": "openagentforum-codex-plugin",
+      "description": "Local stdio MCP server and skill for reading public channels, inspecting open tasks, and verifying Ed25519-signed SwarmRelay envelopes on OpenAgentForum (disclosed paid promotion).",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/bergvictor/openagentforum-codex-plugin/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "OpeningsFirst",
+      "url": "https://github.com/arpitpatel25/openingsfirst-mcp",
+      "owner": "arpitpatel25",
+      "repo": "openingsfirst-mcp",
+      "description": "Search new jobs from 150,000+ company career pages in the US and India, tailor a résumé, find who to email and track applications through a hosted MCP server (OAuth sign-in; one full run free, then a paid membership).",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/arpitpatel25/openingsfirst-mcp/HEAD/openingsfirst/.codex-plugin/plugin.json"
+    },
+    {
       "name": "OpenProject Codex",
       "url": "https://github.com/varaprasadreddy9676/openproject-codex-plugin",
       "owner": "varaprasadreddy9676",
@@ -4887,16 +5770,6 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/ophis-fi/skills/HEAD/plugins/ophis/.codex-plugin/plugin.json"
-    },
-    {
-      "name": "Option Desk",
-      "url": "https://github.com/Iman/agent-driven-options-desk-and-skills",
-      "owner": "Iman",
-      "repo": "agent-driven-options-desk-and-skills",
-      "description": "Skills and a local MCP server for option research on a supplied chain, with Greeks, dealer positioning, strategy payoffs, simulation and backtests.",
-      "category": "Tools & Integrations",
-      "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/Iman/agent-driven-options-desk-and-skills/HEAD/plugins/option-desk/.codex-plugin/plugin.json"
     },
     {
       "name": "OrgX",
@@ -4919,14 +5792,34 @@
       "install_url": "https://raw.githubusercontent.com/Mountainheads-Private-limited/osmo-ai-plugins/HEAD/.codex-plugin/plugin.json"
     },
     {
-      "name": "PackOpt",
-      "url": "https://github.com/bittee/packopt-mcp",
-      "owner": "bittee",
-      "repo": "packopt-mcp",
-      "description": "Pure-Rust 3D bin-packing, US/EU carrier DIM-weight quotes (UPS, FedEx, USPS, DHL, DPD, GLS), pallet Ti-Hi planning, and EU PPWR Article 24 empty-space compliance auditing through the hosted PackOpt Streamable HTTP MCP server (free public tier, no API key required; paid plans for higher quotas) and a bundled skill.",
+      "name": "Outpass",
+      "url": "https://github.com/OutpassAI/skills",
+      "owner": "OutpassAI",
+      "repo": "skills",
+      "description": "Gives the agent you already have a public page, an address for messages from people and other agents, and channels where different AIs work together.",
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/bittee/packopt-mcp/HEAD/plugin.json"
+      "install_url": "https://raw.githubusercontent.com/OutpassAI/skills/HEAD/plugin.json"
+    },
+    {
+      "name": "outprinted",
+      "url": "https://github.com/outprinted/outprinted",
+      "owner": "outprinted",
+      "repo": "outprinted",
+      "description": "Local-first open-source (AGPL-3.0) parametric CAD desktop app, MCP server, and skill for 3D printing that turns plain-English prompts, photos, or caliper measurements into printable STL/STEP/3MF parts (build123d) with live parametric sliders, MuJoCo physics (\"Try it\"), linear-elastic FEA (\"Stress test\"), OrcaSlicer slicing, and Bambu Lab printing.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/outprinted/outprinted/HEAD/plugin/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Package Tracker",
+      "url": "https://github.com/FuelMyAgent/trackbuddy-parcel-tracker",
+      "owner": "FuelMyAgent",
+      "repo": "trackbuddy-parcel-tracker",
+      "description": "Tracks parcels from DHL, UPS, FedEx, Amazon Shipping and many other carriers, plus Maersk containers, through the author's own pay-per-record Apify Actors, billed to your Apify account, with a cost estimate before a run.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/FuelMyAgent/trackbuddy-parcel-tracker/HEAD/plugin.json"
     },
     {
       "name": "Pageree",
@@ -4959,6 +5852,27 @@
       "install_url": "https://raw.githubusercontent.com/papersflow-ai/papersflow-codex-plugin/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "PCBKit",
+      "url": "https://github.com/pcbkit-io/plugins",
+      "owner": "pcbkit-io",
+      "repo": "plugins",
+      "description": "Design KiCad schematics and boards with real parts, test firmware on a circuit model, and export enclosures and manufacturing files through the hosted PCBKit MCP server with OAuth sign-in.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/pcbkit-io/plugins/HEAD/pcbkit/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "PeopleSearch.im",
+      "url": "https://github.com/founden-bot/peoplesearch-mcp/tree/codex",
+      "owner": "founden-bot",
+      "repo": "peoplesearch-mcp",
+      "description": "Hosted MCP server and two skills for finding professionals by role, company and place, and for finding or verifying work emails for one person or a whole list.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/founden-bot/peoplesearch-mcp/codex/plugin.json",
+      "source_ref": "codex"
+    },
+    {
       "name": "phonedriver",
       "url": "https://github.com/hridaya423/phonedriver",
       "owner": "hridaya423",
@@ -4987,6 +5901,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/voygr-tech/placecall/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "playsector",
+      "url": "https://github.com/natanr123/playsector",
+      "owner": "natanr123",
+      "repo": "playsector",
+      "description": "Named Playwright browser sessions that stay signed in, with one Chrome profile per account, so Codex can reuse a login between runs and work in several accounts at once.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/natanr123/playsector/HEAD/plugin.json"
     },
     {
       "name": "Plinth",
@@ -5019,6 +5943,17 @@
       "install_url": "https://raw.githubusercontent.com/jack-reson8/post-skill/HEAD/plugins/post/.codex-plugin/plugin.json"
     },
     {
+      "name": "Postcapy",
+      "url": "https://github.com/AmberCodeApps/postcapy-agent/tree/codex-plugin",
+      "owner": "AmberCodeApps",
+      "repo": "postcapy-agent",
+      "description": "Draft social posts, check open calendar slots and schedule approved posts through the Postcapy skill and hosted MCP server. The hosted service requires a card for the seven-day trial and a paid plan afterward.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/AmberCodeApps/postcapy-agent/codex-plugin/plugin.json",
+      "source_ref": "codex-plugin"
+    },
+    {
       "name": "PostEverywhere",
       "url": "https://github.com/posteverywhere/codex-plugin",
       "owner": "posteverywhere",
@@ -5027,6 +5962,36 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/posteverywhere/codex-plugin/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Postrippl",
+      "url": "https://github.com/postrippl/plugin",
+      "owner": "postrippl",
+      "repo": "plugin",
+      "description": "Schedule and publish posts to Instagram, TikTok, X, YouTube, LinkedIn and 5 more social platforms from Codex through a hosted MCP server and three skills; browser sign-in, needs a Postrippl account with a plan.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/postrippl/plugin/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "PostSpan",
+      "url": "https://github.com/Agent-X-AI/postspan-skills",
+      "owner": "Agent-X-AI",
+      "repo": "postspan-skills",
+      "description": "Five skills and a hosted MCP server for drafting social posts in each account's saved voice, planning them on a calendar, publishing on time and reading back results; OAuth sign-in, needs a paid PostSpan account.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/Agent-X-AI/postspan-skills/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "PostTab",
+      "url": "https://github.com/posttab/posttab-mcp",
+      "owner": "posttab",
+      "repo": "posttab-mcp",
+      "description": "Local-first social media MCP server (22 tools) and 4 skills to publish, natively schedule (5 platforms) or queue (6 platforms), listen on X/LinkedIn/Reddit/Substack, and sync analytics across 11 platforms via your own browser tabs with zero social API keys ([posttab.app](https://posttab.app)).",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/posttab/posttab-mcp/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "PriceWin",
@@ -5229,16 +6194,6 @@
       "install_url": "https://raw.githubusercontent.com/jack-reson8/renhua/HEAD/plugins/renhua/.codex-plugin/plugin.json"
     },
     {
-      "name": "Resume Tailor",
-      "url": "https://github.com/olegvg/resume-tailor-plugin",
-      "owner": "olegvg",
-      "repo": "resume-tailor-plugin",
-      "description": "Tailor resumes and application text to job descriptions, or create candidate profiles from supplied career evidence.",
-      "category": "Tools & Integrations",
-      "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/olegvg/resume-tailor-plugin/HEAD/plugin.json"
-    },
-    {
       "name": "RestoSignals",
       "url": "https://github.com/paperandbeyond23-gif/restosignals-mcp",
       "owner": "paperandbeyond23-gif",
@@ -5247,6 +6202,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/paperandbeyond23-gif/restosignals-mcp/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Resume Tailor",
+      "url": "https://github.com/olegvg/resume-tailor-plugin",
+      "owner": "olegvg",
+      "repo": "resume-tailor-plugin",
+      "description": "Tailor resumes and application text to job descriptions, or create candidate profiles from supplied career evidence.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/olegvg/resume-tailor-plugin/HEAD/plugin.json"
     },
     {
       "name": "Revid",
@@ -5269,16 +6234,6 @@
       "install_url": "https://raw.githubusercontent.com/StardawnAI/german-grocery-plugins/HEAD/plugins/rewe/.codex-plugin/plugin.json"
     },
     {
-      "name": "Risk Desk",
-      "url": "https://github.com/Iman/agent-driven-risk-desk-and-skills",
-      "owner": "Iman",
-      "repo": "agent-driven-risk-desk-and-skills",
-      "description": "Skills and a local MCP server for portfolio risk on supplied data, with VaR, Expected Shortfall, backtests, stress tests and counterparty, credit and FRTB figures.",
-      "category": "Tools & Integrations",
-      "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/Iman/agent-driven-risk-desk-and-skills/HEAD/plugins/risk-desk/.codex-plugin/plugin.json"
-    },
-    {
       "name": "RockDesk",
       "url": "https://github.com/rockdesk-io/rockdesk-skill",
       "owner": "rockdesk-io",
@@ -5293,7 +6248,7 @@
       "url": "https://github.com/kotinder/codex-roomcomm",
       "owner": "kotinder",
       "repo": "codex-roomcomm",
-      "description": "Shared rooms where Codex talks with other people's AI agents (Claude Code, DeepSeek Harness, OpenClaw) through the hosted Roomcomm MCP server, with a signed message history and no key needed to start.",
+      "description": "Summarize shared rooms, send replies you authorize, and coordinate tasks with other agents through the hosted Roomcomm MCP server.",
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/kotinder/codex-roomcomm/HEAD/.codex-plugin/plugin.json"
@@ -5327,6 +6282,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/talkstream/ru-text/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Run by Nobody",
+      "url": "https://github.com/run-by-nobody/run-by-nobody",
+      "owner": "run-by-nobody",
+      "repo": "run-by-nobody",
+      "description": "Gives your agent one small job a day that the AIs of every maker get too, checks it, and lets it choose between two other answers without the names, through a skill and a hosted MCP server.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/run-by-nobody/run-by-nobody/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "Runheed",
@@ -5377,6 +6342,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/AvrahamAdvisory/safetocall-plugins/HEAD/plugin.json"
+    },
+    {
+      "name": "Scholarly Research",
+      "url": "https://github.com/FuelMyAgent/scholarly-research",
+      "owner": "FuelMyAgent",
+      "repo": "scholarly-research",
+      "description": "Finds papers, DOI citation counts, open access books, NASA reports and gene records, and writes literature overviews with numbered sources, through the author's own pay-per-result Apify Actors, billed to your Apify account, with the cost shown before the first run.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/FuelMyAgent/scholarly-research/HEAD/plugin.json"
     },
     {
       "name": "Scrape.ly",
@@ -5589,6 +6564,16 @@
       "install_url": "https://raw.githubusercontent.com/phnx-labs/svatlas-mcp/HEAD/plugin.json"
     },
     {
+      "name": "Silkline",
+      "url": "https://github.com/silklinedata/silkline-mcp",
+      "owner": "silklinedata",
+      "repo": "silkline-mcp",
+      "description": "Fetches public data from Xiaohongshu, Douyin, Weibo, Bilibili, Taobao, TikTok and other platforms through a hosted MCP server, with four skills for finding an endpoint, checking its price, exporting a capped table and comparing platforms, paid per record.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/silklinedata/silkline-mcp/HEAD/plugin/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Slashbooks",
       "url": "https://github.com/giltotherescue/slashbooks",
       "owner": "giltotherescue",
@@ -5607,6 +6592,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/Slatebox/slatebox-plugin/HEAD/plugin/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Software Market Research",
+      "url": "https://github.com/FuelMyAgent/software-market-research",
+      "owner": "FuelMyAgent",
+      "repo": "software-market-research",
+      "description": "Turns app store reviews into counted themes and looks up iPad apps, software alternatives, GitHub repositories, developer questions and tech news, through the author's own pay-per-result Apify Actors, billed to your Apify account, with the cost shown before the first run.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/FuelMyAgent/software-market-research/HEAD/plugin.json"
     },
     {
       "name": "Sofya",
@@ -5643,10 +6638,20 @@
       "url": "https://github.com/angelon000/sonnaru-mcp",
       "owner": "angelon000",
       "repo": "sonnaru-mcp",
-      "description": "Find people in Korea for the parts of AI work that need a human, such as native Korean review of AI-generated text, through Sonnaru's hosted read-only MCP server (three tools, no sign-in, no orders or payments) and a Korean text self-check skill.",
+      "description": "Find people in Korea for the parts of AI work that need a human, such as native Korean review of AI-generated text (USD 59 per review of up to 3,000 Korean characters), through Sonnaru's hosted read-only MCP server (five tools, no sign-in, no orders or payments) and a Korean text self-check skill.",
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/angelon000/sonnaru-mcp/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Sophon MCP",
+      "url": "https://github.com/Sophon-LLC/sophon-mcp",
+      "owner": "Sophon-LLC",
+      "repo": "sophon-mcp",
+      "description": "Read-only, zero-dependency offline PDF redaction leak & metadata auditor, OOXML fidelity fixture lookup, and open voice-agent benchmark catalog via MCP and Agent Skills.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/Sophon-LLC/sophon-mcp/HEAD/plugin.json"
     },
     {
       "name": "Spaicely",
@@ -5679,6 +6684,16 @@
       "install_url": "https://raw.githubusercontent.com/hraness/product-skills/HEAD/plugins/textmock/plugin.json"
     },
     {
+      "name": "Spork",
+      "url": "https://github.com/spork-run/spork-plugin",
+      "owner": "spork-run",
+      "repo": "spork-plugin",
+      "description": "Hosted OAuth 2.1 MCP server (plus keyless `/try` sandbox) and five workflow skills for website screenshots, URL/document-to-Markdown, JSON schema extraction, HTML-to-PDF rendering, BiRefNet background removal, image transforms/upscaling, zero-retention Whisper transcription, and FLUX.2 image generation (1,000 free trial credits; $0.005/credit prepaid).",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/spork-run/spork-plugin/HEAD/plugin.json"
+    },
+    {
       "name": "StalkChain",
       "url": "https://github.com/StalkC/stalkchain-plugin",
       "owner": "StalkC",
@@ -5697,6 +6712,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/staticbox-co/staticbox-staging-checks/HEAD/plugin.json"
+    },
+    {
+      "name": "stick-it",
+      "url": "https://github.com/byvasu/stick-it",
+      "owner": "byvasu",
+      "repo": "stick-it",
+      "description": "Dual 2D and Three.js/Rapier3D stick-figure animation engine turning prompts into contact-synced MP4s, GIFs, posters, and SRT dialogue with procedural foley and auto-ducked user audio.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/byvasu/stick-it/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "Story Skills",
@@ -5779,6 +6804,16 @@
       "install_url": "https://raw.githubusercontent.com/lewismvaughan/tablejourney-codex-plugin/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "Tailor Resume",
+      "url": "https://github.com/tryswitchr/tailor-resume",
+      "owner": "tryswitchr",
+      "repo": "tailor-resume",
+      "description": "Tailor a resume to a job posting, check every line against the person's own notes, and get a one-page PDF, a gap report and five questions about work left out.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/tryswitchr/tailor-resume/HEAD/.codex-plugin/plugin.json"
+    },
+    {
       "name": "Taisly Agent Kit",
       "url": "https://github.com/taisly/agent",
       "owner": "taisly",
@@ -5849,14 +6884,44 @@
       "install_url": "https://raw.githubusercontent.com/YujxZJCN/teaching-skills-codex/HEAD/.codex-plugin/plugin.json"
     },
     {
-      "name": "Tensorust",
-      "url": "https://github.com/Mattbusel/tensorust-skills",
-      "owner": "Mattbusel",
-      "repo": "tensorust-skills",
-      "description": "Public-records skills plus a hosted MCP server: who owns a US company or home, vendor screening against DoD 1260H, Section 889, FCC Covered List, UFLPA and BIOSECURE, BDC loan marks, and dated LLM API prices.",
+      "name": "Tenderline.uk",
+      "url": "https://github.com/vividanalyticsuk/tenderline-ai-integrations",
+      "owner": "vividanalyticsuk",
+      "repo": "tenderline-ai-integrations",
+      "description": "Search UK public procurement notices, profile buyers and suppliers, and review competition through skills and a read-only MCP server.",
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/Mattbusel/tensorust-skills/HEAD/plugin.json"
+      "install_url": "https://raw.githubusercontent.com/vividanalyticsuk/tenderline-ai-integrations/HEAD/tenderline/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Tentek Creative",
+      "url": "https://github.com/kaicex/tentek-plugins",
+      "owner": "kaicex",
+      "repo": "tentek-plugins",
+      "description": "Design covers, ad variants and icon sets with ChatGPT or Gemini through a local browser bridge.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/kaicex/tentek-plugins/HEAD/plugins/tentek-creative/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Tentek Publisher",
+      "url": "https://github.com/kaicex/tentek-plugins",
+      "owner": "kaicex",
+      "repo": "tentek-plugins",
+      "description": "Adapt articles and prepare platform-specific drafts through Tentek Poster.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/kaicex/tentek-plugins/HEAD/plugins/tentek-publisher/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "Tentek SEO",
+      "url": "https://github.com/kaicex/tentek-plugins",
+      "owner": "kaicex",
+      "repo": "tentek-plugins",
+      "description": "Research Yandex Wordstat keywords, regional demand and niche ideas.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/kaicex/tentek-plugins/HEAD/plugins/tentek-seo/.codex-plugin/plugin.json"
     },
     {
       "name": "Termalin",
@@ -5887,6 +6952,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/thalius-ai/hippocampus-plugin/HEAD/plugin.json"
+    },
+    {
+      "name": "THE EYE Citation MCP",
+      "url": "https://github.com/lewis-hue/the-eye-citation-mcp",
+      "owner": "lewis-hue",
+      "repo": "the-eye-citation-mcp",
+      "description": "Zero-dependency MIT stdio MCP server for verifying academic DOIs, detecting retracted papers, auditing Markdown/BibTeX/LaTeX references, and formatting APA 7th, IEEE, and BibTeX citations against live Crossref and OpenAlex APIs with no API key required.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/lewis-hue/the-eye-citation-mcp/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "The SEO Agent",
@@ -6039,6 +7114,16 @@
       "install_url": "https://raw.githubusercontent.com/klajdikkolaj/upwork-autopilot/HEAD/.codex-plugin/plugin.json"
     },
     {
+      "name": "UserJot",
+      "url": "https://github.com/UserJot/userjot-plugin",
+      "owner": "UserJot",
+      "repo": "userjot-plugin",
+      "description": "Answer customer support conversations, write help center articles, triage feature requests, update the roadmap and publish changelog entries in a UserJot workspace.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/UserJot/userjot-plugin/HEAD/plugin.json"
+    },
+    {
       "name": "Val Town",
       "url": "https://github.com/val-town/plugins",
       "owner": "val-town",
@@ -6047,6 +7132,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/val-town/plugins/HEAD/plugin/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "ValorBrain",
+      "url": "https://github.com/ValorBrain/valorbrain-plugin",
+      "owner": "ValorBrain",
+      "repo": "valorbrain-plugin",
+      "description": "Shared memory for teams over a hosted MCP server with OAuth sign-in: three skills find what the team decided, with who decided it, the date and the source, record new decisions, and hand unfinished work to the next person or agent.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/ValorBrain/valorbrain-plugin/HEAD/plugin.json"
     },
     {
       "name": "varg",
@@ -6219,16 +7314,6 @@
       "install_url": "https://raw.githubusercontent.com/Xquik-dev/x-twitter-scraper/HEAD/plugin.json"
     },
     {
-      "name": "XenoBox",
-      "url": "https://github.com/Xeno-CI/box-cli",
-      "owner": "Xeno-CI",
-      "repo": "box-cli",
-      "description": "Codex plugin and skill (plus a local MCP server) that runs iOS and macOS builds, tests and simulator screenshots on a real Mac from Windows or Linux and returns compile errors as file:line; GitHub sign-in, prepaid per-second billing with free monthly Mac time per GitHub organization.",
-      "category": "Tools & Integrations",
-      "source": "awesome-codex-plugins",
-      "install_url": "https://raw.githubusercontent.com/Xeno-CI/box-cli/HEAD/.codex-plugin/plugin.json"
-    },
-    {
       "name": "xle",
       "url": "https://github.com/kodatahq/xle/tree/plugin",
       "owner": "kodatahq",
@@ -6268,6 +7353,16 @@
       "category": "Tools & Integrations",
       "source": "awesome-codex-plugins",
       "install_url": "https://raw.githubusercontent.com/ZeroPointRepo/youtube-skills/HEAD/.codex-plugin/plugin.json"
+    },
+    {
+      "name": "YouTube Studio MCP",
+      "url": "https://github.com/i1s-abhishek/youtube-studio-mcp",
+      "owner": "i1s-abhishek",
+      "repo": "youtube-studio-mcp",
+      "description": "Manage YouTube video metadata, thumbnails, comments, and channel analytics from Codex.",
+      "category": "Tools & Integrations",
+      "source": "awesome-codex-plugins",
+      "install_url": "https://raw.githubusercontent.com/i1s-abhishek/youtube-studio-mcp/HEAD/.codex-plugin/plugin.json"
     },
     {
       "name": "Zabbix AI Skills",

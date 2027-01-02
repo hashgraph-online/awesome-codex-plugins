@@ -1,0 +1,48 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "playsector",
+  "version": "0.8.0",
+  "description": "Named, persistent and isolated browser sessions for Playwright: one Chrome profile per account or role, attached over CDP from playwright-cli, the Playwright MCP or scripts, with safe storage-state export and import.",
+  "author": {
+    "name": "natanr123",
+    "url": "https://github.com/natanr123"
+  },
+  "homepage": "https://github.com/natanr123/playsector",
+  "repository": "https://github.com/natanr123/playsector",
+  "license": "MIT",
+  "keywords": [
+    "playwright",
+    "browser",
+    "sessions",
+    "authentication",
+    "storage-state",
+    "cdp",
+    "chrome",
+    "agent-skills"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "playsector",
+        "shortDescription": "Signed-in Playwright sessions",
+        "longDescription": "Named browser sessions that stay signed in between runs, one isolated Chrome profile per account or role. You sign in once in an ordinary Chrome window; the agent then attaches with playwright-cli, the Playwright MCP or a script, and can drive several accounts at once. Exports and imports Playwright storage state for tests. Runs on your own computer and needs Python 3.9 or newer and Chrome, Edge, Chromium or Brave.",
+        "developerName": "natanr123",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Open signed-in browser sessions",
+          "Run several accounts at once",
+          "Export and import Playwright storage state"
+        ],
+        "websiteURL": "https://github.com/natanr123/playsector",
+        "defaultPrompt": [
+          "Open my GitHub work session and list the pull requests waiting for my review.",
+          "Create a signed-in session for each of my accounts on this site.",
+          "Test this flow as a buyer and a seller at the same time."
+        ],
+        "brandColor": "#20234F",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
+      }
+    }
+  }
+}

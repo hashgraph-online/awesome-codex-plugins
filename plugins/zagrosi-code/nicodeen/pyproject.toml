@@ -1,7 +1,7 @@
 [project]
 name = "nicodeen"
-version = "0.9.13"
-description = "Habit-forming project decomposition, planning and test-first implementation."
+version = "0.20.2"
+description = "Claude Code and Codex plugin for test-driven development (TDD) and spec-driven development: plan, build test-first, code review, debugging, refactoring, unit tests, user testing, security check, dependency upgrades, undo agent changes, block dangerous commands."
 requires-python = ">=3.11"
 license = "MIT"
 authors = [{ name = "Zagrosi" }]

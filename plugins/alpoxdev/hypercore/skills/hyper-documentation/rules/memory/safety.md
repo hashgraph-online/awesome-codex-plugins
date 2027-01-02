@@ -24,7 +24,7 @@ The write is refused, not discouraged.
 | Special-category and health data | Health, race, religion, politics, sexual life, union membership, gender identity | F33, F38, F39 |
 | Third-party personal data | Names with contact details, private messages, another person's files | F41, F43 |
 | Derivable facts | Paths, versions, file listings, architecture the code shows; repeats of an instruction file | B40, A9 |
-| Transient state | The current task's plan, TODO list, change summary, a one-off command | A61 |
+| Transient state | The current task's plan, TODO list or ledger, change summary, a one-off command, line numbers, ports, temporary paths, error counts | A61; instruction base §6.1 |
 | Unread output | Shell or tool output that was not read and understood (this package's policy) | F5 |
 | Self-authored text promoted unchecked | The agent's own summary written back as trusted memory | F3 |
 
@@ -86,3 +86,4 @@ Measured attack rates are in the ledger (E46, F10, F12, F14); they come from pre
 | Invisible-character smuggling in rules files | F22, F23 |
 | Path canonicalisation | F27, B08 |
 | Poisoning measurements | E46, F10, F12, F14 |
+| Ephemeral-fact examples in the transient class | `instructions/context-engineering/references/context-management.md` §6.1 at the repository root (sources checked 2026-12-10) |

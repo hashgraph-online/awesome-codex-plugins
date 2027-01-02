@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="ConfigSkiff emblem">
+  <defs>
+    <linearGradient id="csBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#171923"/>
+      <stop offset="100%" stop-color="#070709"/>
+    </linearGradient>
+    <linearGradient id="csGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF3B0"/>
+      <stop offset="50%" stop-color="#FFD700"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <rect x="12" y="12" width="104" height="104" rx="22" fill="url(#csBg)" stroke="url(#csGold)" stroke-width="4"/>
+  <g transform="translate(24,24) scale(1.4285)">
+    <path d="M5 36 31 4 24 33Z" fill="#ffcc47"/>
+    <path d="m34 7 14 23-20 3Z" fill="#fff6dc"/>
+    <path d="m3 40 51-7-13 12H13Z" fill="#f3a927"/>
+    <path d="M10 51q8-4 18-2t19-1" stroke="#ffcf4c" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>

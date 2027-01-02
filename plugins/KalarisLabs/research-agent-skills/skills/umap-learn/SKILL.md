@@ -15,6 +15,13 @@ metadata:
 
 UMAP (Uniform Manifold Approximation and Projection) is a dimensionality reduction technique for visualization and general non-linear dimensionality reduction. Apply this skill for fast, scalable embeddings that preserve local and global structure, supervised learning, and clustering preprocessing.
 
+## When to use / when not
+
+- Use this skill for non-linear dimensionality reduction with UMAP: 2D or 3D visualization, preprocessing for density-based clustering, label-guided embeddings, and projecting new samples into a fitted embedding.
+- Do not use this skill for a standard single-cell RNA-seq pipeline (quality control, normalization, neighbors, Leiden clustering and its UMAP plot); use `scanpy` instead. Questions about tuning UMAP itself, for example before HDBSCAN, belong here even for single-cell data.
+- Do not use this skill for linear PCA (component loadings, explained variance) or t-SNE; use `scikit-learn` instead.
+- Do not use this skill to create embedding vectors from raw text or images; use `sentence-transformers` instead, then reduce those vectors with UMAP if needed.
+
 ## Quick Start
 
 ### Installation
@@ -398,5 +405,4 @@ Load these references when detailed parameter information or advanced method usa
 ## Related skills
 
 - `scanpy`: Standard single-cell RNA-seq analysis pipeline.
-- `tensorboard`: Logs and views ML training data in TensorBoard using PyTorch SummaryWriter and TensorFlow/Keras callbacks: scalars, images, text, histogram…
 - `sentence-transformers`: Generates sentence, text, and image embeddings locally with the Python sentence-transformers (SBERT) library, using pre-trained Hugging Fac…

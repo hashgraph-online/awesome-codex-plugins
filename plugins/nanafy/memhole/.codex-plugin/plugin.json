@@ -1,0 +1,62 @@
+{
+  "name": "memhole",
+  "version": "1.29.0",
+  "description": "Search your coding-agent chats locally by meaning and keyword. Includes shared memory tools, skills for setup, private chats, checkpoints, repeats and search, plus Codex hooks that keep indexing as you chat.",
+  "author": {
+    "name": "nanafy"
+  },
+  "repository": "https://github.com/nanafy/memhole",
+  "homepage": "https://memhole.dev",
+  "license": "Apache-2.0",
+  "keywords": [
+    "memory",
+    "search",
+    "transcripts",
+    "rag",
+    "sqlite"
+  ],
+  "skills": [
+    "./skills/setup",
+    "./skills/private",
+    "./skills/checkpoint",
+    "./skills/save",
+    "./skills/repeats",
+    "./codex/skills/search"
+  ],
+  "hooks": "./hooks/codex.json",
+  "mcpServers": {
+    "memhole-footer": {
+      "command": "node",
+      "args": [
+        "./scripts/codex-footer.mjs"
+      ],
+      "cwd": "."
+    },
+    "memhole": {
+      "command": "node",
+      "args": [
+        "./scripts/launch-codex.mjs"
+      ],
+      "cwd": "."
+    }
+  },
+  "interface": {
+    "displayName": "memhole",
+    "shortDescription": "Local hybrid memory with receipts across coding agents.",
+    "longDescription": "Search every Claude Code, Codex, Antigravity, Hermes, pi, and opencode chat locally with SQLite FTS5 and embeddings. Runs on your machine with no account, no API key, and no LLM at write time.",
+    "developerName": "nanafy",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Read"
+    ],
+    "websiteURL": "https://memhole.dev",
+    "privacyPolicyURL": "https://github.com/nanafy/memhole/blob/master/SECURITY.md",
+    "termsOfServiceURL": "https://github.com/nanafy/memhole/blob/master/LICENSE",
+    "composerIcon": "./.claude-plugin/icon.png",
+    "logo": "./.claude-plugin/icon.png",
+    "screenshots": [
+      "./docs/assets/recall.png"
+    ]
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "name": "software-market-research",
+  "version": "1.0.1",
+  "description": "Research software markets from your AI agent: app reviews from the Apple App Store and Google Play as themes with counts, sample size and short anonymous quotes; iPad App Store search with price, rating and version by country; software alternatives from AlternativeTo with likes, licenses and platforms; GitHub repositories by keyword, language, topic, license and last push; developer questions from Stack Overflow and rants from devRant; and tech news briefs from Techmeme and Slashdot with a link for every item. User names of reviewers and authors are never shown, every theme comes with its sample size, and stars, likes and ratings are not presented as quality scores. Reads public pages only; never posts, votes or signs in, and never asks for a GitHub token. Pay per result on your Apify account.",
+  "author": {
+    "name": "FuelMyAgent",
+    "email": "info@fuelmyagent.com",
+    "url": "https://fuelmyagent.com"
+  },
+  "homepage": "https://github.com/FuelMyAgent/software-market-research#readme",
+  "repository": "https://github.com/FuelMyAgent/software-market-research",
+  "license": "MIT",
+  "keywords": [
+    "app reviews",
+    "app store reviews",
+    "google play reviews",
+    "review analysis",
+    "app store",
+    "aso",
+    "ipad apps",
+    "software alternatives",
+    "alternativeto",
+    "competitor research",
+    "open source",
+    "github search",
+    "github repositories",
+    "stack overflow",
+    "devrant",
+    "developer research",
+    "tech news",
+    "techmeme",
+    "slashdot",
+    "apify"
+  ],
+  "interface": {
+    "displayName": "Software Market Research",
+    "shortDescription": "App reviews, alternatives and developer trends",
+    "longDescription": "Research software markets from your AI agent: app reviews from the Apple App Store and Google Play as themes with counts, sample size and short anonymous quotes; iPad App Store search with price, rating and version by country; software alternatives from AlternativeTo with likes, licenses and platforms; GitHub repositories by keyword, language, topic, license and last push; developer questions from Stack Overflow and rants from devRant; and tech news briefs from Techmeme and Slashdot with a link for every item. User names of reviewers and authors are never shown, every theme comes with its sample size, and stars, likes and ratings are not presented as quality scores. Reads public pages only; never posts, votes or signs in, and never asks for a GitHub token. Pay per result on your Apify account. Includes 7 skills (app-review-analysis, app-store-research, developer-questions, github-repo-search, software-alternatives, software-research-cost-estimate, tech-news) and Apify's hosted MCP server limited to FuelMyAgent's Actors. Every skill shows the cost and waits for your yes before the first paid run. After installing, run `codex mcp login software-market-data` to sign in to Apify in the browser.",
+    "developerName": "FuelMyAgent",
+    "category": "Data & Analytics",
+    "capabilities": [
+      "Read"
+    ],
+    "defaultPrompt": [
+      "What do US iPhone users complain about in Spotify's reviews?",
+      "List open-source alternatives to Slack.",
+      "Find active Python web scraping repositories on GitHub."
+    ],
+    "websiteURL": "https://github.com/FuelMyAgent/software-market-research#readme",
+    "privacyPolicyURL": "https://github.com/FuelMyAgent/software-market-research#data-and-privacy",
+    "termsOfServiceURL": "https://github.com/FuelMyAgent/software-market-research/blob/main/LICENSE",
+    "brandColor": "#4338CA",
+    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/icon.png"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

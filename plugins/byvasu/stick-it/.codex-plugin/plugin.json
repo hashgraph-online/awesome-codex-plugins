@@ -1,0 +1,54 @@
+{
+  "name": "stick-it",
+  "version": "4.0.0",
+  "description": "Dual 2D + unified Three.js/Rapier3D stick-figure animation engine & AI IDE plugin. Build custom worlds, multi-POV Blender-like cameras, exact contact-synced trajectories, user audio & SRT dialogue (MP4, GIF, PNG).",
+  "author": {
+    "name": "Vasu",
+    "url": "https://github.com/byvasu"
+  },
+  "homepage": "https://github.com/byvasu/stick-it",
+  "repository": "https://github.com/byvasu/stick-it",
+  "license": "MIT",
+  "keywords": [
+    "stick-figure",
+    "stickman",
+    "primitives",
+    "scene-graph",
+    "animation",
+    "2d",
+    "3d",
+    "threejs",
+    "rapier3d",
+    "video",
+    "gif",
+    "ik",
+    "bvh",
+    "subtitles",
+    "skill"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "stick-it",
+    "shortDescription": "Build & animate ANY 2D or 3D stick-figure scene from primitives.",
+    "longDescription": "Primitives-first dual 2D + unified Three.js/Rapier3D animation engine turning any prompt into deterministic MP4 videos, looping GIFs, PNG posters, and SRT subtitles with multi-POV Blender-like cameras, exact contact-synced physics, Verlet cloth, bvh_3d, procedural CC0 foley, and auto-ducked user audio.",
+    "developerName": "byvasu",
+    "category": "Creative",
+    "capabilities": [
+      "Read",
+      "Write",
+      "Execute"
+    ],
+    "websiteURL": "https://github.com/byvasu/stick-it",
+    "logo": "./assets/logo.svg",
+    "composerIcon": "./assets/logo.svg",
+    "screenshots": [
+      "./assets/hero-poster.png",
+      "./assets/cricket-3d-poster.png"
+    ],
+    "defaultPrompt": [
+      "Make a stick-figure press conference with a cheering crowd, camera flashes, and a live lower-third.",
+      "Create a dramatic storm clash with capes, lightning, a beam clash, and shattering debris.",
+      "Make a looping GIF of a stick figure thinking at a desk and having an aha moment."
+    ]
+  }
+}

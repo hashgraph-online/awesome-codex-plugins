@@ -168,8 +168,8 @@ def main(argv):
     show_all = bool(opt.get("all"))
     listed_only = bool(opt.get("listed-only"))
 
-    # The change order on Robinhood Chain has no volume floor of its own (dust launches lead it with moves of a billion
-    # percent), so the script reads the 200 biggest moves and keeps those with $10,000 or more traded.
+    # The change order on Robinhood Chain asks for $1,000 on each of the last two days only, so the script reads the 200 biggest
+    # moves and keeps those with $10,000 or more traded.
     floor = max(min_vol, CHANGE_FLOOR) if sort == "change" else min_vol
     params = {"sort": sort, "limit": 200 if (floor or sort == "change") else limit}
     if not listed_only:

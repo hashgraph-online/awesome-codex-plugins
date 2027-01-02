@@ -1,0 +1,6 @@
+interface:
+  display_name: "Suede Content Factory Skills"
+  short_description: "Run a steady line of short videos, idea to posted"
+  default_prompt: "Use $suede-content-factory for [brand]. Set up the brand file, find ideas with evidence for me to judge, and keep a board of what is scripted, filmed, cut and waiting on me. Post nothing without my yes."
+policy:
+  allow_implicit_invocation: true

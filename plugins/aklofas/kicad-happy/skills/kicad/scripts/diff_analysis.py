@@ -21,7 +21,9 @@ import json
 import os
 import sys
 
-from analysis_cache import reviewed_overlay
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from analysis_cache import reviewed_overlay  # noqa: E402
 from finding_schema import group_findings_by_detection_type
 from kicad_core.fileio import atomic_write_text, json_load
 from kicad_core.render import fmt_g4, fmt_signed, summary_or_title
@@ -68,25 +70,32 @@ def format_text(output, same_design=False):
     severity = summary.get("severity", "none")
     total = summary.get("total_changes", 0)
 
-    lines.append(f"Design Changes: {atype} ({severity}) — {total} changes")
-
     regressions = output.get("regressions", [])
 
     # Dicts built without has_changes (older callers) fall back to the count.
     changed = output["has_changes"] if "has_changes" in output else total > 0
     if not changed and not regressions:
+        lines.append(f"Design Changes: {atype} ({severity}) — {total} changes")
         lines.append("  No changes detected.")
         return "\n".join(lines)
 
     if same_design:
+        lines.append(f"Design Changes: {atype} (analyzer change only; "
+                     f"graded {severity}) — {total} changes")
         lines.append(f"  {ANALYZER_ONLY_NOTE}")
+    else:
+        lines.append(f"Design Changes: {atype} ({severity}) — {total} changes")
 
     s = summary
     lines.append(f"  +{s['added']} added, -{s['removed']} removed, ~{s['modified']} modified")
 
     if regressions:
         lines.append("")
-        lines.append(f"\u26a0 {len(regressions)} regression(s) detected:")
+        if same_design:
+            lines.append(f"{len(regressions)} change(s) graded as regressions come "
+                         "from the analyzer, not the design:")
+        else:
+            lines.append(f"\u26a0 {len(regressions)} regression(s) detected:")
         for r in regressions:
             lines.append(f"  [{r['severity'].upper()}] {r['detail']}")
 
@@ -249,17 +258,39 @@ def format_text(output, same_design=False):
 # Deep review text formatter
 # ---------------------------------------------------------------------------
 
+def _reworded_pairs(reworded):
+    """One-to-one (base_id, head_id, category) pairs from the reworded candidates.
+
+    The engine pairs by category and component set, so one finding can sit in
+    several candidates; each id is taken once, in list order."""
+    used_base, used_head, pairs = set(), set(), []
+    for r in reworded:
+        b, h = r.get("base_finding_id"), r.get("head_finding_id")
+        if b in used_base or h in used_head:
+            continue
+        used_base.add(b)
+        used_head.add(h)
+        pairs.append((b, h, r.get("category", "?")))
+    return pairs
+
+
 def _format_deep_review_text(output):
     """Compact text block for a deep_review diff output."""
     dr = output.get("deep_review", {})
-    fixed = dr.get("fixed", [])
-    new = dr.get("new", [])
     still_open = dr.get("still_open", [])
-    reworded = dr.get("reworded_candidates", [])
     quarantined_head = dr.get("quarantined_head", 0)
+
+    pairs = _reworded_pairs(dr.get("reworded_candidates", []))
+    paired_base = {b for b, _, _ in pairs}
+    paired_head = {h for _, h, _ in pairs}
+    all_fixed = dr.get("fixed", [])
+    all_new = dr.get("new", [])
+    fixed = [f for f in all_fixed if f.get("finding_id") not in paired_base]
+    new = [f for f in all_new if f.get("finding_id") not in paired_head]
 
     lines = [
         f"Deep Review Changes: {len(fixed)} fixed, {len(new)} new, "
+        f"{len(pairs)} likely reworded, "
         f"{len(still_open)} still open, {quarantined_head} quarantined in head",
     ]
     if fixed:
@@ -275,14 +306,14 @@ def _format_deep_review_text(output):
     if still_open:
         lines.append("")
         lines.append(f"Still open: {len(still_open)} finding(s) unchanged")
-    if reworded:
+    if pairs:
+        base_summary = {f.get("finding_id"): f.get("summary", "") for f in all_fixed}
+        head_summary = {f.get("finding_id"): f.get("summary", "") for f in all_new}
         lines.append("")
-        lines.append("Reworded candidates (advisory):")
-        for r in reworded:
-            lines.append(
-                f"  ~ {r.get('base_finding_id', '?')} → {r.get('head_finding_id', '?')}"
-                f" [{r.get('category', '?')}]"
-            )
+        lines.append("Likely reworded (advisory):")
+        for b, h, cat in pairs:
+            lines.append(f"  ~ {b} → {h} [{cat}]: "
+                         f"{base_summary.get(b, '')} → {head_summary.get(h, '')}")
     return "\n".join(lines)
 
 
@@ -374,6 +405,18 @@ def _format_trends(trends, n_runs):
 # CLI
 # ---------------------------------------------------------------------------
 
+def _current_and_previous(analysis_dir: str, all_runs: list) -> tuple[str, str | None]:
+    """The run the manifest marks current and the run listed after it (older by
+    folder name). Falls back to the newest folder when the pointer is missing or
+    names no run."""
+    from analysis_cache import load_manifest
+    ids = [r[0] for r in all_runs]
+    pointer = load_manifest(analysis_dir).get("current")
+    current = pointer if pointer in ids else ids[0]
+    idx = ids.index(current)
+    return current, ids[idx + 1] if idx + 1 < len(ids) else None
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Compare two KiCad analysis JSON files and report changes"
@@ -423,15 +466,16 @@ def main(argv: list[str] | None = None) -> int:
             print("Error: no runs found in analysis directory", file=sys.stderr)
             return 1
 
+        current_id, previous_id = _current_and_previous(analysis_dir, all_runs)
         resolved = []
         for rid in run_ids:
             if rid == "current":
-                resolved.append(all_runs[0][0])
+                resolved.append(current_id)
             elif rid == "previous":
-                if len(all_runs) < 2:
-                    print("Error: only one run exists — nothing to diff", file=sys.stderr)
+                if previous_id is None:
+                    print("Error: no run before the current one — nothing to diff", file=sys.stderr)
                     return 1
-                resolved.append(all_runs[1][0])
+                resolved.append(previous_id)
             else:
                 # Exact run ID
                 found = False
@@ -533,7 +577,8 @@ def main(argv: list[str] | None = None) -> int:
         "thermal": diff_thermal,
     }
     if base_type not in diff_funcs and base_type != "deep_review":
-        print(f"Error: no diff function for analyzer type '{base_type}'",
+        print(f"Error: diff_analysis cannot compare '{base_type}' outputs "
+              "(it compares schematic, pcb, emc, spice, thermal and deep_review)",
               file=sys.stderr)
         return 1
 

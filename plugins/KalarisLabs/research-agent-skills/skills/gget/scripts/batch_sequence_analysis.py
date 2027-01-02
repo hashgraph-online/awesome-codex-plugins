@@ -7,7 +7,6 @@ Analyze multiple sequences: BLAST, alignment, and structure prediction
 import argparse
 import sys
 from pathlib import Path
-import gget
 
 
 def read_fasta(fasta_file):
@@ -50,6 +49,8 @@ def analyze_sequences(
         predict_structure: Whether to predict structures with AlphaFold
         output_dir: Output directory for results
     """
+    import gget
+
     output_path = Path(output_dir)
     output_path.mkdir(exist_ok=True)
 
@@ -164,6 +165,12 @@ def main():
     )
 
     args = parser.parse_args()
+
+    try:
+        import gget  # noqa: F401
+    except ImportError as e:
+        print(f"Error: {e}. Install gget with: uv pip install gget", file=sys.stderr)
+        sys.exit(1)
 
     if not Path(args.fasta).exists():
         print(f"Error: File not found: {args.fasta}")

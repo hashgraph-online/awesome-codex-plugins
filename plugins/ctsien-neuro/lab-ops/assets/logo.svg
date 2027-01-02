@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><title>lab-ops — five record books for the lab</title><defs>
+  <linearGradient id="bgmark" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#122a32"/><stop offset="1" stop-color="#0d2027"/>
+  </linearGradient>
+  <radialGradient id="glowAmark" cx="0.84" cy="0.08" r="0.62">
+    <stop offset="0" stop-color="#d5ae70" stop-opacity=".30"/><stop offset="1" stop-color="#d5ae70" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="glowBmark" cx="0.98" cy="1.03" r="0.55">
+    <stop offset="0" stop-color="#c97548" stop-opacity=".26"/><stop offset="1" stop-color="#c97548" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="goldSpinemark" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#f0cf9a"/><stop offset="1" stop-color="#c99559"/>
+  </linearGradient>
+  <linearGradient id="shelfmark" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#d5ae70" stop-opacity=".45"/><stop offset=".5" stop-color="#d5ae70"/><stop offset="1" stop-color="#d5ae70" stop-opacity=".45"/>
+  </linearGradient>
+  <radialGradient id="grainmark" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="#f2e8d2" stop-opacity=".85"/><stop offset="1" stop-color="#f2e8d2" stop-opacity="0"/>
+  </radialGradient>
+  <pattern id="dotsmark" patternUnits="userSpaceOnUse" width="26" height="26">
+    <circle cx="2" cy="2" r="1.5" fill="url(#grainmark)" opacity=".15"/>
+  </pattern>
+</defs>
+<rect x="0" y="0" width="512" height="512" rx="112" fill="url(#bgmark)"/>
+<rect x="0" y="0" width="512" height="512" rx="112" fill="url(#dotsmark)"/>
+<rect x="0" y="0" width="512" height="512" rx="112" fill="url(#glowAmark)"/>
+<rect x="0" y="0" width="512" height="512" rx="112" fill="url(#glowBmark)"/>
+<rect x="1.5" y="1.5" width="509" height="509" rx="110.5" fill="none" stroke="#f6f0e2" stroke-opacity=".09" stroke-width="3"/>
+<rect x="75.0" y="386" width="332.0" height="8" rx="4" fill="url(#shelfmark)"/>
+<path d="M101.0 366.0 V201.0 A13 13 0 0 1 114.0 188.0 H134.0 A13 13 0 0 1 147.0 201.0 V366.0 Z" fill="#f6f0e2"/>
+<rect x="113.0" y="211.0" width="22" height="5" rx="2.5" fill="#c99559" opacity=".85"/>
+<path d="M167.0 366.0 V167.0 A13 13 0 0 1 180.0 154.0 H200.0 A13 13 0 0 1 213.0 167.0 V366.0 Z" fill="#f6f0e2"/>
+<rect x="179.0" y="177.0" width="22" height="5" rx="2.5" fill="#c99559" opacity=".85"/>
+<path d="M233.0 366.0 V135.0 A13 13 0 0 1 246.0 122.0 H266.0 A13 13 0 0 1 279.0 135.0 V366.0 Z" fill="url(#goldSpinemark)"/>
+<rect x="245.0" y="145.0" width="22" height="5" rx="2.5" fill="#122a32" opacity=".50"/>
+<path d="M299.0 366.0 V183.0 A13 13 0 0 1 312.0 170.0 H332.0 A13 13 0 0 1 345.0 183.0 V366.0 Z" fill="#f6f0e2"/>
+<rect x="311.0" y="193.0" width="22" height="5" rx="2.5" fill="#c99559" opacity=".85"/>
+<path d="M365.0 366.0 V219.0 A13 13 0 0 1 378.0 206.0 H398.0 A13 13 0 0 1 411.0 219.0 V366.0 Z" fill="#f6f0e2"/>
+<rect x="377.0" y="229.0" width="22" height="5" rx="2.5" fill="#c99559" opacity=".85"/>
+<path d="M246.0 114.0 Q246.0 110.0 250.0 110.0 H262.0 Q266.0 110.0 266.0 114.0 V260.0 L256.0 245.0 L246.0 260.0 Z" fill="#c97548"/>
+<path d="M261.5 118.0 V242.0" stroke="#e09667" stroke-width="2.2" stroke-linecap="round" opacity=".75"/>
+<circle cx="437.0" cy="390.0" r="29" fill="url(#goldSpinemark)"/>
+<path d="M425.0 391.0 l8 9 l16 -18" fill="none" stroke="#122a32" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>

@@ -82,9 +82,9 @@ Buttons: `["Yes, open visual companion", "No, continue with text"]`
 Ask questions to fill gaps in your understanding. Focus on: purpose, constraints, success criteria, existing patterns to follow or break.
 
 **Rules:**
-- Use `AskUserQuestion` with action buttons -- never ask as plain text.
+- Use `AskUserQuestion` with action buttons -- never ask as plain text. The one exception is a step the visual companion asks in the browser (its Mode A).
 - Derive button options from the idea context and codebase -- not generic placeholders.
-- Always include an "Other" free-text option as the last button (AskUserQuestion adds this automatically).
+- Do not add an "Other" button: `AskUserQuestion` adds a free-text choice on its own.
 - **Question count follows depth:** Quick = 0-1, Standard = 2-3, Deep = 3-4.
 - **Group independent questions.** If two questions have no dependency on each other, ask them in the same `AskUserQuestion` call using the multi-question format (up to 4 questions per call). Only separate questions when the answer to one determines what you ask next.
 - After each answer, decide: enough context to proceed, or one more question needed? Do not ask questions for the sake of filling a quota. Skip entirely if the user provided clear scope/constraints/success criteria, the idea is a well-known pattern (CRUD, auth, endpoint), or the user explicitly said "just brainstorm approaches".
@@ -155,9 +155,9 @@ Write the validated design as a spec document. Scale section depth to complexity
 - Alternatives Considered (Deep only): other approaches from Step 3 with rejection reasons.
 - Open Questions: items deferred to planning phase.
 - Success Criteria: how we know it is done and working.
-- Design Principles Applied (Standard + Deep): YAGNI (features deferred and why), Single Responsibility (each unit's role), Interface Clarity (communication interfaces).
+- Design Principles Applied (Deep only): YAGNI (features deferred and why), Single Responsibility (each unit's role), Interface Clarity (communication interfaces).
 - No placeholders -- every included section must have real content. Remove sections you cannot fill.
-- Always write in English unless the user explicitly requests another language.
+- Always write in English unless the user explicitly requests another language. A language recorded in the user's instructions counts as an explicit request; headings, field names, and frontmatter keys stay as the templates write them.
 
 ### Save the spec:
 
@@ -181,7 +181,7 @@ Buttons: `["Looks good -- move to planning", "Let me review first", "Save and st
 
 - **Don't** skip the executive summary gate -- it exists so users do not have to read 200-line specs to approve direction.
 - **Don't** write implementation details or code -- that is `/plan`'s job. Specs describe WHAT and WHY, not HOW at the code level.
-- **Don't** ask clarifying questions as plain text -- always use `AskUserQuestion` with action buttons.
+- **Don't** ask clarifying questions as plain text -- use `AskUserQuestion` with action buttons, except for a step the visual companion asks in the browser.
 - **Don't** present more than 3 approaches -- decision fatigue kills momentum. 2-3 is the sweet spot.
 - **Don't** be neutral on approaches -- always lead with a recommendation and defend it.
 - **Don't** force questions when the user gave a clear, detailed description -- assess and skip if appropriate.

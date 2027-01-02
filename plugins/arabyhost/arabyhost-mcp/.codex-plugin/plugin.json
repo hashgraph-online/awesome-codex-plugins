@@ -1,0 +1,38 @@
+{
+  "name": "arabyhost",
+  "version": "1.2.5",
+  "description": "Fix a broken website, put a project online, keep email out of spam and check a site before launch. Works on ArabyHost through its MCP server, and by hand on any cPanel host.",
+  "author": {
+    "name": "ArabyHost",
+    "email": "support@arabyhost.com",
+    "url": "https://arabyhost.com/en/"
+  },
+  "homepage": "https://arabyhost.com/en/ai/",
+  "repository": "https://github.com/arabyhost/arabyhost-mcp",
+  "license": "MIT",
+  "keywords": [
+    "web-hosting",
+    "cpanel",
+    "wordpress",
+    "laravel",
+    "deploy",
+    "dns",
+    "email-deliverability",
+    "ssl",
+    "debugging",
+    "mcp"
+  ],
+  "interface": {
+    "displayName": "ArabyHost",
+    "shortDescription": "Fix, launch and check websites",
+    "longDescription": "Four website skills that work on any cPanel host: find why a site is broken, put a project online, keep email out of spam, and check a site before launch. On ArabyHost, a paid hosting service, the MCP server lets the assistant do the work in the account itself: you sign in, choose the site it can reach, and choose whether it may only read or also change things.",
+    "developerName": "ArabyHost",
+    "category": "Developer Tools",
+    "websiteURL": "https://arabyhost.com/en/ai/",
+    "privacyPolicyURL": "https://arabyhost.com/en/legal/privacy/",
+    "termsOfServiceURL": "https://arabyhost.com/en/legal/terms/",
+    "composerIcon": "./assets/icon.png"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

@@ -1,0 +1,82 @@
+/* Suede UGC guide pages. Change the tokens; leave the layout rules alone.
+   Dark pages read :root. Light pages read .light, so edit that block for a light set. */
+@font-face { font-family: "Guide Head"; src: url("fonts/Fraunces.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Guide Body"; src: url("fonts/Inter.woff2") format("woff2"); font-weight: 100 900; }
+:root {
+  --bg: #0b0c0a; --panel: #16180f; --line: #33372a; --ink: #f6f7f0; --soft: #c3c7b8;
+  --accent: #c8f04a; --on-accent: #0b0c0a;
+  --c1: #c8f04a; --c2: #ff9a76; --c3: #85c7ff; --c4: #f2cc7d;            /* fills that tell items apart */
+  --on-c1: #0b0c0a; --on-c2: #0b0c0a; --on-c3: #0b0c0a; --on-c4: #0b0c0a; /* text on each fill */
+  --head: "Guide Head", "Fraunces", serif; --body: "Guide Body", "Inter", sans-serif;
+}
+.light {
+  --bg: #f7f6f0; --panel: #ffffff; --line: #d5d3c7; --ink: #15170f; --soft: #4d5145;
+  --accent: #3e6a00; --on-accent: #ffffff;
+  --c1: #3e6a00; --c2: #b23a12; --c3: #0b5d9e; --c4: #7a5200;
+  --on-c1: #ffffff; --on-c2: #ffffff; --on-c3: #ffffff; --on-c4: #ffffff;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+.page {
+  position: relative; display: flex; flex-direction: column; width: 1080px; height: 1350px;
+  padding: 72px 76px 64px; overflow: hidden; background: var(--bg); color: var(--ink);
+  font: 400 34px/1.42 var(--body);
+}
+.bar { display: flex; align-items: center; justify-content: space-between; height: 44px; flex: none; }
+.bar strong { font-weight: 600; font-size: 28px; }
+.dots { display: flex; gap: 10px; }
+.dots i { width: 46px; height: 8px; border-radius: 4px; background: var(--line); }
+.dots i.on { background: var(--accent); }
+.main { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: safe center; gap: 36px; padding: 28px 0; }
+.main > * { flex: none; }
+.foot { flex: none; display: flex; justify-content: space-between; gap: 40px; padding-top: 24px; border-top: 2px solid var(--line); font-size: 28px; line-height: 1.35; color: var(--soft); }
+.foot span:last-child { flex: none; white-space: nowrap; }
+h1, h2 { font-family: var(--head); font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; }
+h1 { font-size: 118px; line-height: 1.02; }
+h2 { font-size: 76px; line-height: 1.08; }
+h3 { font-weight: 600; font-size: 38px; line-height: 1.25; }
+p { text-wrap: pretty; }
+.soft { color: var(--soft); }
+.mark { color: var(--accent); }
+.c1 { --c: var(--c1); --on: var(--on-c1); } .c2 { --c: var(--c2); --on: var(--on-c2); }
+.c3 { --c: var(--c3); --on: var(--on-c3); } .c4 { --c: var(--c4); --on: var(--on-c4); }
+/* No color yet: a plain number. Use it when a color already means something in the set. */
+.plain { --c: var(--line); --on: var(--ink); }
+
+/* Cover: a patch of squares, one lit for each page in the set */
+.patch { display: grid; grid-template-columns: repeat(8, 1fr); gap: 12px; }
+.patch i { aspect-ratio: 1; border: 2px solid var(--line); border-radius: 12px; }
+.patch i[class] { background: var(--c); border-color: var(--c); }
+
+/* Answer: one figure, one sentence */
+.figure { font: 600 260px/0.9 var(--head); letter-spacing: -0.04em; color: var(--accent); }
+.figure.word { font-size: 150px; line-height: 1; }
+.box { padding: 34px 38px; border-radius: 24px; background: var(--panel); border: 2px solid var(--line); }
+
+/* A photo in place of a box: <img class="photo" src="..." alt="..."> */
+.photo { display: block; width: 100%; height: 520px; object-fit: cover; border-radius: 24px; }
+
+/* Steps: three to five */
+.steps { display: grid; gap: 20px; list-style: none; }
+.steps li { display: grid; grid-template-columns: 84px 1fr; gap: 30px; align-items: start; padding: 20px 28px; border-radius: 24px; background: var(--panel); border: 2px solid var(--line); }
+.steps b { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 20px; background: var(--c); color: var(--on); font: 600 46px/1 var(--head); }
+.steps p { font-size: 32px; color: var(--soft); }
+
+/* Two sides: same number of lines on each */
+.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+.sides > div { padding: 34px 34px 38px; border-radius: 24px; background: var(--panel); border: 2px solid var(--line); border-top: 12px solid var(--c); }
+.sides ul { list-style: none; margin-top: 20px; }
+.sides li { padding: 17px 0; border-top: 2px solid var(--line); font-size: 32px; line-height: 1.35; }
+
+/* Path: what leads to what, top to bottom */
+.path { display: grid; gap: 0; }
+.path > div { position: relative; display: grid; grid-template-columns: 300px 1fr; gap: 34px; align-items: center; padding: 25px 0 25px 62px; }
+.path > div::before { content: ""; position: absolute; left: 10px; top: 50%; width: 28px; height: 28px; margin-top: -14px; border-radius: 50%; background: var(--c); }
+.path > div::after { content: ""; position: absolute; left: 22px; top: calc(50% + 22px); height: calc(100% - 44px); width: 4px; background: var(--line); }
+.path > div:last-child::after { display: none; }
+.path p { font-size: 32px; color: var(--soft); }
+
+/* Ticks: four to seven, then one next step */
+.ticks { display: grid; gap: 18px; list-style: none; }
+.ticks li { display: grid; grid-template-columns: 44px 1fr; gap: 26px; align-items: start; font-size: 35px; line-height: 1.34; }
+.ticks li::before { content: ""; width: 40px; height: 40px; margin-top: 3px; border: 4px solid var(--accent); border-radius: 10px; }
+.next { padding: 32px 38px; border-radius: 24px; background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: 38px; line-height: 1.3; }

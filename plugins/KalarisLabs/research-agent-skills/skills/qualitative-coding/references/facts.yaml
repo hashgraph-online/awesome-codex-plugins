@@ -1,0 +1,28 @@
+facts:
+  - key: refi-qda.scope
+    value: "REFI-QDA is an open XML-based exchange standard in two parts: Codebook (exchange codes) and Project (exchange projects); developed by ATLAS.ti, Dedoose, f4analyse, MAXQDA, NVivo, QDA Miner, Quirkos, Transana; origin KWALON conference Sept 2016"
+    source: https://www.qdasoftware.org/about
+    quote: "REFI originated in September 2016 at the KWALON Conference: Reflecting on the Future of QDA Software"
+    verified: 2026-12-22
+    expires: 2027-06-22
+    note: "Part structure confirmed by DANS format page https://dans.knaw.nl/nl/bestandsformaten/computer-assisted-qualitative-data-analysis-caqdas/refi-qda-qualitative-data-analysis/. File extensions and XSD version not verified: read the Implementation Files pages."
+  - key: refi-qda.codebook.caveat
+    value: "Codebook import into another program may be modified because programs organise codes differently; round-tripping was not tested for the current version"
+    source: https://www.qdasoftware.org/refi-qda-codebook
+    quote: "Because there are differences in how each programme functions with respect to codes and their organisation, users may experience some modifications upon importing a Codebook into a different programme."
+    verified: 2026-12-22
+    expires: 2027-06-22
+  - key: irr.mcdonald2019
+    value: "McDonald, Schoenebeck, Forte (2019) Reliability and Inter-rater Reliability in Qualitative Research, Proc. ACM Hum.-Comput. Interact. (CSCW), DOI 10.1145/3359174: guidance on when inter-rater reliability is and is not appropriate"
+    source: https://doi.org/10.1145/3359174
+    quote: "Reliability and Inter-rater Reliability in Qualitative Research (Crossref title, 2019, Proceedings of the ACM on Human-Computer Interaction)"
+    verified: 2026-12-22
+    expires: 2027-12-22
+    note: "Bibliographic record verified via Crossref; the paper's argument is summarised from its title and secondary sources only. Read it before citing for specifics."
+  - key: irr.krippendorff.convention
+    value: "Common convention (Krippendorff): alpha >= 0.800 reliable, 0.667-0.800 tentative conclusions only, below 0.667 unreliable"
+    source: https://researchgold.org/blog/krippendorff-alpha-guide
+    quote: "0.667 to 0.800 supports tentative conclusions. Below 0.667 the data are generally considered unreliable for drawing conclusions."
+    verified: 2026-12-22
+    expires: 2027-06-22
+    note: "Secondary source. These are field conventions; use the threshold the study states in advance."

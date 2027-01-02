@@ -29,7 +29,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                 "..", "..", "spice", "scripts"))
 
-from kicad_core.values import parse_value
+from kicad_core.values import component_value, parse_value
 from kicad_core.render import fmt_g4, fmt_signed, severity_bucket
 from kicad_core.fileio import atomic_write_text, json_load
 from kicad_core.cli import add_only_deterministic_arg, add_output_arg, add_text_arg, utf8_text_stdout
@@ -215,7 +215,7 @@ def _part_values(analysis: dict) -> dict:
     for comp in analysis.get("components", []):
         ref = comp.get("reference")
         if ref:
-            v = parse_value(comp.get("value", ""), component_type=comp.get("type"))
+            v = component_value(comp, component_type=comp.get("type"))
             if v is not None:
                 values[ref] = v
     return values

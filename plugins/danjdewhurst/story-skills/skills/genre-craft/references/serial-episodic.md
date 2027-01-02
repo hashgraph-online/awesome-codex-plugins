@@ -5,7 +5,7 @@ structure at **two layers**: the within-installment layer this reference
 covers, and the book/season layer the `series-continuity` skill handles
 (one project per book, canon carried across). Do not confuse them.
 
-[`examples/the-left-luggage-office`](../../../examples/the-left-luggage-office/)
+[`examples/the-left-luggage-office`](https://github.com/danjdewhurst/story-skills/tree/main/examples/the-left-luggage-office/)
 is the first three episodes of a serial with `season-goal`,
 `episode-question`, per-episode `target-words`, a `hook` on each, and a
 weekly release schedule (`release-every` and `release-start`).

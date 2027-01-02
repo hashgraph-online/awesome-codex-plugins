@@ -4,7 +4,9 @@ from __future__ import annotations
 from kicad_types import (
     AnalysisContext,
 )
+from detector_helpers import is_fitted
 from kicad_core.coords import to_iu
+from kicad_core.netnames import unbracket
 from schematic.connectivity import (
     get_net_neighbors,
 )
@@ -255,6 +257,13 @@ def analyze_ic_pinouts(ctx: AnalysisContext,
                           to_iu(nc["x"]),
                           to_iu(nc["y"])))
 
+    # A pin number is one pad of the package: another copy of it (a shared power pin drawn
+    # on a second unit) that is wired makes the pin connected.
+    wired_pins = {(p["component"], p["pin_number"])
+                  for name, info in nets.items()
+                  if len(info["pins"]) > 1 or not name.startswith("__unnamed_")
+                  for p in info["pins"]}
+
     results = []
 
     # Analyze ICs and other complex components (connectors, crystals, oscillators, etc.).
@@ -323,7 +332,9 @@ def analyze_ic_pinouts(ctx: AnalysisContext,
                         })
 
             # Classify what's connected
-            connected_caps = [n for n in neighbor_summary if n["type"] == "capacitor"]
+            # an unfitted capacitor decouples nothing on the assembled board
+            connected_caps = [n for n in neighbor_summary if n["type"] == "capacitor"
+                              and is_fitted(comp_lookup.get(n["ref"]) or {})]
             connected_resistors = [n for n in neighbor_summary if n["type"] == "resistor"]
             connected_inductors = [n for n in neighbor_summary if n["type"] == "inductor"]
 
@@ -341,7 +352,7 @@ def analyze_ic_pinouts(ctx: AnalysisContext,
             is_power_pin = pin["type"] in ("power_in", "power_out")
             if not is_power_pin and net_name:
                 # Check net name against common power rail patterns
-                net_upper = net_name.upper()
+                net_upper = unbracket(net_name).upper()
                 is_power_pin = (
                     net_upper in ("GND", "VSS", "AGND", "DGND", "PGND",
                                   "VCC", "VDD", "AVCC", "AVDD", "DVCC", "DVDD",
@@ -360,7 +371,7 @@ def analyze_ic_pinouts(ctx: AnalysisContext,
             if is_power_pin:
                 # For decoupling cap detection, only list caps directly on THIS net
                 # (not the entire GND net which connects everything)
-                net_is_ground = net_name and net_name.upper() in (
+                net_is_ground = net_name and unbracket(net_name).upper() in (
                     "GND", "VSS", "AGND", "DGND", "PGND")
                 if net_is_ground:
                     # Don't list decoupling caps for ground pins — they're shared globally
@@ -411,7 +422,11 @@ def analyze_ic_pinouts(ctx: AnalysisContext,
             else:
                 signal_pins_detail.append(pin_entry)
 
-            if not net_name and not has_no_connect:
+            # A pin alone on an unnamed net is wired to nothing (KiCad names such a net
+            # "unconnected-(...)"); a PWR_FLAG on it is a second pin to KiCad.
+            alone = bool(net_name and net_name.startswith("__unnamed_") and net_pin_count == 1
+                         and not net_info.get("has_pwr_flag") and pin_key not in wired_pins)
+            if (not net_name or alone) and not has_no_connect:
                 unconnected.append(pin_entry)
 
             pin_analysis.append(pin_entry)

@@ -1,6 +1,6 @@
 ---
 name: suede-social
-description: "Plan, audit, and draft organic social for founder/brand accounts: platform mix, 30-post audits, calendars, Instagram, LinkedIn/X, short-video scripts, social search, and listening. Use when asked to \"audit our Instagram growth\" or build an approval-ready content loop. NOT FOR: paid ads (use suede-ads or suede-ad-creative), editorial agents (use suede-newsroom), clip-to-guide work (use suede-clip-to-guide), video rendering (use suede-video), or broad content strategy (use suede-content-strategy)."
+description: "Plan, audit, and draft organic social for founder/brand accounts: platform mix, 30-post audits, calendars, Instagram, LinkedIn/X, short-video scripts, social search, and listening. Use when asked to \"audit our Instagram growth\" or build an approval-ready content loop. NOT FOR: the format of one post (use suede-viral-formats), a steady line of short videos (use suede-content-factory), paid ads (use suede-ads or suede-ad-creative), editorial agents (use suede-newsroom), clip-to-guide work (use suede-clip-to-guide), video rendering (use suede-video), or broad content strategy (use suede-content-strategy)."
 metadata:
   display-name: "Suede Social Skills"
   version: 3.0.0
@@ -284,6 +284,9 @@ the blocker is resolved.
   when; that one decides what each asset argues.
 - A clip, interview moment, or third-party video bridged to an article,
   newsletter, or guide: `suede-clip-to-guide`.
+- The format for one post: `suede-viral-formats`. A steady weekly line of short
+  videos: `suede-content-factory`. Guide pages as a set: `suede-ugc`. A post told
+  as a story: `suede-storytelling`.
 - Rendering, editing, captions tooling, and exports: `suede-video`. Still
   images and graphics: `suede-image`.
 - Editorial portfolio and topic clusters: `suede-content-strategy`.

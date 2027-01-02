@@ -48,43 +48,31 @@ class StandaloneLauncher:
             name, selector_language, selector = catalog_module.parse_selector(action)
             if language is not None and language != selector_language:
                 raise PerformRequestError("conflicting_language", "Strict selector {} conflicts with --language {!r}.".format(selector, language))
-            return name, selector_language, selector, True
+            return name, selector_language
         if not catalog_module.is_action_name(action):
             raise PerformRequestError("invalid_selector", "Expected a bare action name or strict ACTION[LANGUAGE] selector.")
-        selector = None if language is None else "{}[{}]".format(action, language)
-        return action, language, selector, False
-
-    def _resolve_selector(self, action, language=None):
-        """Resolve one deterministic action request to a canonical selector."""
-        name, _requested_language, requested_selector, _strict = self._parse_request(action, language=language)
-        return self._catalog._select_entry(name, requested_selector=requested_selector).action.selector
+        return action, language
 
     @_attach_catalog_diagnostics
     def list_actions(self, action=None, language=None):
-        """Return one filtered JSON-ready action-summary payload."""
+        """Return filtered action summaries, blocked names, and diagnostics for standalone listing."""
         if action is not None:
-            name, requested_language, requested_selector, _strict = self._parse_request(action, language=language)
-            available = self._catalog.list_actions(name=name)
-            if requested_selector is not None:
-                variants = [summary for summary in available if summary.selector == requested_selector]
-            elif requested_language is not None:
-                variants = [summary for summary in available if summary.language == requested_language]
-            else:
-                variants = available
+            name, language = self._parse_request(action, language)
+            if not self.precedence_incomplete:
+                self._catalog.require_unblocked_selection(name, language)
         else:
+            name = None
             if language is not None and not catalog_module.is_language_name(language):
                 raise PerformRequestError("invalid_language", "Language values must match {} without trimming.".format(catalog_module.LANGUAGE_NAME_REGEX))
-            variants = self._catalog.list_actions()
-            if language is not None:
-                variants = [summary for summary in variants if summary.language == language]
-        payload = {"variants": [summary.to_dict() for summary in variants]}
+        variants = [summary for summary in self._catalog.list_actions(name=name) if language is None or summary.language == language]
+        payload = {"variants": [summary.to_dict() for summary in variants], "blocked_actions": self._catalog.blocked_action_names()}
         return api.response_payload(self._catalog, result=payload)
 
     @_attach_catalog_diagnostics
     def show_action(self, action, language=None):
         """Return one JSON-ready launch-configuration payload."""
-        selector = self._resolve_selector(action, language=language)
-        payload = self._catalog.launch_config(selector).to_dict()
+        name, language = self._parse_request(action, language)
+        payload = self._catalog._select_entry(name, language).launch_config().to_dict()
         return api.response_payload(self._catalog, result=payload)
 
     @_attach_catalog_diagnostics
@@ -96,9 +84,10 @@ class StandaloneLauncher:
     @_attach_catalog_diagnostics
     def prepare_launch(self, action, language=None, variable_bindings=None, qualification=None):
         """Select and render one action from raw launcher inputs."""
-        selector = self._resolve_selector(action, language=language)
+        name, language = self._parse_request(action, language)
+        entry = self._catalog._select_entry(name, language)
         variables = validation.parse_variable_bindings([] if variable_bindings is None else variable_bindings)
-        return self._catalog.prepare_launch(selector, variables, qualification=qualification)
+        return entry.prepare_launch(variables, qualification)
 
 
 def load_standalone_launcher(cwd, env=None):

@@ -1,5 +1,5 @@
 // Purpose: v0.11 — the Gemini generateContent request format (Gemini CLI, and the Google provider of other clients;
-// docs/v0.11/plan.md 3.8): where its images are, which turn each belongs to, and the core's plan put into the contents.
+// docs/history/v0.11/plan.md 3.8): where its images are, which turn each belongs to, and the core's plan put into the contents.
 // Inline images may be in user content or nested inside function responses. Antigravity with Google sign-in sends
 // function responses as model content. A turn starts with user content that has text and answers no call. Placeholder
 // text for nested images stays in the function response's JSON output. Code Assist wraps contents inside `request`.
@@ -19,6 +19,21 @@ const outputOf = (part: Json | null): string => {
 };
 export const withoutToolWrapper = (text: string): string => text.replace(/^\s*<untrusted_context>\s*/, "");
 export const isGeminiPrompt = (content: Json) => content?.role === "user" && Array.isArray(content.parts) && content.parts.some((part: Json) => textOf(part).trim() !== "") && !content.parts.some((part: Json) => part?.functionResponse);
+
+// Even an empty or unfamiliar signature is opaque. A nested result is edited
+// as one unit: its output carries the references for all of its media.
+const protectedPart = (part: Json) => part != null &&
+  (!!part.thought || Object.hasOwn(part, "thoughtSignature") || Object.hasOwn(part, "thought_signature"));
+const protectedImage = (part: Json) => protectedPart(part) || protectedPart(part?.inlineData);
+
+export function geminiImageFilter(content: Json) {
+  if (protectedPart(content)) return () => false;
+  return (part: Json) => {
+    const fn = part?.functionResponse;
+    return !protectedImage(part) && !protectedPart(fn) && !protectedPart(fn?.response)
+      && !(Array.isArray(fn?.parts) && fn.parts.some(protectedImage));
+  };
+}
 
 type InlineImage = { mimeType: string; data: string; displayName?: string };
 function inlineImageOf(part: Json): InlineImage | null {
@@ -51,7 +66,7 @@ export function withContents(body: Json, contents: Json[]): Json {
   return Array.isArray(body?.contents) ? { ...body, contents } : { ...body, request: { ...body.request, contents } };
 }
 
-export function geminiImages(contents: Json[], allowRef = false): { images: GeminiImage[]; turns: number; first: string } {
+export function geminiImages(contents: Json[], allowRef = false, select?: (content: Json) => (part: Json) => boolean): { images: GeminiImage[]; turns: number; first: string } {
   const images: GeminiImage[] = [];
   let turns = 0;
   let first = "";
@@ -67,7 +82,9 @@ export function geminiImages(contents: Json[], allowRef = false): { images: Gemi
       const key = `c${msg}:p${at}${responsePart === null ? "" : `:r${responsePart}`}`;
       images.push({ ...imageDigest(imagePart, inline.data, inline.mimeType), key, kind: prompt ? "upload" : "tool", name: null, label: null, replaceable: true, msg, part: at, responsePart, turn: Math.max(turns, 1), fetchedOf, data: inline.data });
     };
+    const accepted = select?.(content);
     content.parts.forEach((part: Json, at: number) => {
+      if (accepted && !accepted(part)) return;
       const inline = user ? inlineImageOf(part) : null;
       if (inline) {
         const prev = content.parts[at - 1];
@@ -133,8 +150,8 @@ export function rewriteGemini(
     groups.set(image.part, group);
     edits.set(image.msg, groups);
   }
-  // The note on omitted images goes first in the content holding the first of them; the feature line note (v0.8), first
-  // in the prompt of the turn holding the first image the index knows.
+  // Put the note at the first omitted image, leaving earlier text parts in
+  // place. Nested media can only carry notes inside their function result.
   const firstOmitted = plan.plain.length ? images[plan.plain[0].slot] : null;
   const noteIn = firstOmitted?.msg ?? null;
   const note = noteIn === null ? undefined : auto ? autoNote(lang) : omissionNote(lang);
@@ -145,13 +162,14 @@ export function rewriteGemini(
     if (!groups && msg !== featureIn) return content;
     const parts: Json[] = [...content.parts];
     for (const [at, group] of [...(groups ?? [])].sort(([a], [b]) => b - a)) {
+      const here = msg === noteIn && firstOmitted?.part === at ? note : undefined;
       if (group[0].responsePart !== null) {
-        parts[at] = editFunctionResponse(parts[at], group, msg === noteIn && firstOmitted?.part === at ? note : undefined);
+        parts[at] = editFunctionResponse(parts[at], group, here);
       } else {
         for (const { remove, text } of group.sort((a, b) => b.remove - a.remove)) parts.splice(at, remove, { text });
+        if (here) parts.splice(at, 0, { text: here });
       }
     }
-    if (msg === noteIn && firstOmitted?.responsePart === null) parts.unshift({ text: note });
     if (msg === featureIn) parts.unshift({ text: featureNote(lang) });
     return { ...content, parts };
   });

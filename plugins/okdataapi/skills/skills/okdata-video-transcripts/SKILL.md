@@ -1,6 +1,6 @@
 ---
 name: okdata-video-transcripts
-description: "What does this video say? Gets the transcript of each video by its link, as one table: link, language and full text. One paid call per video. Use when the user asks this about Douyin, Xiaohongshu (RedNote), Bilibili, Weibo, TikTok, X (Twitter), YouTube, Meta Ad Library, Instagram, Reddit, Kuaishou, Facebook, LinkedIn, Toutiao, Xigua Video, Xiaoyuzhou (小宇宙), Apple Podcasts. 这条视频讲了什么？按链接取每条视频的字幕，排成一张表：链接、语言和全文。每条视频一次计费调用。"
+description: "What does this video say? Gets the transcript of each video by its link, as one table: link, language and full text. One paid call per video. Use when the user asks this about Douyin, Xiaohongshu (RedNote), Bilibili, Weibo, TikTok, X (Twitter), YouTube, Meta Ad Library, Instagram, Reddit, Kuaishou, WeChat Channels, Facebook, LinkedIn, Toutiao, Xigua Video, Xiaoyuzhou (小宇宙), Apple Podcasts, Spotify. 这条视频讲了什么？按链接取每条视频的字幕，排成一张表：链接、语言和全文。每条视频一次计费调用。"
 license: MIT
 ---
 
@@ -10,7 +10,7 @@ license: MIT
 
 Gets the transcript of each video by its link, as one table: link, language and full text. One paid call per video.
 
-Runs on 17 platforms: Douyin, Xiaohongshu (RedNote), Bilibili, Weibo, TikTok, X (Twitter), YouTube, Meta Ad Library, Instagram, Reddit, Kuaishou, Facebook, LinkedIn, Toutiao, Xigua Video, Xiaoyuzhou (小宇宙), Apple Podcasts. Example: 1 call on YouTube, at most $0.005.
+Runs on 19 platforms: Douyin, Xiaohongshu (RedNote), Bilibili, Weibo, TikTok, X (Twitter), YouTube, Meta Ad Library, Instagram, Reddit, Kuaishou, WeChat Channels, Facebook, LinkedIn, Toutiao, Xigua Video, Xiaoyuzhou (小宇宙), Apple Podcasts, Spotify. Example: 1 call on YouTube, at most $0.005.
 
 ## Inputs
 
@@ -41,12 +41,14 @@ Runs on 17 platforms: Douyin, Xiaohongshu (RedNote), Bilibili, Weibo, TikTok, X 
 | Instagram | transcript | `instagram.get.post_transcript` | $0.005 per call | `id` or `url` |
 | Reddit | transcript | `reddit.get.post_transcript` | $0.005 per call | `id` or `url` |
 | Kuaishou | transcript | `kuaishou.get.video_transcript` | $0.06 per call | `id` or `url` |
+| WeChat Channels | transcript | `wechat_channels.get.video_transcript` | $0.19 per call | `url` |
 | Facebook | transcript | `facebook.videos.transcript.get` | $0.005 per call | `id` or `url` |
 | LinkedIn | transcript | `linkedin.get.post_transcript` | $0.005 per call | `id` or `url` |
 | Toutiao | transcript | `toutiao.videos.transcript.get` | $0.06 per call | `id` or `url` |
 | Xigua Video | transcript | `xigua.videos.transcript.get` | $0.06 per call | `id` or `url` |
-| Xiaoyuzhou (小宇宙) | transcript | `xiaoyuzhou.episodes.transcript.get` | $0.016 per call | `id` or `url` |
-| Apple Podcasts | transcript | `apple_podcasts.episodes.transcript.get` | $0.016 per call | `url` |
+| Xiaoyuzhou (小宇宙) | transcript | `xiaoyuzhou.episodes.transcript.get` | $0.016 per started 10 minutes of audio · at most $0.288 per call | `id` or `url` |
+| Apple Podcasts | transcript | `apple_podcasts.episodes.transcript.get` | $0.016 per started 10 minutes of audio · at most $0.288 per call | `url` |
+| Spotify | transcript | `spotify.get.track_lyrics` | $0.0025 per call | `url` |
 
 ## How to call it
 
@@ -93,4 +95,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 More: https://okdata.online/skills/transcripts/?src=skill-okdata-video-transcripts · 中文：https://okdata.online/zh/skills/transcripts/?src=skill-okdata-video-transcripts
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

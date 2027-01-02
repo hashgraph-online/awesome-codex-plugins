@@ -26,8 +26,21 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-import pandas as pd
+if TYPE_CHECKING:
+    import pandas as pd
+
+
+def _require_pandas():
+    """Import pandas only when actual data processing is requested."""
+    try:
+        import pandas
+    except ModuleNotFoundError as exc:
+        if exc.name != "pandas":
+            raise
+        sys.exit("This script needs pandas. Install with: uv pip install pandas")
+    return pandas
 
 VALID_STRANDEDNESS = {"auto", "forward", "reverse", "unstranded"}
 REMOTE_PREFIXES = ("http://", "https://", "ftp://", "s3://", "gs://", "az://")
@@ -116,6 +129,7 @@ def _check_pairing_consistency(df: pd.DataFrame, rep: Report) -> None:
 
 def validate_samplesheet(path: Path, check_files: bool, rep: Report) -> pd.DataFrame | None:
     """Validate the samplesheet CSV, recording problems on ``rep`` and returning the frame."""
+    pd = _require_pandas()
     if not path.is_file():
         rep.error(f"samplesheet not found: {path}")
         return None
@@ -156,6 +170,7 @@ def validate_samplesheet(path: Path, check_files: bool, rep: Report) -> pd.DataF
 def validate_metadata(meta_path: Path, sheet: pd.DataFrame | None,
                       condition_col: str, min_rep: int, rep: Report) -> None:
     """Validate metadata."""
+    pd = _require_pandas()
     if not meta_path.is_file():
         rep.error(f"metadata not found: {meta_path}")
         return
@@ -215,6 +230,7 @@ def main() -> None:
                    help="Replicates per group to recommend (default: 3).")
     p.add_argument("--no-check-files", action="store_true", help="Skip local FASTQ existence checks.")
     args = p.parse_args()
+    _require_pandas()
 
     rep = Report()
     print(f"Validating {args.samplesheet} ...")

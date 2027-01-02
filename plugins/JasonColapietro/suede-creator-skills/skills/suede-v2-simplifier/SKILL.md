@@ -1,6 +1,6 @@
 ---
 name: suede-v2-simplifier
-description: "Suede V2 Simplifier Skills. Use when asked to \"simplify this code without breaking behavior\", remove duplicated logic, streamline a user flow or plan a smaller v2. Measure a baseline, compare test cases and explain what to keep. NOT FOR: grading a pull request (suede-code), synchronizing platform constants (suede-parity-contract), or setting up CI (suede-ci-gate)."
+description: "Suede V2 Simplifier Skills. Use when asked to \"simplify this code without breaking behavior\", remove duplicated logic, streamline a user flow, plan a smaller v2 or \"check my AI-built app for security holes\". Measure a baseline, compare test cases, explain what to keep and run 20 security checks on a test copy. NOT FOR: grading a pull request (suede-code), synchronizing platform constants (suede-parity-contract), or setting up CI (suede-ci-gate)."
 metadata:
   display-name: "Suede V2 Simplifier Skills"
 ---
@@ -69,6 +69,24 @@ Choose additional checks by risk and verify the current contract first.
 - For **event calendars**, check date boundaries, source links, cancellations and unknown end times.
 - For **purchases**, test rounding, pending payments and restoration using sandbox data.
 - For **search**, preserve intentional exclusions and canonical URLs. Retry temporary failures.
+
+## Security pass
+
+Run this when the user asks whether an app is safe, or when the path being simplified handles money, records, sign-in, uploads, keys or AI calls. Read [the 20 checks](references/security-pass.md) before opening history or settings files. They hold what must be true, the proof and the usual mistake for each.
+
+| Area | Checks |
+| --- | --- |
+| Money and paid features | 1 server prices, 2 limits and spending cap, 7 one-time coupons, 8 payment messages |
+| Who sees and changes what | 3 record owner, 5 admin role, 9 database rules, 15 minimal responses |
+| Keys and packages | 6 keys on the server, 14 real packages, 18 leaked keys replaced |
+| Signing in | 10 guess limits, 11 single-use links, 13 sessions end, 17 bots |
+| What people type, upload and ask the AI | 4 AI limits, 12 uploads, 16 text shown as text, 19 safe queries |
+| Recovery | 20 tested backups |
+
+- For a security check, run all 20 and give each a result of hole, protected, not verified or not applicable, with the evidence. This can run alone. Skip the five passes and use its own report format.
+- For a simplification, run only the checks whose feature is on the path and treat each protection as a protected outcome. Never remove, merge or weaken one to make the code smaller. When two look alike, take each out in a disposable copy. If any case then fails, both stay.
+- Use a test copy and the payment provider's test mode, never live customers, payments or data. Never print a key. Show at most its last four characters.
+- Report holes apart from the refactor, worst first. Record how a known hole behaves today in its own case file, so parity can still pass without calling it correct. Fix only the ones the user picks, each with its proof rerun.
 
 ## 5. Council
 

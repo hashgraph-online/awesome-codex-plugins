@@ -55,17 +55,17 @@ The canonical selector is `ACTION[LANGUAGE]`. The reserved `agnostic` language d
 
 Selection follows these rules:
 
-- A canonical selector is strict. If `check-config[rust]` does not exist, Perform reports the failure and same-name alternatives without running another variant.
+- A canonical selector is strict. If `check-config[rust]` is missing or invalid, Perform reports the failure without running another variant. Exact valid siblings can still be selected explicitly.
 - A known bare action name permanently narrows selection to that action's variants. A sole variant is selected automatically.
 - With several same-name variants, Perform uses positive language evidence from the invocation and relevant repository or file context. Without such evidence, it prefers `agnostic` or asks when no `agnostic` variant exists.
-- An unknown bare name or another natural-language request is matched across action names, languages, glosses, prompt-variable descriptions, and explicit scope. Perform declines weak or incompatible matches.
+- An unknown bare name or another natural-language request is matched across action names, languages, glosses, prompt-variable descriptions, and explicit scope. Perform excludes names in `blocked_actions` and declines weak or incompatible matches. A request using a blocked bare name stops with the diagnostic.
 - Wording used only to identify an action is selection context, not an automatic qualification.
 
-When presenting choices, Perform displays a bare `ACTION` when `agnostic` is its only variant. It displays canonical selectors when an action has several variants or its only variant is language-specific. This shortening is display-only; all script calls use the canonical selector.
+When presenting choices, Perform displays a bare `ACTION` only when `agnostic` is its sole available variant and the action name is absent from `blocked_actions`. Otherwise it displays canonical selectors, including valid siblings of blocked names. This shortening is display-only; all script calls use the canonical selector.
 
 ## Inspect and prepare the prompt
 
-After selection, Perform inspects the canonical selector exactly once. Inspection returns the automatically prefixed prompt, required chat mode, and nonempty prompt variables or notes.
+After selection, Perform inspects the canonical selector exactly once. Inspection returns the automatically prefixed prompt, required chat mode, latest defining JSON file and source precedence, an opaque definition revision, and any nonempty prompt variables or notes. Some fields may be inherited from earlier sources.
 
 Before rendering:
 
@@ -73,7 +73,7 @@ Before rendering:
 - Use no qualification when the configured prompt already covers the request.
 - Otherwise allow at most one short standalone imperative that makes a compatible scope or detail adjustment. Never add a second task, restate the prompt, or weaken constraints.
 
-If the action has no variables and no qualification, the inspected prompt is already final and Perform skips a redundant render call. Otherwise it performs one deterministic render pass. Binding, rendering, and qualification semantics are defined in [Prompt variables and rendering](action_files.md#prompt-variables-and-rendering).
+If the action has no variables and no qualification, the inspected prompt is already final and Perform skips a redundant render call. Otherwise Perform renders once with the inspected revision. The runtime compares the effective definition, including inherited fields and defining provenance, before rendering. If it changed, Perform stops with `action_changed` and asks for a new invocation. Binding, rendering, and qualification semantics are defined in [Prompt variables and rendering](action_files.md#prompt-variables-and-rendering).
 
 Dynamic values are passed as direct, single arguments rather than shell syntax or stdin JSON. They are nonsecret data because process arguments can be observed or audited. Oversized arguments can be rejected by the operating system before a script starts, in which case no JSON response is possible.
 
@@ -92,15 +92,19 @@ Perform does not change between Default and Plan mode. On a mismatch, switch mod
 
 Any unfinished goal blocks every executable action, including Default- and Plan-mode actions. Finish or clear the active goal, then invoke Perform again. A completed goal does not block a new invocation.
 
-For a Goal action, the exact objective includes variable substitutions, the automatic `No edits. ` prefix when configured, and any compatible qualification. It excludes the selector, notes, diagnostics, and display markers. Goal creation remains subject to the current Codex objective constraints. When those constraints require a shorter objective, place detailed instructions in a file and reference that file.
+For a Goal action, the exact objective includes variable substitutions, the automatic `No edits. ` prefix when configured, and any compatible qualification. It excludes the source, selector, notes, diagnostics, and display markers. Goal creation remains subject to the current Codex objective constraints. When those constraints require a shorter objective, place detailed instructions in a file and reference that file.
 
 If the current surface cannot create a goal, Perform stops and provides `/goal ` followed by the exact prompt for manual submission instead of running outside Goal mode.
 
 ## Show and execute the prompt
 
-Immediately before execution, Perform shows nonempty notes verbatim under `NOTES TO USER:`. Notes are optional notices for the user as the selected action starts executing, after selection and input preparation are complete. Include them only when the user needs extra information at that point that the prompt and Codex's execution do not already cover; normally use `""`. Selection advice belongs in the gloss, input guidance in prompt-variable descriptions, and execution instructions in the prompt. Notes never guide Codex's selection or execution and never enter the prompt or Goal objective. See [Action notes](action_files.md#action-notes) for authoring guidance.
+If the action has notes, Perform shows them verbatim under `NOTES TO USER:` before the header. Use notes only for information the user needs at this point that the prompt and Codex's execution do not already cover. Normally use `""`. Selection advice belongs in the gloss, input guidance in prompt-variable descriptions, and execution instructions in the prompt. Notes never guide Codex's selection or execution and never enter the prompt or Goal objective. See [Action notes](action_files.md#action-notes) for authoring guidance.
 
-Perform then shows `PERFORM: ACTION[LANGUAGE]` with the exact canonical selector being executed.
+The in-chat header combines the canonical selector, source priority, and filename of the latest explicit definition. The selector and filename appear as separate inline code spans without links.
+
+PERFORM: `finalize-work[agnostic]` · Bundled (P1) · `actions.json`
+
+The fixed ranks are Bundled (P1), System (P2), User (P3), and Repository (P4). Higher numbers have higher priority. Within a source, later filenames in UTF-8 byte order take precedence. When only bundled and repository directories exist, a repository action still shows P4 even though its zero-based `source_order` is 1. See [Apply precedence](action_files.md#apply-precedence).
 
 Immediately before work starts, Perform shows `PROMPT:` and the exact final prompt as a Markdown blockquote. Each nonempty line receives `> ` and each blank line receives `>`. Blank lines separate the labeled sections. The labels and quote markers are display-only.
 
@@ -124,7 +128,7 @@ The command, output paths, stable Markdown format, and overwrite policy are docu
 The bundled list, inspect/render, and catalogue scripts emit one compact UTF-8 JSON value followed by one LF. Their exit classes are:
 
 - `0`: successful result, script help, or immutable built-in help.
-- `2`: invalid arguments, selectors, bindings, qualifications, or render requests.
+- `2`: invalid arguments, selectors, overrides, bindings, qualifications, or render requests.
 - `3`: incomplete catalog precedence; never execute a configured action.
 - `4`: unexpected runtime failure.
 
@@ -136,6 +140,8 @@ Perform surfaces fatal diagnostics immediately and stops. Common in-chat blocker
 - A qualification that would change or weaken the configured task.
 - The wrong chat mode.
 - An unfinished goal.
+- An invalid override for the selected action or variant.
+- The effective action changed between inspection and rendering.
 - Incomplete catalog precedence.
 
 For discovery, schema, inheritance, and override problems, use [action-file troubleshooting](action_files.md#troubleshooting). For process-launch behavior, use [Standalone Perform CLI](standalone_cli.md).

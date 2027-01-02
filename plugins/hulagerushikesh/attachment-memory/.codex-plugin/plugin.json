@@ -1,0 +1,37 @@
+{
+  "name": "attachment-memory",
+  "displayName": "Attachment Memory",
+  "version": "0.4.0",
+  "description": "Keeps a short note for every screenshot, file and link you paste, and the decisions you agree with your assistant, so later sessions still know them. Works in Claude Code and Codex. Local only, no tracking.",
+  "author": {
+    "name": "Rushikesh Hulage",
+    "url": "https://github.com/hulagerushikesh"
+  },
+  "homepage": "https://github.com/hulagerushikesh/attachment-memory",
+  "repository": "https://github.com/hulagerushikesh/attachment-memory",
+  "license": "Apache-2.0",
+  "keywords": [
+    "screenshots",
+    "attachments",
+    "memory",
+    "compaction",
+    "notes",
+    "privacy"
+  ],
+  "mcpServers": "./.codex-plugin/mcp.json",
+  "interface": {
+    "displayName": "Attachment Memory",
+    "shortDescription": "Remember what you share and what you decide",
+    "longDescription": "Keeps a short written note for every screenshot, document and link you share: what it showed, the exact details, why you shared it and what was decided. It also keeps the decisions you agree about a project, so a new chat, in Codex or Claude Code, starts with them. New chats get these notes back automatically, and notes are shared between Codex and Claude Code. Notes are stored in one file on your computer; the original files are not kept. On first use the plugin downloads its program from this project's GitHub releases and checks it against a checksum built into the plugin. After installing, approve its steps once with /hooks.",
+    "developerName": "Rushikesh Hulage",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/hulagerushikesh/attachment-memory",
+    "brandColor": "#3D85F5",
+    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/icon.png"
+  }
+}

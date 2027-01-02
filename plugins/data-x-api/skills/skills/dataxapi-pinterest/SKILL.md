@@ -8,7 +8,7 @@ metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAX
 
 **Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 2 Pinterest endpoints, $0.0020 a call, each at its own price (listed below). No Pinterest account, cookie or login: one DataXAPI key.
 
-DataXAPI returns public Pinterest data (Pinterest的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 2 Pinterest endpoints with their prices and the questions each one answers. It was generated from catalog revision dc959672dd18e2d0.
+DataXAPI returns public Pinterest data (Pinterest的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 2 Pinterest endpoints with their prices and the questions each one answers. It was generated from catalog revision e9f16c6b1c2916d4.
 
 What one call returns: `pinterest.pins.search` with `query=mid century living room`, a recorded answer (16 items came back, the first shown; names, text, IDs and links are stand-ins, the figures are as recorded).
 
@@ -56,14 +56,18 @@ What one call returns: `pinterest.pins.search` with `query=mid century living ro
 - Find Pinterest pins for “minimalist kitchen”. / 在 Pinterest 上搜“极简厨房”的图钉。 → `pinterest.pins.search` ($0.0020)
 - What does this pin show, and where does it link? / 这个图钉是什么内容，链到哪里？ → `pinterest.pins.get` ($0.0020)
 
-When the question is not one of these, run `find` (or `dataxapi find`) with the user's words and `pinterest`; if nothing fits, say so instead of calling another platform.
+When the question is not one of these, run `find` (or `dataxapi find`) with only essential search terms and `pinterest`; if nothing fits, say so instead of calling another platform.
 
 ## Call it three ways
 
-**Command line** (`npm install -g dataxapi`, or `npx dataxapi`), with the key in `$DATAXAPI_API_KEY` (never print it, log it or put it in an address):
+**Before installing or calling.** Use the official https://api.dataxapi.com service. Discovery is free. Send only the platform and necessary search keywords to find an endpoint. Never forward the conversation or personal context. Calls send the selected parameters and, when set, the skill name for usage attribution to DataXAPI. The CLI reads `DATAXAPI_API_KEY` or its saved credential for authentication. Never paste a secret into chat, logs or URLs. The command below costs at most $0.002. Use --max-price for each call. Confirm the budget before paid work and stop before another request if asked or if it would exceed that budget. Stopping does not undo submitted calls.
+
+Use `dataxapi --version` to check for the tested CLI 1.3.1 (Node 20+). If needed, ask before downloading from npm and use `npx dataxapi@1.3.1` in place of `dataxapi`. To upgrade, check the release notes and verify discovery and prices with the new exact version first.
+
+**Command line**:
 
 ```bash
-dataxapi call pinterest.pins.search 'query=mid century living room' --max-price 0.002
+dataxapi call pinterest.pins.search 'query=mid century living room' --max-price 0.002 --source skill.dataxapi-pinterest
 ```
 
 **MCP.** Server `https://api.dataxapi.com/mcp`, header `Authorization: Bearer <key>`. Tools: `find` (with `platform: "pinterest"` it lists this platform's endpoints), `describe` (parameters and price), `call`, `read_more` (free), `account` (balance). Setting the server up: https://dataxapi.com/agents.md

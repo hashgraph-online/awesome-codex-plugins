@@ -12,7 +12,7 @@ from schematic.pipeline import analyze_schematic, finalize_for_cli
 from envelopes.schematic import SchematicEnvelope
 from schema_codec import emit_schema
 from inputs_builder import build_inputs, build_compat
-from capability_mode import get_capability_mode_ref
+from capability_mode import get_capability_mode_ref, project_cache_dir
 from kicad_core.cli import (add_compact_arg, add_config_arg, add_only_deterministic_arg,
                             add_output_arg, add_schema_arg, add_stage_audience_args, add_text_arg,
                             utf8_text_stdout)
@@ -30,7 +30,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--project-root", default=None,
                         help="Root .kicad_sch for hierarchy context (auto-discovered if omitted)")
     parser.add_argument("--no-hierarchy", action="store_true",
-                        help="Disable hierarchy auto-discovery (treat file as standalone root)")
+                        help="Analyze the file as given: a sub-sheet is not redirected to its "
+                             "project root (its own sub-sheets, and a KiCad 10 project's other "
+                             "top-level sheets, are still read)")
     parser.add_argument("--lifecycle", action="store_true",
                         help="Run lifecycle/obsolescence audit (requires network + API keys)")
     parser.add_argument("--analysis-dir", default=None,
@@ -92,14 +94,14 @@ def main(argv: list[str] | None = None) -> int:
     # Resolve capability_mode_ref BEFORE build_inputs so inputs.run_id ==
     # capability_mode_ref.run_id.
     # First-writer-wins side effect: creates capability_mode.json if absent.
-    _capability_mode_ref = get_capability_mode_ref(_analysis_dir_for_ctx)
+    _capability_mode_ref = get_capability_mode_ref(
+        _analysis_dir_for_ctx, cache_dir=project_cache_dir(args.schematic))
 
     # Build inputs provenance block.
     _sch_path = Path(args.schematic)
-    _cfg_path = Path(resolved_cfg.hash_input) if resolved_cfg.hash_input else None
     inputs = build_inputs(
         source_files=[_sch_path],
-        config_path=_cfg_path,
+        config_hash=resolved_cfg.config_hash,
         run_id=_capability_mode_ref["run_id"],
     )
     compat = build_compat()
@@ -123,21 +125,25 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.text:
         from output_filters import format_text
-        print(format_text(result.get('findings', []), args.audience or 'designer', args.stage))
-        return 0
+        print(format_text(result.get('findings', []), args.audience or 'designer', args.stage),
+              flush=True)
+        if not (args.output or args.analysis_dir):
+            return 0
 
     # Wire capability_mode_ref. Already resolved early
     # so inputs.run_id and capability_mode_ref.run_id match.
     result["capability_mode_ref"] = _capability_mode_ref
 
     indent = None if args.compact else 2
+    if args.output:
+        from kicad_core.fileio import atomic_write_text, json_output
+        atomic_write_text(args.output, json_output(result, indent, default=str),
+                          follow_symlinks=False)
+        print(f"Written to {args.output}", file=sys.stderr)
+        return 0
     output = json.dumps(result, indent=indent, default=str)
 
-    if args.output:
-        from kicad_core.fileio import atomic_write_text
-        atomic_write_text(args.output, output, follow_symlinks=False)
-        print(f"Written to {args.output}", file=sys.stderr)
-    elif args.analysis_dir:
+    if args.analysis_dir:
         from output_io import write_primary_run
         write_primary_run(args.analysis_dir, output, analyzer="schematic", source_path=args.schematic,
                           script_name="analyze_schematic.py",

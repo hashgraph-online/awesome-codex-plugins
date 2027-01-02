@@ -1,0 +1,35 @@
+{
+  "name": "monot",
+  "version": "1.0.0",
+  "description": "Memory across sessions: a new session knows the decisions, preferences and open work of earlier ones",
+  "author": {
+    "name": "Raj Nandan Sharma",
+    "url": "https://github.com/rajnandan1"
+  },
+  "homepage": "https://monot.dev/",
+  "repository": "https://github.com/rajnandan1/monot",
+  "license": "MIT",
+  "keywords": [
+    "memory",
+    "handoff",
+    "recall",
+    "hooks",
+    "mcp"
+  ],
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "Monot",
+    "shortDescription": "Branch-aware memory for Codex and Claude Code",
+    "longDescription": "Monot keeps one handoff record per feature branch, plus the facts and habits of your repos, as Markdown files on your computer. It needs the monot program, which the install page of the website explains.",
+    "developerName": "Raj Nandan Sharma",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://monot.dev/",
+    "privacyPolicyURL": "https://monot.dev/docs/privacy-and-tokens.html",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  }
+}

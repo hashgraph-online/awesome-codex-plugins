@@ -52,7 +52,9 @@ def every_chain():
             "trades": x.get("trades"), "tokens": x.get("tokens"), "venues": x.get("venues"), "walletsLastUtcDay": x.get("walletsDay"),
             "topToken": x.get("top"),
         } for x in d.get("chains") or []],
-        "note": "Each chain counts every trade Chord indexes there; null = that chain's index does not count it.",
+        "botVolumeLeftOut": d.get("clean") is True,
+        "note": "Each chain counts the trades Chord indexes there; null = that chain's index does not count it."
+                + (" Volume made by a few wallets, or by the same money bought and sold back, is left out." if d.get("clean") is True else ""),
     }
 
 
@@ -106,7 +108,7 @@ def one_chain(cid, limit):
     return {
         "chain": d.get("name"), "key": d.get("key"), "window": "last 24 hours", "asOf": iso(d.get("updatedAt")),
         "volumeUsd": num(d.get("volumeUsd"), 0), "trades": d.get("trades"), "tokens": d.get("tokens"), "venueCount": d.get("venues"),
-        "walletsLastUtcDay": d.get("walletsDay"), "minTradeUsd": d.get("minTradeUsd"), "screened": d.get("screened"),
+        "walletsLastUtcDay": d.get("walletsDay"), "minTradeUsd": d.get("minTradeUsd"), "screened": d.get("screened"), "leftOut": d.get("leftOut"),
         "venues": d.get("dexes") or [],
         "venueNote": VENUE_NOTE if d.get("dexes") else "This chain's index has no split by venue.",
         "hourlyUtc": [[iso(h.get("ts")), num(h.get("volumeUsd"), 0)] for h in d.get("hourly") or []],

@@ -135,7 +135,7 @@ Check the real output against the requirements above first. The filter checks st
 | Baseline-first behavior lock, baseline-red exclusion, and ban on whole-file rollback | `dbc-hbin/omp-ulw@74df40f remove-ai-slops/SKILL.md` (mechanism reference, re-authored) |
 | Test junk classes, retention bar, and candidate-vs-keeper matrix | `dbc-hbin/omp-ulw@74df40f programming/references/testing/junk-classes.md` (mechanism reference, re-authored) |
 | Byte-restored source mutation proof | `dbc-hbin/omp-ulw@74df40f remove-ai-slops/SKILL.md` (mechanism reference, re-authored) |
-| Contract shape, bilingual package, one-level link rule, and trigger-first description | `instructions/skill/SKILL_AUTHORING.md` |
+| Contract shape, one-level link rule, and trigger-first description | `instructions/skill/SKILL_AUTHORING.md` |
 | Four terminals, report sections, bundled script interfaces, and `Result:` line | integrator contract, 2026-11-10 (issue #24) |
 
 ### Evidence grade

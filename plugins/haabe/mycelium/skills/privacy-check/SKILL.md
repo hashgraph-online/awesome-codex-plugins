@@ -139,7 +139,7 @@ than dating the whole file.
 user-facing summary claims the assessment was recorded, use the **Read tool** on the canvas file and
 confirm the VALUE fields above actually changed — not just `_meta.last_validated`. A stamp moving
 while the assessed fields stay at their defaults is the exact failure this skill shipped with: the
-file reads fresh and holds nothing. Preflight protects what gets written; Postflight protects what
+file reads fresh and holds nothing. The operating contract's Read-before-Write rule protects what gets written; Postflight protects what
 gets claimed about what was written.
 
 ## Decision Log (MANDATORY per G-P4)

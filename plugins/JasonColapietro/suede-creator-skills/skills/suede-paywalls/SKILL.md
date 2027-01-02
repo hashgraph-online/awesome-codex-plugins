@@ -1,6 +1,6 @@
 ---
 name: suede-paywalls
-description: "Suede Paywall Skills: paywalls, entitlement gates, usage limits, trial expiry, screen copy, trigger rules, experiment plans, and mobile subscription-app paywalls. Use when asked \"improve this upgrade prompt\" after users experience value, or \"design our App Store subscription paywall.\" NOT FOR: public pricing-page or tier architecture (suede-pricing), cancellation and save flows (suede-churn-prevention), or unapproved billing changes."
+description: "Suede Paywall Skills: paywalls, entitlement gates, usage limits, trial expiry, screen copy, trigger rules, experiment plans, and mobile subscription-app paywalls. Use when asked \"improve this upgrade prompt\" after users experience value, or \"design our App Store subscription paywall.\" NOT FOR: public pricing-page or tier architecture (suede-pricing), cancellation and save flows (retention planning), or unapproved billing changes."
 metadata:
   display-name: "Suede Paywall Skills"
   version: 2.0.1
@@ -224,6 +224,6 @@ download): See
 
 ## Routing
 
-- Use `suede-churn-prevention` for cancel and save flows.
+- Use retention planning for cancel and save flows.
 - Use `suede-site-alchemy` for public pricing pages and `suede-pricing` for tier architecture.
 - Use `suede-onboarding` to reach first value and `suede-ab-testing` to validate paywall variations.

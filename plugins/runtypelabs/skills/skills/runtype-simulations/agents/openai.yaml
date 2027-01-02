@@ -1,0 +1,7 @@
+interface:
+  display_name: 'Runtype Simulations'
+  short_description: 'Test an agent change against past conversations'
+  brand_color: '#6D5EF7'
+  default_prompt: 'Use $runtype-simulations to find relevant conversations and estimate the cost of testing my agent change.'
+policy:
+  allow_implicit_invocation: true

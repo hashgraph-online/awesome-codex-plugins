@@ -60,7 +60,8 @@ test("generic price specifications work but selected-price currency cannot be bo
   }
 });
 
-test("future datetime expiry is accepted and invalid or past dates are flagged", () => {
+test("future datetime expiry is accepted and invalid or past dates are flagged", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.UTC(2026, 5, 1) });
   for (const priceValidUntil of ["2026-12-31", "2026-12-31T23:59:59+00:00", "2026-12-31T23:59:59Z"]) {
     assert.ok(!codes(merchant(product({ offers: { ...product().offers, priceValidUntil } }))).includes("merchant-price-expiry"));
   }

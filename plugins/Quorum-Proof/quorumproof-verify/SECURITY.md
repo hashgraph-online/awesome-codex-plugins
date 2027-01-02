@@ -6,7 +6,7 @@ The latest release on the `main` branch of `Quorum-Proof/quorumproof-verify` rec
 
 | Version | Supported |
 | --- | --- |
-| `main` / latest `0.1.x` | Yes |
+| `main` / latest `0.2.x` | Yes |
 | Older snapshots | No |
 
 ## Reporting a Vulnerability

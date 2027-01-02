@@ -1,11 +1,11 @@
 # plori Codex plugin
 
 Use [Plori](https://plori.ai) in Codex to search public X and Reddit posts.
-Generate speech and images.
+Find a voice for each speaker, generate speech and create images.
 Render HTML scenes as MP4 videos.
 Check your prepaid balance.
 
-The plugin connects Codex to 8 tools at `https://api.plori.ai/mcp` through `.mcp.json`.
+The plugin connects Codex to 9 tools at `https://api.plori.ai/mcp` through `.mcp.json`.
 Sign in with OAuth 2.1 or use a Plori API key.
 The [bundled skill](skills/plori/SKILL.md) explains how to connect and use the tools.
 It matches the [skill served by Plori](https://plori.ai/.well-known/agent-skills/plori/SKILL.md).
@@ -35,7 +35,7 @@ codex mcp login plori
 ## Make a narrated video
 
 1. Call `prepare_video` for the HTML scene guide and upload URL.
-2. Generate narration with `speech_generate` and use the word timings for captions.
+2. Choose a voice with `speech_voices`. Generate narration with `speech_generate` and use the word timings for captions.
 3. Send the HTML scene to `render_video`.
 4. Pass the returned job ID to `get_media_result` to check progress and download the MP4.
 

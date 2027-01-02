@@ -1,0 +1,39 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "arabybot",
+  "version": "1.2.0",
+  "description": "Write WhatsApp Business templates that follow Meta's rules, and answer customers in their own Arabic dialect or in English.",
+  "author": {
+    "name": "ArabyBot",
+    "email": "support@arabybot.com",
+    "url": "https://arabybot.com/?lang=en"
+  },
+  "homepage": "https://arabybot.com/?lang=en",
+  "repository": "https://github.com/arabybot/arabybot-mcp",
+  "license": "MIT",
+  "keywords": [
+    "whatsapp",
+    "whatsapp-business-api",
+    "whatsapp-templates",
+    "customer-service",
+    "arabic",
+    "arabic-dialects",
+    "ecommerce",
+    "customer-support"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "ArabyBot",
+        "shortDescription": "WhatsApp templates and replies",
+        "longDescription": "Two writing skills: a WhatsApp message template that follows Meta's rules, in Arabic or English, and a reply to a customer in the customer's own Arabic dialect. No account and no key.",
+        "developerName": "ArabyBot",
+        "category": "Developer Tools",
+        "websiteURL": "https://arabybot.com/?lang=en",
+        "privacyPolicyURL": "https://arabybot.com/privacy?lang=en",
+        "termsOfServiceURL": "https://arabybot.com/terms?lang=en",
+        "composerIcon": "./assets/icon.png"
+      }
+    }
+  }
+}

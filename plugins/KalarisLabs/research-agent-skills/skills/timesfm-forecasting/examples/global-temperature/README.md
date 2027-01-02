@@ -87,7 +87,7 @@ TimesFM forecasts a mean temperature anomaly of **1.19°C** for 2025, slightly b
 
 ## Visualization
 
-![Temperature Anomaly Forecast](forecast_visualization.png)
+![Temperature Anomaly Forecast](output/forecast_visualization.png)
 
 ---
 
@@ -124,9 +124,9 @@ TimesFM forecasts a mean temperature anomaly of **1.19°C** for 2025, slightly b
 | File | Description |
 |------|-------------|
 | `temperature_anomaly.csv` | Input data (36 months) |
-| `forecast_output.csv` | Point forecast with quantiles |
-| `forecast_output.json` | Machine-readable forecast |
-| `forecast_visualization.png` | Fan chart visualization |
+| `output/forecast_output.csv` | Point forecast with quantiles |
+| `output/forecast_output.json` | Machine-readable forecast |
+| `output/forecast_visualization.png` | Fan chart visualization |
 | `run_forecast.py` | Forecasting script |
 | `visualize_forecast.py` | Visualization script |
 | `run_example.sh` | One-click runner |

@@ -1,8 +1,8 @@
 # Candor Finance
 
-Candor helps you reach your money goals with ChatGPT, Claude, or the AI agent you already use. It is the finance app your AI agent runs. Your agent sets up goals and a budget with you from your real bank, card, loan, and investment accounts, and keeps your plan and decisions between conversations. Candor reviews your records and notes and finds where you have the most to gain, with why it matters and the records behind it. Every figure comes from your records. Candor never moves money.
+Use ChatGPT, Claude, or the AI agent you already use to build a financial plan from your bank, card, loan, and investment records. Your agent can show where your money goes, build a budget for paying off credit cards and saving for a home, and track progress toward both goals. Candor saves your plan between chats and checks for rising bills, duplicate charges, idle cash, and goals falling behind. You can see the records behind each finding. With Candor Wealth, your agent can compare retirement dates, project taxes, and show how much of your portfolio depends on one company across direct shares and covered funds. You see the holdings dates and which funds are missing. Bank access is read-only. Changes to your plan stay in your private Candor workspace. Candor does not give investment recommendations, execute trades, or move money.
 
-[![Reach your money goals with your AI agent](https://candor.money/og/candor-og-home.png)](https://candor.money)
+[![Personal finance and portfolio workspace for your AI agent](https://candor.money/og/candor-og-home.png)](https://candor.money)
 
 **[Start free](https://app.candor.money/signup)** ·
 [See how it works](https://candor.money) ·
@@ -10,13 +10,18 @@ Candor helps you reach your money goals with ChatGPT, Claude, or the AI agent yo
 
 - Works with ChatGPT, Codex, Claude, Claude Code, Grok Bot, Gemini CLI,
   OpenClaw, Hermes, and any agent that supports MCP and Agent Skills.
-- Free to try with your own transactions. Bring your history
-  over from Monarch, YNAB, Copilot, or any bank, and your agent adds your
-  accounts from the file.
+- Start with statements or exports. Bring your history from Monarch,
+  YNAB, Copilot, or any bank, and your agent adds your accounts from the file.
 - The Personal plan connects your US banks, cards, and brokerages read-only,
-  so everything comes in automatically. [See pricing](https://candor.money/#pricing).
+  so accounts stay current automatically. [See pricing](https://candor.money/#pricing).
+- Candor Wealth adds portfolio look-through across direct shares and covered
+  funds using dated holdings lists, noting those dates and flagging funds it
+  cannot check, along with tax projections and retirement planning.
+- Financial access is read-only, while agent updates stay inside your private
+  Candor workspace and remain visible in its history with the reason recorded.
+- Candor does not give investment recommendations, execute trades, or move
+  money.
 - Your data is not sold or used to train models.
-- Every agent action is recorded with its reason.
 
 Candor is not a licensed financial advisor, and what your agent tells you with it is not professional financial, investment, tax, or legal advice.
 
@@ -35,16 +40,17 @@ Setup guides for each agent are at
 
 ## What stays true
 
-- **Candor never moves money.** Accounts connect read-only through a
-  bank-grade connection provider. Your agent acts outside Candor only with
-  your okay.
-- **Figures come from your records.** Candor computes totals, budgets, and
-  goal paces from your accounts, so your agent isn't guessing a plausible
-  number.
-- **You can see what your agent did and why.** Every action is recorded with
-  its reason, and your plans and decisions stay saved when you switch agents.
-- **Your data isn't sold or used to train models.** No ads. You're the
-  customer. See [Privacy](https://candor.money/privacy).
+- **Financial connections are read-only.** Candor cannot move money, execute
+  trades, or change anything at a financial institution. Any budget, goal,
+  category, or note change your agent makes stays inside your private
+  Candor workspace.
+- **Figures come from your records.** Candor calculates totals, budgets, debt
+  payoff timelines, and goal paces from your accounts instead of guessing.
+- **Every action is logged with its reason.** You can see what your agent
+  read or changed in your workspace history, and your saved plans and decisions
+  carry forward across conversations.
+- **Your data is not sold or used to train models.** No ads. See
+  [Privacy](https://candor.money/privacy).
 
 ## What this plugin runs and sends
 
@@ -64,30 +70,31 @@ Setup guides for each agent are at
 - **`openclaw/` is separate.** That subtree is a CLI-based skill for OpenClaw
   only and is not part of this plugin.
 
-## For agents: connection materials
+## Connection materials for agents
 
-The official package for [Candor](https://candor.money). It gives the AI agent
-you already use the person's records, the figures Candor computes from them,
-the goals, budget, rules, and notes it keeps, and Candor's review of what's
-worth talking through, plus one skill per job: getting started, planning a
-goal, budgeting, check-ins, a full checkup, sorting transactions, finding money, tax prep, and
-adding records.
+This package for [Candor](https://candor.money) gives the AI agent you already
+use access to your financial records, computed figures, saved goals, budgets,
+rules, and notes, plus Candor's review of what needs attention. It includes one
+skill per workflow for getting started, planning a goal, budgeting, check-ins,
+full checkups, sorting transactions, catching leaks or rising bills, tax prep,
+adding records from statements and exports, and Candor Wealth reviews.
 
 Give your agent [START.md](https://candor.money/START.md). It has the MCP
 connection, skill download, and supported package options. The agent uses its
 own harness's setup workflow and asks you only for steps it cannot complete.
 
-- **MCP:** `https://api.candor.money/mcp`, Streamable HTTP with OAuth discovery and dynamic
-  client registration. Your harness obtains its own client ID; no shared client
-  secret is needed.
-- **Skills:** every directory under [skills/](./skills). `candor-finance` is the
-  front door and the rest are workflows. START also links a single-skill ZIP
-  that carries all of them for hosts that upload one skill.
-- **Supported packages:** Agent Plugins 1.0.0 (`plugin.json`, `skills/`,
+- **MCP server.** `https://api.candor.money/mcp` uses Streamable HTTP with OAuth
+  discovery and dynamic client registration. Your harness obtains its own
+  client ID, and no shared client secret is needed.
+- **Skills.** Every directory under [skills/](./skills) is a skill.
+  `candor-finance` is the entry point and the other directories are task
+  workflows. START also links a single-skill ZIP that bundles them for hosts
+  that upload one skill.
+- **Supported packages.** Agent Plugins 1.0.0 (`plugin.json`, `skills/`,
   `mcp.json`), a Claude plugin (`claude/`, listed by
   `.claude-plugin/marketplace.json`), a Codex plugin (`.codex-plugin/`), and
   a Gemini CLI extension (`gemini-extension.json`). Use whichever format your
-  harness supports, or install skill and MCP separately.
+  harness supports, or install the skill and MCP server separately.
 
 Your harness owns installation, authorization, skill locations, and reloads.
 Keep working installations. Once the skill and tools are available, call
@@ -95,13 +102,13 @@ Keep working installations. Once the skill and tools are available, call
 the user's financial task. Use a private runtime or per-user account isolation
 before authorizing personal financial access on a shared host.
 
-Claude installs the `claude/` plugin: the same skills with the
-remote MCP server and nothing for other hosts.
+Claude installs the `claude/` plugin, which pairs the same
+skills with the remote MCP server and leaves out files for other hosts.
 `.claude-plugin/marketplace.json` points Claude's marketplace at it.
 
 Grok Bot installs the `cursor/` plugin from the Cursor Marketplace. It pairs
-the same MCP-based skill with the remote MCP server and is listed for Grok Bot
-only; `.cursor-plugin/marketplace.json` points the marketplace at it.
+the same MCP-based skill with the remote MCP server and targets Grok Bot alone.
+`.cursor-plugin/marketplace.json` points the marketplace at it.
 
 The root skill uses MCP, including for capable OpenClaw and Hermes hosts.
 The separate `openclaw/skills/` projection uses the Candor CLI and is only for

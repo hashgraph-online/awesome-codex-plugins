@@ -1,6 +1,6 @@
 ---
 name: okdata-influencer-search
-description: "Which accounts should we work with in this category? Searches one page of accounts or creators for a keyword on each platform you pick, as one table with a platform column: name, bio, followers and posts. Use when the user asks this about Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, Weibo, TikTok, X (Twitter), YouTube, Instagram, Kuaishou, Zhihu, WeChat Channels, WeChat Search, LinkedIn, Threads, Bluesky, Dongchedi (懂车帝), Yiche (易车), Baijiahao (百家号), Substack. 这个品类该找哪些号合作？在你选的每个平台上按关键词搜一页账号或达人，排成一张带平台列的表：名字、简介、粉丝和作品数。"
+description: "Which accounts should we work with in this category? Searches one page of accounts or creators for a keyword on each platform you pick, as one table with a platform column: name, bio, followers and posts. Use when the user asks this about Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, Weibo, TikTok, X (Twitter), YouTube, Instagram, Kuaishou, Zhihu, WeChat Channels, WeChat Search, Facebook, LinkedIn, Threads, Pinterest, Toutiao, Bluesky, Dongchedi (懂车帝), Yiche (易车), Baijiahao (百家号), Medium, Substack, Odysee. 这个品类该找哪些号合作？在你选的每个平台上按关键词搜一页账号或达人，排成一张带平台列的表：名字、简介、粉丝和作品数。"
 license: MIT
 ---
 
@@ -10,7 +10,7 @@ license: MIT
 
 Searches one page of accounts or creators for a keyword on each platform you pick, as one table with a platform column: name, bio, followers and posts.
 
-Runs on 20 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, Weibo, TikTok, X (Twitter), YouTube, Instagram, Kuaishou, Zhihu, WeChat Channels, WeChat Search, LinkedIn, Threads, Bluesky, Dongchedi (懂车帝), Yiche (易车), Baijiahao (百家号), Substack. Example: 2 calls on Douyin, Instagram, at most $0.0075.
+Runs on 25 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, Weibo, TikTok, X (Twitter), YouTube, Instagram, Kuaishou, Zhihu, WeChat Channels, WeChat Search, Facebook, LinkedIn, Threads, Pinterest, Toutiao, Bluesky, Dongchedi (懂车帝), Yiche (易车), Baijiahao (百家号), Medium, Substack, Odysee. Example: 2 calls on Douyin, Instagram, at most $0.0075.
 
 ## Inputs
 
@@ -43,13 +43,18 @@ Runs on 20 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, B
 | Zhihu | accountSearch | `zhihu.search.users` | $0.0025 per call · about 20 accounts per page | `query` |
 | WeChat Channels | accountSearch | `wechat_channels.search.users` | $0.022 per call · about 1 accounts per page | `query` |
 | WeChat Search | accountSearch | `wechat.search.accounts` | $0.022 per call · about 12 accounts per page | `query` |
+| Facebook | accountSearch | `facebook.search.pages` | $0.0035 per call · about 10 accounts per page | `query` |
 | LinkedIn | accountSearch | `linkedin.search.companies` | $0.009 per call · about 10 accounts per page | `query` |
 | Threads | accountSearch | `threads.search.users` | $0.005 per call · about 20 accounts per page | `query` |
+| Pinterest | accountSearch | `pinterest.search.users` | $0.06 per call · about 50 accounts per page | `query` |
+| Toutiao | accountSearch | `toutiao.search.xingtu_creators` | $0.0035 per call · about 20 creators per page | `query` |
 | Bluesky | accountSearch | `bluesky.users.search` | $0.0025 per call · about 25 accounts per page | `query` |
 | Dongchedi (懂车帝) | accountSearch | `dongchedi.users.search` | $0.028 per call · about 10 accounts per page | `query` |
 | Yiche (易车) | accountSearch | `yiche.users.search` | $0.028 per call · about 20 accounts per page | `query` |
 | Baijiahao (百家号) | accountSearch | `baijiahao.users.search` | $0.028 per call · about 10 accounts per page | `query` |
+| Medium | accountSearch | `medium.search.publications` | $0.06 per call · about 10 accounts per page | `query` |
 | Substack | accountSearch | `substack.publications.search` | $0.0035 per call · about 10 accounts per page | `query` |
+| Odysee | accountSearch | `odysee.search.channels` | $0.028 per call · about 20 accounts per page | `query` |
 
 ## How to call it
 
@@ -96,4 +101,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 More: https://okdata.online/skills/creators/?src=skill-okdata-influencer-search · 中文：https://okdata.online/zh/skills/creators/?src=skill-okdata-influencer-search
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

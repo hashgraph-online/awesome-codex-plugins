@@ -1,0 +1,15 @@
+[project]
+name = "stick-it-tools"
+version = "4.0.0"
+description = "Procedural foley synthesis, BVH mocap conversion, and deterministic FFmpeg export tools for stick-it."
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "pillow>=10.0",
+    "imageio-ffmpeg>=0.5.1",
+    "playwright>=1.45",
+]
+
+[tool.uv]
+package = false

@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+import fnmatch
 import json
 import re
 import shutil
@@ -996,12 +997,30 @@ def _is_archive(name: str) -> bool:
     return name.lower().endswith(ARCHIVE_SUFFIXES)
 
 
-def iter_package(paths: list[Path]) -> Iterator[tuple[str, str, bytes]]:
-    """(location, lower-case name, bytes) for every file in the inputs, archives expanded in memory."""
+def excluded(relative: str, patterns: list[str]) -> Optional[str]:
+    """The --exclude pattern a file inside a directory input matches, by its path from that directory or by one
+    of its folders (`benchmark` leaves out benchmark/A1/page.html), else None."""
+    parts = relative.split("/")
+    for pattern in patterns:
+        pattern = pattern.strip("/")
+        if fnmatch.fnmatch(relative, pattern) or any(fnmatch.fnmatch("/".join(parts[:i]), pattern)
+                                                     for i in range(1, len(parts))):
+            return pattern
+    return None
+
+
+def iter_package(paths: list[Path], exclude: Optional[list[str]] = None,
+                 left_out: Optional[dict[str, int]] = None) -> Iterator[tuple[str, str, bytes]]:
+    """(location, lower-case name, bytes) for every file in the inputs, archives expanded in memory. A file under a
+    directory input that an `exclude` pattern matches is left out and counted in `left_out` by its pattern."""
     for path in paths:
         if path.is_dir():
             for f in sorted(path.rglob("*")):
                 if f.is_file() and not any(part in SKIP_DIRS for part in f.relative_to(path).parts):
+                    if exclude and (hit := excluded(f.relative_to(path).as_posix(), exclude)):
+                        if left_out is not None:
+                            left_out[hit] = left_out.get(hit, 0) + 1
+                        continue
                     yield from _file_entries(str(f), f)
         else:
             yield from _file_entries(str(path), path)
@@ -1053,8 +1072,9 @@ def _suffix(name: str) -> str:
 
 
 def check_package(paths: list[Path], anonymous: bool = False, authors: Optional[list[str]] = None,
-                  affiliations: Optional[list[str]] = None) -> HygieneReport:
+                  affiliations: Optional[list[str]] = None, exclude: Optional[list[str]] = None) -> HygieneReport:
     authors, affiliations = authors or [], affiliations or []
+    left_out: dict[str, int] = {}
     findings: list[Finding] = []
     skipped: list[NotAssessed] = []
     files: dict[str, int] = {}
@@ -1062,7 +1082,7 @@ def check_package(paths: list[Path], anonymous: bool = False, authors: Optional[
     def count(kind: str) -> None:
         files[kind] = files.get(kind, 0) + 1
 
-    for location, name, data in iter_package(paths):
+    for location, name, data in iter_package(paths, exclude, left_out):
         if name == "__truncated__":
             skipped.append(NotAssessed(location=location, check="all",
                                        reason=f"archive has more than {MAX_MEMBERS} files; the rest were not read"))
@@ -1109,6 +1129,9 @@ def check_package(paths: list[Path], anonymous: bool = False, authors: Optional[
             continue
         if anonymous and visible:
             findings += anonymity_findings(location, visible, authors, affiliations, with_lines=False)
+    for pattern, n in left_out.items():
+        skipped.append(NotAssessed(location=pattern, check="all",
+                                   reason=f"{n} file(s) left out with --exclude: not part of the upload"))
     if not files:
         skipped.append(NotAssessed(location=", ".join(map(str, paths)), check="all", reason="no files found"))
     findings = _staged(_drop_shadowed(findings))
@@ -1246,11 +1269,13 @@ def main(
                                              "counts in the exit code, not only hidden text and leaked secrets")] = False,
     json_out: Annotated[Optional[Path], typer.Option("--json", help="Write the full report as JSON")] = None,
     md_out: Annotated[Optional[Path], typer.Option("--md", help="Write the Markdown report here (default: stdout)")] = None,
+    exclude: Annotated[Optional[list[str]], typer.Option(help="A folder or glob under a directory input that is not "
+                                                              "uploaded (third-party pages, benchmarks); repeatable")] = None,
 ) -> None:
     _utf8_console()
     if (author or affiliation) and not anonymous:
         raise typer.BadParameter("--author and --affiliation are used only with --anonymous")
-    report = check_package(paths, anonymous, author or [], affiliation or [])
+    report = check_package(paths, anonymous, author or [], affiliation or [], exclude or [])
     md = to_markdown(report)
     if json_out:
         json_out.write_text(json.dumps(report.model_dump(mode="json"), indent=2, ensure_ascii=False), encoding="utf-8")

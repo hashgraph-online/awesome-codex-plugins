@@ -1,0 +1,6 @@
+interface:
+  display_name: "Suede UGC Skills"
+  short_description: "Turn a topic into guide pages people save and send"
+  default_prompt: "Use $suede-ugc on [topic]. Put one idea on each page, use my brand name and colors, render every page, and check each picture before you hand them over."
+policy:
+  allow_implicit_invocation: true

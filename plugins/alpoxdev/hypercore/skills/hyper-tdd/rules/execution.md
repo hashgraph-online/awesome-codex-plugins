@@ -58,6 +58,8 @@ Read [Choosing a test](../references/choosing-a-test.md) before Step 2 when addi
 
 Take one distinct fault per cycle. Repeat Step 1 through Step 5 only while another requested behavior has an uncovered failure mode. If a test fails for setup/import/timeout reasons rather than the behavior assertion, repair setup first or report the blocker.
 
+Stop after 3 failed Green attempts on one behavior, or sooner when the expectation cannot be met. Report it as not Green with the Red output; a test that passes only on some reruns is also not Green. Never change the expected value to close a cycle.
+
 - Preserve unrelated user changes in the working tree.
 - State the caller-visible regression and independent oracle source for every retained test case.
 - Record verbatim Red and Green command observations, or state the exact runner limitation.

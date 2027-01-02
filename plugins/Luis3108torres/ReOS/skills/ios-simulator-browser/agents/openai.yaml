@@ -1,0 +1,6 @@
+interface:
+  display_name: "Sessão do Revyl"
+  short_description: "Revise PNGs e estados da sessão do simulador"
+  default_prompt: "Para reconstrução de iPhone, siga $reos. Com $ios-simulator-browser, inspecione os estados do simulador e registre evidências por ID."
+policy:
+  allow_implicit_invocation: false

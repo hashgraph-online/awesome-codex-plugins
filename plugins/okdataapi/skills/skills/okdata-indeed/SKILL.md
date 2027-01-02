@@ -1,6 +1,6 @@
 ---
 name: okdata-indeed
-description: "Public Indeed data through okdata: jobs, companies. 3 endpoints, $0.0035 a call. Use when a task needs Indeed data. 通过 okdata 取Indeed公开数据：jobs、companies。3 个接口，每次 $0.0035。"
+description: "Public Indeed data through okdata: jobs, companies. 2 endpoints, $0.0035 a call. Use when a task needs Indeed data. 通过 okdata 取Indeed公开数据：jobs、companies。2 个接口，每次 $0.0035。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > The largest job site: job search with pay, and employees' ratings of companies. Company data only, never people. (Indeed：全球最大的招聘网站：带薪资的职位搜索，以及员工对企业的评分。只有企业数据，不含个人信息。)
 
-3 endpoints, $0.0035 a call. Nothing here needs an Indeed account, cookie or QR login.
+2 endpoints, $0.0035 a call. Nothing here needs an Indeed account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -16,7 +16,6 @@ license: MIT
 |---|---|---|---|
 | Indeed job search (Indeed 职位搜索): Job postings on Indeed by keyword and place: title, employer, location, pay, job type, description, the employer's rating and the date posted. | `indeed.jobs.search` | `query` | $0.0035 per call · about 15 results per page |
 | Indeed company reviews (Indeed 雇主评价): Employees' ratings of a company on Indeed: stars, the review's headline, helpful votes and date. No reviewer names, job titles or locations. | `indeed.companies.reviews.list` | `company` | $0.0035 per call · about 20 reviews per page |
-| Coming soon, not callable yet: Indeed salaries by job title (Indeed 各职位薪资): Pay at a company by job title, as Indeed aggregates it: average pay, currency and pay period. Aggregates only, no individual reports. | `indeed.companies.salaries.list` | `company` | $0.0035 per call · about 20 results per page |
 
 ## How to call it
 
@@ -63,4 +62,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Indeed endpoint with its full contract: https://okdata.online/apis/indeed/?src=skill-okdata-indeed
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

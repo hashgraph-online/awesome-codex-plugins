@@ -1,6 +1,6 @@
 ---
 name: okdata-xigua
-description: "Public Xigua Video data through okdata: videos, accounts. 6 endpoints, $0.0025–$0.06 a call. Use when a task needs Xigua Video data. 通过 okdata 取西瓜视频公开数据：视频、账号。6 个接口，每次 $0.0025–$0.06。"
+description: "Public Xigua Video data through okdata: videos, accounts. 7 endpoints, $0.0025–$0.06 a call. Use when a task needs Xigua Video data. 通过 okdata 取西瓜视频公开数据：视频、账号。7 个接口，每次 $0.0025–$0.06。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Longer videos from China: search, video stats, comments, creators and their uploads. (西瓜视频：西瓜视频的搜索、视频数据、评论、创作者资料和作品列表。)
 
-6 endpoints, $0.0025–$0.06 a call. Nothing here needs a Xigua Video account, cookie or QR login.
+7 endpoints, $0.0025–$0.06 a call. Nothing here needs a Xigua Video account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -20,6 +20,7 @@ license: MIT
 | Xigua Video creator profile (西瓜视频创作者资料): A creator by user ID or profile link: name, bio, avatar, verification, followers as Xigua shows them, video count and total likes. ext gives the Toutiao and Xigua followers apart, total shares and the province the creator posts from. | `xigua.users.get` | `id` or `url` | $0.0025 per call |
 | Xigua Video creator videos (西瓜视频创作者作品): A creator's videos, newest first, about 30 a page: title, plays, likes, comments, shares, saves, length, cover and time published. | `xigua.users.videos.list` | `id` or `url` | $0.0025 per call · about 30 videos per page |
 | Xigua video transcript (西瓜视频转文字): What is said in a Xigua video, by video ID or link: the whole text and timed segments, transcribed from the video's sound by speech recognition. Videos up to 30 minutes; longer ones are refused before anything is charged for recognition. Asking again for the same video returns the transcript already made. | `xigua.videos.transcript.get` | `id` or `url` | $0.06 per call |
+| Xigua Video files (西瓜视频文件地址): Where a Xigua video's files can be downloaded, by ID or link: each rendition it offers (such as 360p, 480p and 720p) with its width, height, bitrate and size, and the cover and length. The links expire, mostly within hours: download soon after asking. | `xigua.get.video_media` | `id` or `url` | $0.0025 per call |
 
 ## How to call it
 
@@ -77,4 +78,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Xigua Video endpoint with its full contract: https://okdata.online/apis/xigua/?src=skill-okdata-xigua
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

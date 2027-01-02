@@ -3,9 +3,9 @@ name: check-content-update
 description: Use when an installed skill, plugin, marketplace, extension or MCP server is about to be updated, when `spellwarden lock --check` or `scan --locked` exits 3, or when the user asks "what changed in this update", "is the new version safe to take" or "why is the lock file stale". Compares the new version with the approved one, riskiest files first, and re-pins only with the user's agreement. Not for content installed for the first time (use scan-before-install) or for the user's own content (use check-before-publish).
 license: Apache-2.0
 metadata:
-  version: 1.23.0
+  version: 1.38.0
   author: Spellwarden
-  scanner: spellwarden==1.40.0
+  scanner: spellwarden==2.3.0
 ---
 
 # Check a content update
@@ -14,10 +14,10 @@ Use this skill before an installed skill, plugin, marketplace, extension or MCP 
 
 ## 1. Pick the runner
 
-The scanner is the Python package `spellwarden`, pinned to version 1.40.0. Use the first of these that is installed:
+The scanner is the Python package `spellwarden`, pinned to version 2.3.0. Use the first of these that is installed:
 
-1. `uvx spellwarden==1.40.0 <command>`
-2. `pipx run --spec spellwarden==1.40.0 spellwarden <command>`
+1. `uvx spellwarden==2.3.0 <command>`
+2. `pipx run --spec spellwarden==2.3.0 spellwarden <command>`
 
 If neither `uv` nor `pipx` is installed, tell the user and stop. Do not install a tool without asking. In the rest of this skill, `spellwarden <command>` means the chosen runner followed by the command.
 
@@ -75,7 +75,7 @@ Scan the temporary checkout, or the repository root:
 
 For a new MCP server entry, the scanner reads MCP servers from a client configuration file, so give it a scan copy in the temporary directory: a new JSON file that holds only the new server entry, in the usual form `{"mcpServers": {"<name>": {...}}}`. The scanner looks for that copy under the name `.mcp.json`. Then scan the temporary directory. The user's own configuration stays as it is.
 
-Read the exit code: 0 means no finding at or above `high`, 1 at least one, 2 incomplete.
+Read the exit code: 0 means no finding that fails a scan, 1 at least one (at `high` or above, or shown at medium in a skill or an instruction file), 2 incomplete.
 
 For a remote server (an entry with a `url`), offer to add `--probe`: the probe connects to that address without credentials and checks the server's tool list and sign-in. Use it only when the user agrees.
 
@@ -85,7 +85,7 @@ For a remote server (an entry with a `url`), offer to add `--probe`: the probe c
 2. The three riskiest changed files, one line each.
 3. What was checked: the commands, the root and the exit codes.
 
-Give the full list per file when the user asks for it. When the scan passed, say that a passed scan means that no rule found a problem, and that it does not prove the update is safe.
+Give the full list per file when the user asks for it. When the scan passed, name any findings below the severity that fails it, and say that a pass does not prove that the update is safe.
 
 ## 7. Ask twice: once for the update, once for the lock
 

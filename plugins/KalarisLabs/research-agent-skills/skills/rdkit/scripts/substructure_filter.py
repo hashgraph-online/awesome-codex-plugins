@@ -14,12 +14,6 @@ import argparse
 import sys
 from pathlib import Path
 
-try:
-    from rdkit import Chem
-except ImportError:
-    print("Error: RDKit not installed. Install with: uv pip install rdkit")
-    sys.exit(1)
-
 from _common import iter_molecules
 
 
@@ -73,6 +67,8 @@ def load_molecules(file_path, keep_props=True):
 
 def create_pattern_query(pattern_string):
     """Create SMARTS query from string or SMILES."""
+    from rdkit import Chem
+
     # Try as SMARTS first
     query = Chem.MolFromSmarts(pattern_string)
     if query is not None:
@@ -101,6 +97,8 @@ def filter_molecules(molecules, include_patterns=None, exclude_patterns=None,
     Returns:
         Tuple of (filtered_molecules, match_info)
     """
+    from rdkit import Chem
+
     filtered = []
     match_info = []
 
@@ -169,6 +167,8 @@ def filter_molecules(molecules, include_patterns=None, exclude_patterns=None,
 
 def write_molecules(molecules, output_file):
     """Write molecules to file."""
+    from rdkit import Chem
+
     output_path = Path(output_file)
 
     if output_path.suffix.lower() in ['.sdf']:
@@ -277,6 +277,12 @@ Examples:
                        help='List available pattern libraries and exit')
 
     args = parser.parse_args()
+
+    try:
+        import rdkit  # noqa: F401
+    except ImportError:
+        print("Error: RDKit not installed. Install with: uv pip install rdkit")
+        sys.exit(1)
 
     # List patterns mode
     if args.list_patterns:
