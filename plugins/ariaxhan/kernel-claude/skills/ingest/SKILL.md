@@ -117,7 +117,7 @@ Workflow steps guide the phase sequence. Human confirms at each step (ingest mod
      proceed with a note · maximum_exceeded (exit 3) → STOP, report the receipt,
      ask before loading anything.
 
-  6. **Activate** the policy (arms the guard-context hook for sealed/bounded):
+  6. **Activate** the policy (records the context policy; sealed/bounded are agent-honored and checked by kernel-manifest, not hook-enforced):
      ```bash
      "$KM" activate <manifest>
      ```

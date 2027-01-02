@@ -1,0 +1,5 @@
+interface:
+  display_name: "Intent Contract"
+  short_description: "Agree on outcomes and boundaries before starting a task"
+policy:
+  allow_implicit_invocation: false

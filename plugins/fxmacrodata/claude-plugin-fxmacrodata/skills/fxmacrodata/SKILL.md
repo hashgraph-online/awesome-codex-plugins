@@ -5,9 +5,9 @@ description: Use FXMacroData tools for currency pairs, FX spot rates, central-ba
 
 # FXMacroData
 
-FXMacroData serves official-source macroeconomic, central-bank and FX data for 22 currencies:
-AUD, BRL, CAD, CHF, CNH, CNY, DKK, EUR, GBP, HUF, ILS, JPY, KRW, MYR, NGN, NOK, NZD, PEN, SEK,
-THB, TWD and USD.
+FXMacroData serves official-source macroeconomic, central-bank and FX data for more than 60 currencies,
+from the majors (USD, EUR, JPY, GBP, AUD, CAD, CHF, NZD) to emerging markets. The connected
+server lists the current set; `data_catalogue` shows what each currency covers.
 
 ## Choosing a tool
 
@@ -18,8 +18,9 @@ THB, TWD and USD.
 4. Use `forex` for spot rates, `rate_differentials` or `rate_curve` for rates comparisons,
    `cot_data` for positioning, `commodities` for metals and energy, and `market_sessions` for
    which FX sessions are open.
-5. The `*_task` tools (for example `macro_briefing_task`, `pair_intel_task`) build multi-step
-   research outputs. Use them when the user asks for a briefing or analysis, not a single number.
+5. The `*_task` tools (for example `macro_briefing_task`, `event_impact_replay_task`,
+   `fx_backtest_task`) build multi-step research outputs. Use them when the user asks for a
+   briefing, replay or historical backtest, not a single number.
 
 ## Access
 

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Quick"
+  short_description: "Complete a small task without the full phase workflow"
+policy:
+  allow_implicit_invocation: false

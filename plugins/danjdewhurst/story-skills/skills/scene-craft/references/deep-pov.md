@@ -1,81 +1,19 @@
-# Deep POV and Psychic Distance
+# Deep POV and psychic distance
 
-Boundary note: this reference covers psychic distance as a **controllable
-planning variable** and deep-POV mechanics as **checkable structural rules**.
-Voice calibration and line-level prose quality belong to the `better-writing`
-skill; consult it before polishing prose.
+Plan one distance per scene. Move closer for action or revelations, farther for transitions and establishing shots. Change at scene breaks. Record `psychic-distance` in planning notes.
 
-## Psychic distance as a zoom level
+| Distance | Example |
+|---|---|
+| `distant` observer | The woman at the bar had been waiting an hour. |
+| `close`, mild interiority | Sera had been waiting an hour, and the bartender still hadn't looked her way. |
+| `close`, character voice | Sera checked the clock again. Still no bartender. An hour, gone. |
+| `deep`, direct perception | The clock hadn't moved. Of course it hadn't moved. She'd counted the bottles twice. |
 
-Psychic distance is how close the narration sits to a character's interior —
-a zoom the writer controls scene by scene. Common levels, from far to near:
+Before and after a deep scene:
 
-1. **Distant observer:** "The woman at the bar had been waiting an hour."
-   (external, no character's interior)
-2. **Mild interiority:** "Sera had been waiting an hour, and the bartender
-   still hadn't looked her way." (named character, mild interpretation)
-3. **Close third:** "Sera checked the clock again. Still no bartender. An
-   hour, gone." (interior voice bleeding in)
-4. **Deep POV:** "The clock hadn't moved. Of course it hadn't moved. She'd
-   counted the bottles twice." (pure character perception, no narrator
-   mediation)
+- Ask who perceived each detail. Choose by job, history, fears and current emotion. A soldier scans exits, a botanist notices rot on roses.
+- Exclude unseen, remote and future events. Cut to another scene if necessary. Plant hints in the perceived world. Log important missed clues or knowledge gaps in `continuity/questions/` as appropriate.
+- Scan narration for forms of feel, know, wonder, think, realize, notice, see, hear and smell. Replace mediated perception directly (“she saw the door open” → “the door swung open”). Use `story prose .` and check manually for local equivalents and skipped rules.
+- Keep the passage close to its original length. Preserve each beat, physical detail, emotion and uncertainty the viewpoint character can perceive or know. Flag any necessary omission. Replace filters without condensing the scene. Replace thought tags with direct thought (“The clock hadn't moved. Liar.”).
 
-Plan the zoom **per scene** before drafting:
-
-- **Action and revelation scenes:** zoom in. The reader needs the cost felt.
-- **Transitions and wide establishing moments:** zoom out. Distant narration
-  moves faster.
-- **Shifts must be deliberate.** One zoom level per scene, chosen in advance
-  and recorded in the scene record's planning notes (`psychic-distance:
-  {distant|close|deep}`). Level 1 records `distant`, levels 2 and 3 record
-  `close`, and level 4 records `deep`. Zooming mid-scene without a scene
-  break reads as head-hopping's gentler cousin.
-
-## Checkable deep-POV rules
-
-When a scene is planned at deep-POV level, enforce these mechanically before
-and after drafting:
-
-**Filter words to strike.** These words insert a narrator between the reader
-and the POV character's perception. The list is English; for a book in
-another language (`language` in `story.md`), look for that language's
-verbs of feeling, knowing, and perceiving used the same way:
-
-- felt, feel, feeling (she felt afraid → her hands shook)
-- knew, know, knowing
-- wondered
-- thought, think, thinking (no thought-tags — see below)
-- realized, realization
-- noticed, saw, heard, smelled (as perception announcements: "she saw the
-  door open" → "the door swung open")
-
-This is a checkable list, not a style guide. Scan the draft for each word;
-where it mediates perception, rewrite as direct perception. `story prose .`
-counts the common filter words in narration per chapter (see the
-`voice-style` skill). If it reports the check skipped for the book's
-language, do this scan by reading.
-
-**No thought-tags.** Italicized thoughts with tags ("she thought," "she told
-herself") are training wheels. Deep POV expresses thought as unmediated
-narration: "The clock hadn't moved. Liar." Never tag interior monologue.
-
-**Perception filter.** Narrate only what the POV character could perceive:
-
-- Nothing that happens elsewhere (cut to a new scene or stay ignorant).
-- Nothing the POV character didn't notice (if it mattered and they missed
-  it, that's a planned knowledge gap — log it in `continuity/questions/`,
-  not an accident).
-- Nothing from the future (no foreshadowing inside the POV character's
-  narration — that is narrator intrusion; plant foreshadowing in the world
-  they perceive, not in their predictions).
-- Perception filtered by **job, history, and fears**: a soldier notices
-  exits and hands; a botanist notices the rot on the roses; a liar watches
-  for lies. When writing what the POV perceives, consult the character file's
-  backstory and current emotional state — two characters in the same room
-  should notice different things.
-
-## Post-draft check
-
-For deep-POV scenes, run the filter-word list against the draft, then re-read
-the scene asking only: "Who perceived this?" If the answer is ever "the
-narrator, not the character," pull the zoom tighter or rewrite the passage.
+Consult blue-pencil for prose polish.

@@ -38,14 +38,14 @@ for active segments; one row per segment, summing to meeting_minutes minus 2–3
 **If running short, extend:** {{pre-planned extension — deeper debrief, second problem}}
 **If {{activity_name}} stalls:** {{failure-mode fix from the activity sheet}}
 
-## [VERIFY] items outstanding
+## Verification items outstanding
 
-{{consolidated list from lecture notes / slides / activity sheets — must be empty or
-professor-accepted before this plan is final}}
+{{consolidated list of verification items from lecture notes / slides / activity sheets —
+write "none" once resolved so `check_content_markers.py --strict` passes cleanly}}
 
 ## Post-class notes
 
-*(fill in after teaching — feeds iteration_history and next year's redesign)*
+*(fill in after teaching — stages into `iteration_evidence[]` for Stage 6 redesign)*
 
 **What the closure check showed:** {{ }}
 **Timing reality vs plan:** {{ }}

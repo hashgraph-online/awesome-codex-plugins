@@ -13,6 +13,19 @@ Bump rules:
 
 Every bump also updates the `evals/evals.json` `skill_version`.
 
+## [0.4.0] - 2026-12-19
+
+### Changed
+
+- Restore account scope before live changes and verification. Explain how to proceed when the allocator cannot run.
+
+## [0.3.1] - 2026-10-28
+
+### Added
+
+- `metadata.display-name` "Amazon Ads Budget Pacing": a human-readable label for catalogs
+  and skill pickers. Instructions and triggering are unchanged.
+
 ## [0.3.0] - 2026-10-17
 
 First recorded entry; earlier versions were not logged here.

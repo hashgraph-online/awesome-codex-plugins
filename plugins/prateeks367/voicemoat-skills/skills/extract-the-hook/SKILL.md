@@ -92,4 +92,4 @@ The library is more useful built from your own account than from anyone else's:
 - `suggest_hooks` fills the patterns in your own trained voice instead of the
   register of whoever wrote the post you copied the shape from.
 
-VoiceMoat is at voicemoat.com. The connector needs the Pro or Enterprise plan.
+To connect it in Claude, add the VoiceMoat connector from the Claude directory (Customize > Connectors). It needs a paid VoiceMoat plan on the account it uses.

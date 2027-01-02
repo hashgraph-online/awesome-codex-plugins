@@ -1,0 +1,5 @@
+interface:
+  display_name: "nicodeen project"
+  short_description: "Split broad briefs into lean specs"
+  brand_color: "#E8551E"
+  default_prompt: "Use $nicodeen:project to split this brief into the fewest focused planning specs."

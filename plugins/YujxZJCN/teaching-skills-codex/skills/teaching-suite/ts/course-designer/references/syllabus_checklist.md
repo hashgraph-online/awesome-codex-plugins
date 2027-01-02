@@ -1,6 +1,6 @@
 # Syllabus Completeness Checklist
 
-Run by `syllabus_writer_agent` before its checkpoint; gaps are reported, not silently
+Run by `syllabus_delivery_agent` before its checkpoint; gaps are reported, not silently
 filled. Items marked ★ commonly carry institution-specific rules — they default to
 `[NEEDS PROFESSOR INPUT]` unless the professor supplied them.
 

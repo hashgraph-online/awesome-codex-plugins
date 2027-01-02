@@ -5,13 +5,17 @@ their existing photos using an AI image model (Google Gemini, OpenAI), then
 push an approved result to the listing. This extends the "Image work" section
 of SKILL.md.
 
-This workflow is **client-side**. It runs with the user's own provider key and
-the user's own storage bucket — this skill hosts nothing and holds no secrets.
+There are two ways to run it. When the session exposes **Amazon Agent Iris**,
+Kuudo's image and video generation server, generate there: Iris also serves
+the result at a URL Amazon can fetch, so no bucket is needed. Otherwise the
+workflow is **client-side**, with the user's own provider key and the user's
+own storage bucket. Either way this skill hosts nothing and holds no secrets.
 Our job is the workflow, the validation gate, and the setup instructions below.
 
 ## Contents
 
 - [The one hard mechanic: bytes in, URL out](#the-one-hard-mechanic)
+- [Amazon Agent Iris](#amazon-agent-iris)
 - [What the user must provide (env contract)](#env-contract)
 - [Provider setup: Gemini / OpenAI](#provider-setup)
 - [Storage setup: S3 / GCS / Cloudinary](#storage-setup)
@@ -41,12 +45,63 @@ The output is the hard part:
   unreachable URL fails with `IMAGE_NOT_ACCESSIBLE`.
 
 Bytes on one side, a fetchable URL on the other. So an approved candidate must
-be parked at a public URL long enough for Amazon to ingest it — that is the
-`stage_artifact.py` step, writing to the user's bucket. You are **not** the
-permanent host (Amazon copies the image); you are a transient relay, and the
-relay is the user's storage, not ours.
+be parked at a public URL long enough for Amazon to ingest it. Iris does that
+itself: it keeps each image on its own media server and hands back a signed
+URL. Without Iris, it is the `stage_artifact.py` step, writing to the user's
+bucket. You are **not** the permanent host (Amazon copies the image); you are
+a transient relay, and the relay is Iris or the user's storage, not ours.
+
+## Amazon Agent Iris
+
+Amazon Agent Iris (`https://iris.kuudo.com/mcp`) generates images with Gemini
+or OpenAI models and video with Gemini Omni. It stores what it makes on its
+own media server and returns each result as an `agent-iris://…` handle and a
+signed URL that needs no credentials. Amazon fetches a listing image from a
+URL, so that signed URL is the `media_location`. Use Iris when the session
+exposes its tools (`start_here`, `generate_image`). The client owns the
+connection: if Iris isn't connected, give the user the URL and carry on with
+their own key and storage if they prefer.
+
+Facts below were read from the live server on 2026-11-28. Its `start_here`
+and `server_status` tools are the authority when they differ.
+
+What changes in the [end-to-end workflow](#end-to-end-workflow):
+
+1. **Setup (step 1).** No env variables and no bucket. Call `start_here`
+   once. Before the first image, read Iris's
+   `skill://amazon-product-image/SKILL.md` with `read_resource`, or use the
+   `amazon-product-image` skill when it's installed. Generation is billed to
+   the provider key the Iris connection carries; `server_status` shows which
+   keys are present. If none is, say so and stop.
+2. **Seeds (step 2).** Pass an Amazon-hosted catalog image URL, or a URL the
+   user gave in chat, straight to `generate_image(input_images=[…])`; Iris
+   fetches it. Any other URL still waits for the user's approval. For a
+   local file, call `create_upload_url`, POST the bytes to the URL it returns
+   from the client's own environment, and use the `agent-iris://images/<id>`
+   handle that comes back.
+3. **Generate (step 3).** `generate_image` (or `generate_openai_image`)
+   returns `image_handles`, `image_urls`, and `image_url_expires_at`. Use
+   only the URLs this run's own call returned.
+4. **Validate and approve (steps 4 and 5)** as written, running
+   `python scripts/validate_image.py '<image URL>'` on the returned URL.
+5. **No staging, but say where the file is (steps 6 and 7).** The image
+   already sits on Iris, and anyone holding the signed URL can open it until
+   it expires. Say that when you ask the user to approve the image. That
+   approval is the one that counts here; there is no separate bucket to name.
+6. **Patch (steps 8 to 10)** with `media_location` set to the signed URL,
+   through preview, confirm, and submit. Submit while the URL is live: Amazon
+   fetches it after it accepts the patch, and a URL past
+   `image_url_expires_at` fails as `IMAGE_NOT_ACCESSIBLE`.
+
+**A+ modules don't take a URL.** A+ images and video are uploaded to Amazon,
+so an Iris asset is downloaded first and then uploaded
+(`14-aplus-document-format.md` § Images and video). For video, read Iris's
+`skill://amazon-video/SKILL.md` first and run `validate_video_plan` for a
+cost estimate before a billed generation.
 
 ## Env contract
+
+This section and the two after it apply without Iris.
 
 The skill reads everything from the environment. Nothing is hardcoded. If a
 required variable is missing, **stop and tell the user exactly what to set** —
@@ -180,6 +235,8 @@ directly (service accounts *can* set permissions), and returns the
 This rides the skill's existing **preview → confirm → submit** discipline and
 `references/06-patch-construction.md`. Never auto-submit; the human approval step
 is mandatory and is the safeguard against shipping a misrepresentative image.
+The steps are written for the user's own key and storage; with Iris, steps 1
+to 3, 6, and 7 change as [Amazon Agent Iris](#amazon-agent-iris) describes.
 
 1. **Confirm config.** Check the env contract above. If anything required is
    missing, list exactly what the user must set and stop. Do not generate.
@@ -225,7 +282,9 @@ is mandatory and is the safeguard against shipping a misrepresentative image.
 `scripts/validate_image.py` checks the **deterministic, geometric** rules from
 `01-policy-rules.md` § 6: file format, size, color space (CMYK rejected),
 resolution (≥1000px, 1600px+ recommended, ≤10000px), and for `--main`, a
-pure-white border and a product-fill estimate.
+pure-white border and a product-fill estimate. With `--aplus` it applies the
+A+ rules instead: JPEG, PNG, or BMP, under 2 MB, and the module's minimum
+size from `--min-size WxH`.
 
 It does **not**, and will not pretend to, verify: absence of text/logos/
 watermarks, whether the image accurately represents the product, or focus and
@@ -256,7 +315,8 @@ risks that stock photography does not:
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `IMAGE_NOT_ACCESSIBLE` on patch | Staged URL expired or unreachable before Amazon fetched it | Raise `ARTIFACT_URL_TTL`; re-stage and re-patch promptly |
+| `IMAGE_NOT_ACCESSIBLE` on patch | Staged URL expired or unreachable before Amazon fetched it | Raise `ARTIFACT_URL_TTL`; re-stage and re-patch promptly. With Iris, the signed URL passed `image_url_expires_at`: get a current URL from Iris and patch again |
+| An Iris URL was put in an A+ module | A+ takes uploads, not URLs | Download the file and upload it (`14-aplus-document-format.md`) |
 | `[stage-error] ... not set` (exit 2) | Missing bucket/cred env | Set the variables for `ARTIFACT_STORE` (see Storage setup) |
 | Validator FAIL on `main_white_background` | Generator produced an off-white/gradient backdrop | Re-prompt for pure white RGB 255,255,255; regenerate |
 | Validator FAIL on `color_space` (CMYK) | Provider/export produced CMYK | Convert to RGB before staging |
@@ -267,4 +327,6 @@ risks that stock photography does not:
 *Provenance: image limits and main-image rules are sourced from
 `references/01-policy-rules.md` § 6 (Amazon Seller image requirements). Provider
 APIs (Gemini, OpenAI) evolve — confirm current model ids and parameters against
-the vendor docs. Storage env variables match `scripts/stage_artifact.py`.*
+the vendor docs. Storage env variables match `scripts/stage_artifact.py`.
+Amazon Agent Iris tools, response fields, and signed URLs: its live
+`start_here` and `server_status` output, read 2026-11-28.*

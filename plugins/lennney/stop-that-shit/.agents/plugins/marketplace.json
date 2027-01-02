@@ -1,14 +1,14 @@
 {
   "name": "stop-that-shit",
   "interface": {
-    "displayName": "Stop That Shit（别再造史了）"
+    "displayName": "Stop That Shit"
   },
   "plugins": [
     {
       "name": "stop-that-shit",
       "source": {
         "source": "local",
-        "path": "./"
+        "path": "./codex-plugin"
       },
       "policy": {
         "installation": "AVAILABLE",

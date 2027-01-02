@@ -149,25 +149,30 @@ Finding は以下のフィールドを満たすこと。詳細条件は [VERIFIC
 
 ## Flow Entry / Flow 入口（#2016 / #2017, observe）
 
-以下 8 つの入口名は **Flow Entry** であり、専門 skill ではない。
+以下 10 の入口名は **Flow Entry** であり、専門 skill ではない。
 入口名から Flow id を引くだけの薄い配線であり、判断ロジックはここに持たせない。
 
-| 入口名                | Flow id                  | 問い                                                    | 起動 trigger                      |
-| --------------------- | ------------------------ | ------------------------------------------------------- | --------------------------------- |
-| `review-plan`         | `plan-review`            | この計画で安全に実行を開始できるか                      | `artifact-ready`                  |
-| `review-replan`       | `replan-review`          | 計画変更は合理的で、上流の契約を壊していないか          | `artifact-ready`                  |
-| `review-task`         | `task-completion-review` | この Task を DONE と宣言できる Evidence があるか        | `task-checkpoint`                 |
-| `review-final`        | `final-review`           | 全 Task の終了ではなく、Goal / Requirement を満たしたか | `before-publish` / `before-merge` |
-| `review-research`     | `research-review`        | この調査結果を要件・設計・計画の根拠として使ってよいか  | `artifact-ready`                  |
-| `review-requirements` | `requirements-review`    | この要件から設計・実装へ進んでよいか                    | `artifact-ready`                  |
-| `review-design`       | `design-review`          | この設計から実装へ進んでよいか                          | `artifact-ready`                  |
-| `review-technical`    | `technical-review`       | 宣言された技術的前提は Evidence 上成立するか            | `artifact-ready`                  |
+| 入口名                | Flow id                  | 問い                                                                                                 | 起動 trigger                      |
+| --------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------- | --------------------------------- |
+| `review-plan`         | `plan-review`            | この計画で安全に実行を開始できるか                                                                   | `artifact-ready`                  |
+| `review-replan`       | `replan-review`          | 計画変更は合理的で、上流の契約を壊していないか                                                       | `artifact-ready`                  |
+| `review-task`         | `task-completion-review` | この Task を DONE と宣言できる Evidence があるか                                                     | `task-checkpoint`                 |
+| `review-final`        | `final-review`           | 全 Task の終了ではなく、Goal / Requirement を満たしたか                                              | `before-publish` / `before-merge` |
+| `review-research`     | `research-review`        | この調査結果を要件・設計・計画の根拠として使ってよいか                                               | `artifact-ready`                  |
+| `review-requirements` | `requirements-review`    | この要件から設計・実装へ進んでよいか                                                                 | `artifact-ready`                  |
+| `review-design`       | `design-review`          | この設計から実装へ進んでよいか                                                                       | `artifact-ready`                  |
+| `review-technical`    | `technical-review`       | 宣言された技術的前提は Evidence 上成立するか                                                         | `artifact-ready`                  |
+| `review-qa-only`      | `qa-only-review`         | 確定した受け入れ条件に対する QA の証拠で、コードレビューなしにこの Task を DONE と宣言できるか       | —                                 |
+| `review-qa`           | `qa-review`              | 変更のレビューと、確定した受け入れ条件に対する QA の証拠を合わせて、この Task を DONE と宣言できるか | —                                 |
 
 - 入口名と Flow id / version の正本は `flows/entry-map.json` であり、上表はその写しにあたる
 - 起動 trigger 列の正本は同じ `flows/entry-map.json` の `triggers` である（#2054 PR-1）。trigger は host 名を持たない中立の工程イベント名であり、`after-change` は入口を起動しない（`entries: []`）ため上表に行を持たない
+- QA の 2 入口（`review-qa-only` / `review-qa`）はどの trigger からも起動されないため、起動 trigger 列を `—` とする
+- QA の 2 入口は Experimental である（ADR-017 D6）。QA の完了判定（`evaluate-completion`）が動くのは、`river run` に `--qa-evidence` と `--qa-audit-output` を付け、`--entry` でこの入口を指定したときだけである。それ以外の入口では判定は動かない。`river review plan` / `river review exec` の `--entry` は pin を記録するだけである。GitHub Action は `river run` を実行するが、QA の入力（`--qa-evidence` / `--qa-audit-output` / `--entry`）を渡さないので、判定は動かない（`entry` を指定した Action は `river review plan --plan-only` を実行する）。`review-qa-only` はコードレビューを行わない
+- `river run` は CLI のほか、インストールしたプラグイン（Claude Code / Codex）からも実行できる。plugin root を下記の手順（Claude Code は「スキルのパス解決」、Codex は「Codex スキルとして」の「plugin root の求め方」）で求め、Bash で `node "<plugin root>/scripts/plugin-river.mjs" run . --qa-evidence <証拠 JSON> --qa-audit-output <監査結果の出力先> --entry review-qa` を実行する（Node 22 で動作を確認している。`review-qa-only` は `--output json` を受け付けない）。ランチャーは同梱の CLI bundle に plugin root を `RIVER_REPO_ROOT` として渡して実行するだけで、別のコマンドは実行しない
 - Flow 定義は `flows/*.flow.json`、Review Intent は `flows/intents/*.intent.json` を読む
 - Claude Code と Codex は入口の表面化だけが異なり、解決先の Flow id と version は同一とする
-- artifact 欠損時の stop / degrade / skip は、8 本すべてで Review Intent の `evidence[].onMissing` に従う
+- artifact 欠損時の stop / degrade / skip は、10 本すべてで Review Intent の `evidence[].onMissing` に従う
 - 同じ判断は Flow の `inputs[].required` と step の `onUnsatisfied` にも現れる。両者の一致はテストが検査する
 - `stage` はレビューの局面、`phase` は skill 選択の段階であり別軸とする。上流 4 本は `stage` が 4 種類で `phase` は `upstream` に揃う
 - どの skill を選ぶかは従来どおり本 skill の Routing 節と `selectSkills` が決める。Flow は skill を名指ししない
@@ -187,14 +192,22 @@ Claude Code プラグインとしてインストールされている場合、`r
 
 スキルのパス解決:
 
-1. Bash で `echo "$CLAUDE_PLUGIN_ROOT"` を実行し、出力された絶対パスに `/skills/agent-skills/river-review/SKILL.md` を連結して Read する。Read ツールが環境変数を展開するとは限らないため、`${CLAUDE_PLUGIN_ROOT}` を含むパスをそのまま渡さない。
-2. 出力が空のときに `<root>/skills/agent-skills/river-review/SKILL.md` を使ってよいのは、river-review リポジトリ内で動かす場合だけである。リポジトリ内かどうかは、`git rev-parse --show-toplevel` で得たリポジトリのルート `<root>`（サブディレクトリから起動してもルートを指す）を基準に判定する。`<root>/skills/agent-skills/river-review/SKILL.md` と `<root>/agents/river-review.md` の両方があり、かつ `<root>/package.json` の `name` が `river-review` であればリポジトリ内とみなす。同名のファイルを vendor した利用側リポジトリを内と誤判定しないため、`name` も条件に含める（例: Bash で `root="$(git rev-parse --show-toplevel)" && test -f "$root/skills/agent-skills/river-review/SKILL.md" && test -f "$root/agents/river-review.md" && grep -q '"name": "river-review"' "$root/package.json" && echo "$root"`）。このコマンドが失敗したとき（git リポジトリでない、`package.json` が無いなど）はリポジトリ外として扱う。
-3. それでも読めなければレビューに進まず、代替基準でのレビューもしない。「Skill Registry が未解決のためレビューを実行できない」と報告して止まる。
+1. `${CLAUDE_PLUGIN_ROOT}/skills/agent-skills/river-review/SKILL.md` を Read する。プラグインとして読み込まれていれば、この `${CLAUDE_PLUGIN_ROOT}` は本文の読み込み時に絶対パスへ置換されている。Bash の環境変数 `$CLAUDE_PLUGIN_ROOT` はメインセッションでもサブエージェントでも空になるため、こちらが主経路である。
+2. 手順 1 の Read に失敗した、またはパスが絶対パスにならず `$` と `{` で始まる変数表記を含んだままのときは、Bash で `echo "$CLAUDE_PLUGIN_ROOT"` を実行し、出力された絶対パスに `/skills/agent-skills/river-review/SKILL.md` を連結して Read する。
+3. echo の出力が空、または echo が拒否・失敗したときに `<root>/skills/agent-skills/river-review/SKILL.md` を使ってよいのは、river-review リポジトリ内で動かす場合だけである。リポジトリ内かどうかは、`git rev-parse --show-toplevel` で得たリポジトリのルート `<root>`（サブディレクトリから起動してもルートを指す）を基準に判定する。`<root>/skills/agent-skills/river-review/SKILL.md` と `<root>/agents/river-review.md` の両方があり、かつ `<root>/package.json` の `name` が `river-review` であればリポジトリ内とみなす。同名のファイルを vendor した利用側リポジトリを内と誤判定しないため、`name` も条件に含める（例: Bash で `root="$(git rev-parse --show-toplevel)" && test -f "$root/skills/agent-skills/river-review/SKILL.md" && test -f "$root/agents/river-review.md" && grep -q '"name": "river-review"' "$root/package.json" && echo "$root"`）。このコマンドが失敗したとき（git リポジトリでない、`package.json` が無いなど）はリポジトリ外として扱う。
+4. それでも読めなければレビューに進まず、代替基準でのレビューもしない。「Skill Registry が未解決のためレビューを実行できない」と報告して止まる。報告には、試したパスと失敗の理由、Read が作業ディレクトリ外として拒否された場合の `--add-dir <plugin root>`（または `permissions.additionalDirectories`）の案内、依頼文で SKILL.md の絶対パスを指定する回避策を含める。
 
 ### Codex スキルとして
 
 Codex では `skills/agent-skills/` 配下のスキルとして直接利用できる。
 このスキルを読み込み、手順に従ってレビューを実行する。
+
+plugin root の求め方:
+
+1. Codex はスキル一覧に、skill root の表（例: `r2` = `<絶対パス>/skills/agent-skills`）と各スキルの短縮パス（例: `r2/river-review/SKILL.md`）を載せる。短縮パスの skill root を表の絶対パスに置き換え、このスキルの SKILL.md の絶対パスを得る。
+2. その絶対パスから末尾の `/skills/agent-skills/river-review/SKILL.md` を除いた部分を plugin root とする（例: `<CODEX_HOME>/plugins/cache/<marketplace>/river-review/<version>`）。
+3. 依頼文で SKILL.md の絶対パスが指定されていれば、そのパスに手順 2 を適用する。
+4. 絶対パスが得られない、または `<plugin root>/scripts/plugin-river.mjs` が無いときは、plugin root を推測せず、ランチャーを使う QA の実行に進まない。求められなかったことと試したパスを報告する。
 
 ### CLI アクセラレータ（任意）
 

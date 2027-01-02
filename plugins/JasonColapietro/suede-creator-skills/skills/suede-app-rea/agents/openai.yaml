@@ -1,0 +1,6 @@
+interface:
+  display_name: "Suede App REA Skills"
+  short_description: "Trace Android and iOS features to packaged code"
+  default_prompt: "Use $suede-app-rea to inspect this local app build, identify the component that owns the feature, and cite the manifest, method, or native function that supports each finding."
+policy:
+  allow_implicit_invocation: true

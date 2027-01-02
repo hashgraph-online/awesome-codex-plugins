@@ -1,0 +1,13 @@
+{
+  "name": "lightkeeper",
+  "version": "2.12.0",
+  "private": true,
+  "description": "Lightkeeper's OpenClaw packaging. The plugin itself is Python and Markdown and has no dependencies.",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "git+https://github.com/Light5566/claude-lightkeeper.git" },
+  "type": "module",
+  "openclaw": {
+    "extensions": ["./openclaw/index.js"],
+    "compat": { "pluginApi": ">=2026.12.12" }
+  }
+}

@@ -8,58 +8,45 @@ Report vulnerabilities privately through [GitHub private vulnerability reporting
 
 | Version | Supported |
 | --- | --- |
-| 0.5.x (PyPI) | Yes: fixes ship in the latest 0.5 release |
-| 0.4.x and earlier (git installs) | No: upgrade to 0.5 |
+| Latest release (plugin and PyPI) | Yes: fixes ship in the latest release |
+| 0.7.x and earlier | No: their cloud service is retired; update the plugin |
 
 ## Trust boundaries
 
-Everything this repository ships runs on the user's machine. Every host (Claude Code, Codex,
-OpenCode, Hermes) launches `uvx oh-my-cassette==0.5.1` as a local stdio child process. The bridge
-opens no port; only an explicit `login` briefly binds an ephemeral loopback callback for the browser
-sign-in.
+This repository ships no program that handles your data. The host manifests run the Cassette desktop
+app's `cassette-mcp` command by name, with no arguments and no shell or wrapper in between. Each start of
+the app (0.4.0 or later, on a Mac or Linux) copies its launcher beside its socket and links
+`~/.local/bin/cassette-mcp` to that copy, so the host finds it on its `PATH` wherever the app is installed,
+and starts the launcher as its own child: the launcher's parent process is the host itself.
 
-The Cassette MCP service configured with `CASSETTE_MCP_URL` (and the backend behind it) is a
-separate service that receives the access token, media, editing requests, project state and render
-requests. Do not treat the local process and the service as the same thing: a report about
-rendering, storage, or account handling belongs to Cassette, not here.
+That matters because of how Cassette admits programs. The launcher relays the host's stdio to the app's
+Unix socket (mode 600, in a folder only the user opens). The app reads the process at the other end from
+the kernel (resolving the `PATH` link to the launcher's copy) and, for its launcher, stands its parent in
+for it: the first time a program connects, the app asks the user whether it may use the tools, and
+remembers the answer, a refusal too. A program signed on a Mac is remembered by its team and identifier,
+any other by its executable's path; Cassette's Settings › Advanced lists them, and removing one there
+disconnects it. A wrapper between the host and the launcher would be the program asked about, and
+allowing it would let every program that runs through the same wrapper or interpreter in. Do not start
+the launcher through one.
 
-The service decides which tools exist and what their descriptions, instructions and results say;
-the bridge passes that text to the host's agent unchanged, so the agent follows the service's
-guidance as it would a tool's. What the bridge reads, writes and contacts is decided locally,
-whatever the service says:
+Everything past the launcher is Cassette's: the tools, their descriptions and instructions, the account
+they act as, the files they import and the exports they save. A report about the app, its tools or the
+service belongs to Cassette, not here. The host runs whatever `cassette-mcp` its `PATH` names first, as
+it does for any command, so keep the folders on your `PATH` writable only by you.
 
-- Local files come only from the workspace or `CASSETTE_ALLOWED_ROOTS`, and only media types unless
-  the user sets `CASSETTE_UPLOAD_ANY_TYPE`; a tool can narrow that set but never widen it. A host
-  that starts the bridge in the whole disk or the home folder gives it no workspace to read from.
-  A picture or a sound uploaded unchanged must begin like one.
-- Media preparation takes only encodings the bridge knows (codec, profile, preset, pixel format,
-  container), so a declaration cannot add ffmpeg filters or options. ffmpeg reads its input as a
-  local file only.
-- Uploads and downloads, redirects included, go only to the service's own origin or to HTTPS hosts
-  whose every address is public, so the URLs the service hands out cannot reach the machine's own
-  network. A PUT never carries a host, cookie, proxy or connection header the service names.
-- Downloads are written only into the download directory, which stays inside the workspace unless
-  `CASSETTE_DOWNLOAD_DIR` names another. Names are sanitized, an existing file or symlink is never
-  overwritten or written through, and the size and SHA-256 are checked when the service declares them.
+## The retired PyPI package
 
-## Credentials and local state
-
-- The bearer token (the OAuth access token, or `CASSETTE_AUTH_TOKEN`) is sent to the MCP service,
-  and to upload and download URLs only when they have the same origin as the service; presigned
-  URLs on other origins get no credential, and a redirect to another origin drops it. A saved
-  sign-in is bound to the endpoint it was made for, so a `CASSETTE_MCP_URL` override never receives
-  it. The service answers HTTP 401 without a valid token, reported as `bridge.unauthorized`.
-- OAuth access and refresh tokens live only in the OS keyring (macOS Keychain, Windows Credential
-  Vault, or Linux Secret Service). A file lock serializes refresh across hosts. Public connection
-  metadata lives in `~/.config/oh-my-cassette` (mode 0700); it contains no token. `logout` revokes
-  the grant before deleting credentials.
-- Prepared media lives in a private `oh-my-cassette-job-*` directory (mode 0700) under
-  `CASSETTE_TEMP_DIR` (default: the system temporary directory) only until it is uploaded.
-- ffmpeg and ffprobe run as local subprocesses with argument lists, never through a shell, and are
-  looked up on `PATH`, never in the working directory.
+`oh-my-cassette` on PyPI serves one static status tool over stdio, with no network access. It keeps,
+reads and deletes no credentials: signing in and out is the Cassette app's. Earlier versions saved a
+grant for the retired service, which no longer honors it, in the keyring under the services
+`oh-my-cassette.oauth` and `oh-my-cassette.provider-key` (the latter holding the user's own OpenAI key,
+if they saved one), and `connection.json` in `~/.config/oh-my-cassette`; the README's upgrade section
+shows how to delete them.
 
 ## Agent skill
 
 The bundled skill (`skills/cassette-video-edit`) lets an agent offer Cassette for a video-editing
-request even when the user does not name it. Before the first upload in a conversation where the
-user did not ask for Cassette, it tells the user that the named files go to the Cassette service.
+request even when the user does not name it. Before the first import in a conversation where the user
+did not ask for Cassette, it tells the user that the named files go into a Cassette project. It passes
+only absolute paths of files the user named or that sit in the workspace, and never searches the
+filesystem for media.

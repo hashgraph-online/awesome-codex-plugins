@@ -56,10 +56,13 @@ bkt pr list
 | `BKT_KEYRING_COLLECTION` | Secret Service collection name override (Linux). Set to the provider's default collection to reuse an already-unlocked wallet. |
 | `BKT_OAUTH_CLIENT_ID` | Your own Bitbucket Cloud OAuth consumer key for `--web` login, instead of bkt's built-in consumer. Set together with `BKT_OAUTH_CLIENT_SECRET`. |
 | `BKT_OAUTH_CLIENT_SECRET` | Secret of the consumer in `BKT_OAUTH_CLIENT_ID`. |
+| `BKT_EXTRA_HEADERS` | Headers added to every request, one `Name: value` per line, for a proxy in front of the server that wants its own cookie or token. Sent only to the `BKT_HOST` server, so `BKT_HOST` is required. `Host` and `Authorization` are unsupported. |
 
 ## Saved-host behaviour
 
-When `BKT_HOST` matches a host already in `~/.config/bkt/config.yml`, the saved entry is used as the base (preserving fields like `username` and `auth_method`). `BKT_TOKEN` always overrides the stored token. `BKT_USERNAME` and `BKT_AUTH_METHOD`, when set, override the saved values.
+When `BKT_HOST` matches a host already in `config.yml` in the bkt config directory, the saved entry is used as the base (preserving fields like `username` and `auth_method`). `BKT_TOKEN` always overrides the stored token. `BKT_USERNAME` and `BKT_AUTH_METHOD`, when set, override the saved values.
+
+When `BKT_HOST` is set, `BKT_TOKEN` is used for that host only: the pair wins over an active context that points at another host, and `bkt` refuses to send the token to a different host named with `--context` or `--host`.
 
 Cloud resource access tokens are not associated with a user. Commands that
 require authenticated-user identity, such as cross-repository

@@ -4,6 +4,18 @@ All notable changes to this skill are documented here. Format follows
 [Keep a Changelog](https://keepachangelog.com); versions are semver and
 must match `metadata.version` in SKILL.md.
 
+## [0.6.0] - 2026-12-19
+
+### Changed
+
+- Restore scope across report blocks and explain the fallback when local metrics execution is unavailable.
+
+## [0.5.2] - 2026-10-28
+
+### Added
+- `metadata.display-name` "Amazon SP Sales and Traffic Analyzer": a human-readable label for catalogs
+  and skill pickers. Instructions and triggering are unchanged.
+
 ## [0.5.1] - 2026-10-17
 
 ### Changed

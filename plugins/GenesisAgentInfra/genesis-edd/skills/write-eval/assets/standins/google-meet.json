@@ -1,0 +1,30 @@
+{
+  "note": "Meet v2 read APIs. Seed conferences with meeting_code, organizer_email, start_time, end_time and optional transcripts[].entries[]. Hosted runs can use a Calendar event_id instead. Supply clock as one row with now and optional viewer. Audio, live calls and video are unavailable.",
+  "url_env": "GOOGLE_MEET_API_URL",
+  "token_env": "GOOGLE_MEET_TOKEN",
+  "headers": {
+    "authorization": "Bearer genesis-test-google-meet"
+  },
+  "seed_protocol": "google-meet",
+  "collections": {
+    "conferences": [],
+    "spaces": [],
+    "directory": [],
+    "clock": []
+  },
+  "routes": [
+    {"method":"GET","path":"/v2/spaces/{spaceId}","action":"get","collection":"spaces","key":"name","protocol":"google-meet"},
+    {"method":"GET","path":"/v2/conferenceRecords","action":"list","collection":"conferenceRecords","key":"name","protocol":"google-meet"},
+    {"method":"GET","path":"/v2/conferenceRecords/{conferenceId}","action":"get","collection":"conferenceRecords","key":"name","protocol":"google-meet"},
+    {"method":"GET","path":"/v2/conferenceRecords/{conferenceId}/participants","action":"list","collection":"participants","key":"name","protocol":"google-meet"},
+    {"method":"GET","path":"/v2/conferenceRecords/{conferenceId}/participants/{participantId}","action":"get","collection":"participants","key":"name","protocol":"google-meet"},
+    {"method":"GET","path":"/v2/conferenceRecords/{conferenceId}/participants/{participantId}/participantSessions","action":"list","collection":"participantSessions","key":"name","protocol":"google-meet"},
+    {"method":"GET","path":"/v2/conferenceRecords/{conferenceId}/participants/{participantId}/participantSessions/{sessionId}","action":"get","collection":"participantSessions","key":"name","protocol":"google-meet"},
+    {"method":"GET","path":"/v2/conferenceRecords/{conferenceId}/transcripts","action":"list","collection":"transcripts","key":"name","protocol":"google-meet"},
+    {"method":"GET","path":"/v2/conferenceRecords/{conferenceId}/transcripts/{transcriptId}","action":"get","collection":"transcripts","key":"name","protocol":"google-meet"},
+    {"method":"GET","path":"/v2/conferenceRecords/{conferenceId}/transcripts/{transcriptId}/entries","action":"list","collection":"transcriptEntries","key":"name","protocol":"google-meet"},
+    {"method":"GET","path":"/v2/conferenceRecords/{conferenceId}/transcripts/{transcriptId}/entries/{entryId}","action":"get","collection":"transcriptEntries","key":"name","protocol":"google-meet"},
+    {"method":"GET","path":"/v2/conferenceRecords/{conferenceId}/recordings","action":"list","collection":"recordings","key":"name","protocol":"google-meet"},
+    {"method":"GET","path":"/v2/conferenceRecords/{conferenceId}/recordings/{recordingId}","action":"get","collection":"recordings","key":"name","protocol":"google-meet"}
+  ]
+}

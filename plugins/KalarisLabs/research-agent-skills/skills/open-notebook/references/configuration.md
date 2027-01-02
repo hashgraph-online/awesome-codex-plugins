@@ -1,4 +1,4 @@
-# Open Notebook Configuration Guide
+﻿# Open Notebook Configuration Guide
 
 ## Docker Deployment
 
@@ -6,20 +6,33 @@ Open Notebook is deployed as a Docker Compose stack with two main services: the 
 
 ### Minimal docker-compose.yml
 
+Pin both image tags to a released version (check the project's GitHub releases
+and container registry tags; never use `:latest`, which can change without
+notice). Do not publish the SurrealDB port to the host: `open-notebook`
+reaches it over the internal compose network, so no one outside the Docker
+host network needs to. Require a real `SURREAL_USER`/`SURREAL_PASSWORD` instead
+of the SurrealDB default `root`/`root`.
+
 ```yaml
 version: "3.8"
 
 services:
   surrealdb:
-    image: surrealdb/surrealdb:latest
-    command: start --user root --pass root rocksdb://data/database.db
+    image: surrealdb/surrealdb:v2   # major-pinned; pin the exact patch for production
+    command: ["start", "--log", "info", "--user", "${SURREAL_USER}", "--pass", "${SURREAL_PASSWORD}", "rocksdb://data/database.db"]
+    environment:
+      - SURREAL_USER=${SURREAL_USER}
+      - SURREAL_PASSWORD=${SURREAL_PASSWORD}
     volumes:
       - surrealdb_data:/data
-    ports:
-      - "8000:8000"
+    # No "ports:" here. open-notebook talks to SurrealDB over the compose
+    # network at ws://surrealdb:8000/rpc. If you genuinely need host access
+    # for local debugging, bind it to localhost only:
+    # ports:
+    #   - "127.0.0.1:8000:8000"
 
   open-notebook:
-    image: ghcr.io/lfnovo/open-notebook:latest
+    image: lfnovo/open_notebook:1.16.0   # Docker Hub; pin to a released version tag
     depends_on:
       - surrealdb
     environment:
@@ -27,6 +40,8 @@ services:
       - SURREAL_URL=ws://surrealdb:8000/rpc
       - SURREAL_NAMESPACE=open_notebook
       - SURREAL_DATABASE=open_notebook
+      - SURREAL_USER=${SURREAL_USER}
+      - SURREAL_PASSWORD=${SURREAL_PASSWORD}
     ports:
       - "8502:8502"   # Frontend UI
       - "5055:5055"   # REST API
@@ -41,8 +56,11 @@ volumes:
 ### Starting the Stack
 
 ```bash
-# Set the encryption key (required)
-export OPEN_NOTEBOOK_ENCRYPTION_KEY="your-secure-random-key"
+# Set the required credentials. Generate real values; never reuse root/root
+# or any other default.
+export OPEN_NOTEBOOK_ENCRYPTION_KEY="$(openssl rand -hex 32)"
+export SURREAL_USER="on_admin"
+export SURREAL_PASSWORD="$(openssl rand -hex 24)"
 
 # Start services
 docker-compose up -d
@@ -67,13 +85,17 @@ docker-compose down -v
 
 ### Database
 
+SurrealDB has no safe default credentials. `SURREAL_USER` and `SURREAL_PASSWORD`
+are required; set them to a dedicated username and a generated strong
+password (for example `openssl rand -hex 24`), never `root`/`root`.
+
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `SURREAL_URL` | `ws://surrealdb:8000/rpc` | SurrealDB WebSocket connection URL |
 | `SURREAL_NAMESPACE` | `open_notebook` | SurrealDB namespace |
 | `SURREAL_DATABASE` | `open_notebook` | SurrealDB database name |
-| `SURREAL_USER` | `root` | SurrealDB username |
-| `SURREAL_PASS` | `root` | SurrealDB password |
+| `SURREAL_USER` | None (**required**) | SurrealDB username |
+| `SURREAL_PASSWORD` | None (**required**) | SurrealDB password |
 
 ### Application
 
@@ -146,7 +168,7 @@ For free AI inference without API costs, use Ollama:
 # docker-compose-ollama.yml addition
 services:
   ollama:
-    image: ollama/ollama:latest
+    image: ollama/ollama:<version>   # pin to a released version tag
     volumes:
       - ollama_data:/root/.ollama
     ports:
@@ -195,10 +217,11 @@ server {
 ### Backup SurrealDB Data
 
 ```bash
-# Export database
+# Export database (uses the SURREAL_USER/SURREAL_PASSWORD set when the stack
+# was started; do not fall back to root/root)
 docker exec surrealdb surreal export \
   --conn ws://localhost:8000 \
-  --user root --pass root \
+  --user "$SURREAL_USER" --pass "$SURREAL_PASSWORD" \
   --ns open_notebook --db open_notebook \
   /tmp/backup.surql
 
@@ -220,7 +243,7 @@ docker cp open-notebook:/app/uploads ./uploads_backup/
 docker cp ./backup.surql surrealdb:/tmp/backup.surql
 docker exec surrealdb surreal import \
   --conn ws://localhost:8000 \
-  --user root --pass root \
+  --user "$SURREAL_USER" --pass "$SURREAL_PASSWORD" \
   --ns open_notebook --db open_notebook \
   /tmp/backup.surql
 ```

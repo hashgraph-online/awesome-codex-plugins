@@ -1,0 +1,31 @@
+# Build artifacts & caches
+target/
+dist/
+node_modules/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# VCS & local runtime state
+.git/
+.sieve/
+.baton/
+.recall/
+.guard/
+.probe/
+.splice/
+
+# Logs, temporary files & secrets
+*.log
+*.tmp
+.DS_Store
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+credentials.json
+oauth_creds.json

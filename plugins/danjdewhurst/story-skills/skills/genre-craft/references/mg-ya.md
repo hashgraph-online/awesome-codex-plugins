@@ -25,7 +25,7 @@ recategorize or cut.
   up.
 - **Voice** must read as the protagonist's age: concerns, humor, and
   emotional vocabulary calibrated to that age, not an adult looking back.
-  (Voice calibration itself belongs to the `better-writing` skill; this is
+  (Voice calibration itself belongs to the `blue-pencil` skill; this is
   the structural constraint: *whose* age the voice must match.)
 - **Stakes** are age-sized but *felt* at full intensity: losing a best
   friend, being seen as a fraud at school, a parent's disappointment. The

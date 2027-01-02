@@ -18,6 +18,8 @@
   <a href="https://github.com/lacs-project/sysknife/discussions"><img src="https://img.shields.io/github/discussions/lacs-project/sysknife?style=flat-square&label=discuss" alt="Discussions"></a>
   <a href="https://www.npmjs.com/package/sysknife-setup"><img src="https://img.shields.io/npm/v/sysknife-setup?style=flat-square&logo=npm&label=npx%20setup" alt="npm version"></a>
   <a href="https://glama.ai/mcp/servers/lacs-project/sysknife"><img src="https://glama.ai/mcp/servers/lacs-project/sysknife/badges/score.svg" alt="Glama MCP server quality score"></a>
+  <a href="https://github.com/lacs-project/sysknife/blob/main/tests/evidence/workspace-tests.json"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Flacs-project%2Fsysknife%2Fmain%2Ftests%2Fevidence%2Fworkspace-tests.json&query=$.tests&label=Rust%20tests&style=flat-square&color=2f855a" alt="Rust test count, read from the recorded baseline"></a>
+  <a href="https://github.com/lacs-project/sysknife/blob/main/tests/evidence/workspace-tests.json"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Flacs-project%2Fsysknife%2Fmain%2Ftests%2Fevidence%2Fworkspace-tests.json&query=$.frontend_tests&label=frontend%20tests&style=flat-square&color=2f855a" alt="Frontend test count, read from the recorded baseline"></a>
 </p>
 
 <p align="center">
@@ -100,7 +102,10 @@ wire behaviour.
 transaction ID and stops there. The receipt `sysknife_execute` demands comes
 from `sysknife approve <transaction-id>`, typed in your terminal, on a channel
 the model does not sit on. Missing, expired, mismatched and replayed receipts
-are all refused.
+are all refused. Only you can change that, when you start the server: with
+`--dangerously-skip-approval`, its environment key and a `--max-risk` ceiling,
+the server approves steps up to that ceiling itself, from the daemon's record of
+each step ([unattended mode](docs/mcp.md#unattended-mode)).
 
 Prefer to stay in the shell? [The CLI](#prefer-the-terminal-the-cli-is-a-first-class-path)
 is the same engine with no client in front of it.
@@ -156,6 +161,13 @@ What this does:
    To verify the download against a checksum list you trust independently of the
    release, set `SYSKNIFE_PINNED_SHA256SUMS=/path/to/sums`; see
    [SECURITY.md](SECURITY.md#release-artefact-trust).
+
+To check where a release binary was built, download it from the release page and
+run `gh attestation verify sysknife-vX.Y.Z-linux-x86_64 --repo lacs-project/sysknife`.
+It succeeds only if the file matches a provenance statement GitHub signed for a
+build of this repository by `release.yml`. Each release also ships that
+provenance as `sysknife-vX.Y.Z-linux-<arch>.intoto.jsonl`, so the same check works
+with `--bundle`; see [Verify the published release](docs/release.md#verify-the-published-release).
 
 | Client          | Files written                                        |
 |-----------------|------------------------------------------------------|
@@ -234,9 +246,9 @@ privilege boundary is worse than none:
 sudo make uninstall
 ```
 
-All three Ubuntu LTS releases record a live-VM run of 79 stories from the Ubuntu
-suite (which has since grown to 96), and each run has a replay twin that reproduces it: 22.04, 24.04 and 26.04
-all at 79/79, every twin serving every call with zero misses. The runs are in
+All three Ubuntu LTS releases record a live-VM run of <!-- fig:lts_story_total -->79<!-- /fig --> stories from the Ubuntu
+suite (which has since grown to <!-- fig:stories_ubuntu floor=10 -->100+<!-- /fig -->), and each run has a replay twin that reproduces it: 22.04, 24.04 and 26.04
+all at <!-- fig:lts_story_rate -->79/79<!-- /fig -->, every twin serving every call with zero misses. The runs are in
 `tests/evidence/story-runs/`. The suite grew from 50 when every Debian-only
 action got a story, `GetHostState` first.
 Fedora Atomic is the rpm-ostree target; `make install` does not complete on
@@ -293,11 +305,23 @@ sysknife-brain   →   approval gate    →   sysknife-daemon
                      takes y/n          every action
 ```
 
-The approval gate is a surface, not a component. In the maintained paths it is
-`sysknife approve <transaction-id>` in your terminal — for the CLI and for MCP
-alike, which is why an AI client cannot approve its own plan. The paused Tauri
-GUI (`sysknife-shell`) is a third implementation of that same gate, not a step
-the other two route through.
+The approval gate is a surface, not a component, and it depends on how you
+reach SysKnife:
+
+- **MCP:** a plan from an AI client needs a receipt from
+  `sysknife approve <transaction-id>`, typed in your terminal, so the client
+  cannot approve its own plan. A server you start unattended approves up to
+  your `--max-risk` ceiling instead.
+- **The standalone CLI:** `sysknife "<intent>"` asks about each step at its own
+  prompt, or approves up to `--max-risk` under `--yes`. It never calls
+  `sysknife approve`.
+- **An agent with a shell on your account** can drive the CLI by itself. In that
+  case the daemon's role limits
+  ([SECURITY.md, layer 3](SECURITY.md#layer-3--role-based-authorization-sysknife-daemon))
+  are the boundary that holds.
+
+The paused Tauri GUI (`sysknife-shell`) is a third implementation of the gate,
+not a step the other two route through.
 
 1. You type a natural-language request.
 2. The brain proposes a plan — each step is a **typed action** with
@@ -314,6 +338,27 @@ The brain *proposes*; only the daemon is privileged. The daemon *enforces*
 policy, executes typed actions, writes the signed chain, and triggers
 atomic-host rollback (rpm-ostree) on failure. The trust boundary is
 mechanical: no shell strings cross the wire.
+
+### What happens when someone edits the audit log
+
+<p align="center">
+  <img src="assets/demo/audit-tamper.gif" alt="An agent plans six changes, the operator approves three reads, someone rewrites the ssh change in the SQLite file, and sysknife audit verify names the edited row" width="900"/>
+</p>
+
+<p align="center">
+  <em>A real recording: the daemon, the MCP server and <code>sysknife audit verify</code> are the
+  shipped binaries, and an LLM planned each request. An agent asked for six changes and only
+  the three reads were approved (a script plays the operator and answers yes to Low-risk steps).
+  Then someone rewrites the sshd change in the SQLite file
+  so it reads as a harmless query. <code>history</code> repeats the edit; <code>audit verify</code>
+  names the row, and the public key alone is enough to show it. The <code>NOTE</code> lines are cut
+  at the terminal width. <a href="assets/demo/README.md#audit-tamper-demo">How to regenerate it</a>.</em>
+</p>
+
+Deleting the newest rows is a different attack. Without an external checkpoint
+anchor a truncated chain still verifies, which is why the output carries that
+`NOTE`; [the audit chain](docs/the-audit-chain.md#limits-and-honest-scope) covers
+the anchor.
 
 ## Why not just X?
 
@@ -342,18 +387,18 @@ milestone.
 | Component | State |
 |---|---|
 | `sysknife-brain` — LLM planner, tool loop, safety fence | ✅ |
-| `sysknife-daemon` — 192 typed actions, auth, preview, transactions | ✅ |
+| `sysknife-daemon` — <!-- fig:typed_actions floor=10 -->190+<!-- /fig --> typed actions, auth, preview, transactions | ✅ |
 | Live IPC + streaming + atomic-host rollback (rpm-ostree) | ✅ |
 | Terminal approval gate — one-time, TTL-bounded receipts | ✅ |
 | MCP server (Claude Code / Cursor / any MCP client) | ✅ |
 | Tamper-evident Ed25519-signed audit chain | ✅ |
 | RFC 5424 syslog forwarding (Splunk / Sentinel / QRadar) | ✅ |
 | Postgres backend (RDS / Cloud SQL / Neon / Supabase) | ✅ |
-| **Ubuntu support** — 79/79 stories on a live 22.04 VM, recorded in `tests/evidence/story-runs/` | ✅ |
-| **Every Ubuntu LTS validated** — 22.04, 24.04 and 26.04 all at 79/79, each with a replay twin that reproduces it | ✅ |
+| **Ubuntu support** — <!-- fig:story_run:ubuntu-22.04-gpt-oss-120b -->79/79<!-- /fig --> stories on a live 22.04 VM, recorded in `tests/evidence/story-runs/` | ✅ |
+| **Every Ubuntu LTS validated** — 22.04, 24.04 and 26.04 all at <!-- fig:lts_story_rate -->79/79<!-- /fig -->, each with a replay twin that reproduces it | ✅ |
 | Telegram approval interface | 📋 roadmap |
 
-**2,002 Rust tests and 72 frontend tests** form the current deterministic
+**<!-- fig:rust_tests floor=1000 -->2,000+<!-- /fig --> Rust tests and <!-- fig:frontend_tests floor=10 -->70+<!-- /fig --> frontend tests** form the current deterministic
 release baseline.
 
 ## Configure your LLM
@@ -399,8 +444,8 @@ All config files that may contain API keys are created with `chmod 0600`.
 
 See [ROADMAP.md](ROADMAP.md) for the full milestone breakdown.
 
-- ✅ **Ubuntu 22.04** — 79/79 stories on a live VM (recorded in `tests/evidence/story-runs/`)
-- ✅ **Ubuntu 24.04 and 26.04** — 79/79 and 79/79 on live VMs; every LTS run has a replay twin that reproduces it
+- ✅ **Ubuntu 22.04** — <!-- fig:story_run:ubuntu-22.04-gpt-oss-120b -->79/79<!-- /fig --> stories on a live VM (recorded in `tests/evidence/story-runs/`)
+- ✅ **Ubuntu 24.04 and 26.04** — <!-- fig:story_run:ubuntu-24.04-gpt-oss-120b -->79/79<!-- /fig --> and <!-- fig:story_run:ubuntu-26.04-gpt-oss-120b -->79/79<!-- /fig --> on live VMs; every LTS run has a replay twin that reproduces it
 - ✅ `sysknife audit export` — stored signed chain rows as JSON with `--since` / `--limit`
 - 📋 Telegram inline-button approvals
 - 📋 CEF / NDJSON output modes for SIEM ingest
@@ -485,4 +530,8 @@ The [LACS specification](https://github.com/lacs-project/specification) is
   Built by <a href="https://github.com/vladimirrott">Vladimir Rotariu</a>.
   ·
   Issues, ideas, war stories — <a href="https://github.com/lacs-project/sysknife/discussions">come say hi</a>.
+</p>
+
+<p align="center">
+  To cite this project: Rotariu, V. (2026). <em>SysKnife</em> [Computer software]. <a href="https://github.com/lacs-project/sysknife">https://github.com/lacs-project/sysknife</a>
 </p>

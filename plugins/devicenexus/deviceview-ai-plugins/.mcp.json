@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "deviceview": {
+      "type": "http",
+      "url": "https://api.deviceview.ai/mcp"
+    }
+  }
+}
