@@ -26,6 +26,13 @@ SPEC.loader.exec_module(PUBLISHER)
 
 
 class CentralizedPublisherTests(unittest.TestCase):
+    def test_each_reason_is_a_sentence_and_names_keep_their_spelling(self) -> None:
+        comment = PUBLISHER.remediation_comment(
+            {"state": "failure", "failure_reasons": ["the entry has no link", "sample-org/sample-plugin: is listed twice."]},
+            "failure", "Catalog validation failed", "unused", "https://example.com/run",
+        )
+        self.assertIn("**Check failed.** The entry has no link. sample-org/sample-plugin: is listed twice. [See", comment)
+
     def test_centralized_scans_use_the_inclusive_75_point_minimum(self) -> None:
         root = SCRIPTS.parent
         for workflow in ("sweep-open-prs.yml", "validate-contribution.yml"):
@@ -63,9 +70,9 @@ class CentralizedPublisherTests(unittest.TestCase):
             "https://example.test/run",
             guard_candidates=[{"owner": "example", "repo": "plugin", "signals": ("receipts",)}],
         )
-        self.assertIn("Optional HOL Guard opportunity", comment)
-        self.assertIn("example/plugin signals receipts", comment)
-        self.assertIn("does not affect the scanner score or merge decision", comment)
+        self.assertIn("\n\n**Optional:** HOL Guard asks people", comment)
+        self.assertIn("commands of `example/plugin`", comment)
+        self.assertIn("does not affect the score or the review", comment)
 
     def test_guard_detector_reads_only_public_readme_signals(self) -> None:
         encoded = PUBLISHER.PUBLISHER.base64.b64encode(b"Writes use reconciliation and produce signed receipts.").decode()
@@ -79,25 +86,47 @@ class CentralizedPublisherTests(unittest.TestCase):
             with self.subTest(jobs=jobs):
                 conclusion, title, summary = PUBLISHER.check_summary(self.scan_result, jobs)
                 self.assertEqual(conclusion, "failure")
-                self.assertIn("score not established", title.lower())
-                self.assertIn("at least 75/100", summary)
+                self.assertEqual("Plugin check failed", title)
+                self.assertIn("did not finish", summary)
+                comment = PUBLISHER.remediation_comment(self.scan_result, conclusion, title, summary, "https://example.test/run")
+                self.assertIn("wait for the next check", comment)
 
-    def test_scan_comments_are_single_paragraphs_and_recommend_optional_source_ci(self) -> None:
-        for jobs in ({12: ["success"]}, {12: ["failure"]}):
-            conclusion, title, summary = PUBLISHER.check_summary(self.scan_result, jobs)
-            comment = PUBLISHER.remediation_comment(
-                self.scan_result, conclusion, title, summary, "https://example.test/run"
-            )
-            self.assertNotIn("\n", comment)
-            self.assertNotIn("\\n", comment)
-            self.assertTrue(comment.endswith(" " + PUBLISHER.PUBLISHER.COMMENT_MARKER))
-            self.assertFalse(comment.startswith("<!--"))
-            if conclusion == "failure":
-                self.assertIn("recommended, not required", comment)
-                self.assertIn("score is below 75", comment)
-                self.assertIn("source repository does not already run the scanner", comment)
-                self.assertIn(f"[scanner guide]({PUBLISHER.PUBLISHER.SCANNER_GUIDE_URL})", comment)
-                self.assertIn("project's documented toolchain", comment)
+    def test_failed_scan_comment_names_the_reason_and_the_next_step(self) -> None:
+        for step, words in (
+            ("Check out contributed repository", "could not download the repository"),
+            ("Prepare delivered catalog bundle", "`.codex-plugin/plugin.json`"),
+            ("Run HOL AI Plugin Scanner", "scan of the repository did not reach 75 out of 100"),
+            ("Scan delivered catalog bundle", "scan of the plugin files did not reach 75 out of 100"),
+        ):
+            with self.subTest(step=step):
+                jobs = {12: ["success", f"failure: {step}"]}
+                conclusion, title, summary = PUBLISHER.check_summary(self.scan_result, jobs)
+                comment = PUBLISHER.remediation_comment(
+                    self.scan_result, conclusion, title, summary, "https://example.test/run"
+                )
+                verdict, fix = comment.split("\n\n")
+                self.assertTrue(verdict.startswith("❌ **Check failed.** "))
+                self.assertIn(words, verdict)
+                self.assertIn("[See the run](https://example.test/run)", verdict)
+                self.assertTrue(fix.startswith("**What to do:** "))
+                self.assertIn(f"[scanner guide]({PUBLISHER.PUBLISHER.SCANNER_GUIDE_URL})", fix)
+                self.assertTrue(comment.endswith(" " + PUBLISHER.PUBLISHER.COMMENT_MARKER))
+
+    def test_scan_problems_match_the_steps_of_the_sweep(self) -> None:
+        sweep = (SCRIPTS.parent / ".github/workflows/sweep-open-prs.yml").read_text(encoding="utf-8")
+        for step, _ in PUBLISHER.SCAN_PROBLEMS:
+            self.assertIn(f"- name: {step}\n", sweep)
+
+    def test_scan_conclusion_carries_the_failed_step(self) -> None:
+        steps = [{"name": "Set up job", "conclusion": "success"}, {"name": "Scan", "conclusion": "failure"}]
+        jobs = [
+            {"name": "Scan PR #12 source", "conclusion": "failure", "steps": steps},
+            {"name": "Scan PR #13 source", "conclusion": "success", "steps": steps[:1]},
+            {"name": "Scan PR #14 source", "conclusion": "cancelled"},
+        ]
+        with patch.object(PUBLISHER.PUBLISHER, "github_api", return_value={"jobs": jobs}):
+            found = PUBLISHER.PUBLISHER.scan_conclusions("example/list", "1", "token")
+        self.assertEqual({12: ["failure: Scan"], 13: ["success"], 14: ["cancelled"]}, found)
 
     def test_no_new_entry_success_comment_does_not_claim_a_score(self) -> None:
         result = {**self.scan_result, "state": "success"}
@@ -111,10 +140,10 @@ class CentralizedPublisherTests(unittest.TestCase):
         self.assertNotIn("\n", comment)
         self.assertTrue(comment.endswith(" " + PUBLISHER.PUBLISHER.COMMENT_MARKER))
         self.assertFalse(comment.startswith("<!--"))
-        self.assertIn("No new Community Plugins entries", comment)
+        self.assertIn("adds no new plugin entries", comment)
         self.assertNotIn("score threshold", comment)
 
-    def test_catalog_failure_comment_is_single_paragraph(self) -> None:
+    def test_catalog_failure_comment_gives_the_reasons_then_the_fix(self) -> None:
         result = {
             **self.scan_result,
             "state": "failure",
@@ -127,24 +156,21 @@ class CentralizedPublisherTests(unittest.TestCase):
             "Catalog validation failed: README entry is not alphabetical",
             "https://example.test/run",
         )
-        self.assertNotIn("\n", comment)
-        self.assertNotIn("\\n", comment)
+        self.assertEqual(2, len(comment.split("\n\n")))
         self.assertTrue(comment.endswith(" " + PUBLISHER.PUBLISHER.COMMENT_MARKER))
         self.assertFalse(comment.startswith("<!--"))
-        self.assertIn("README entry is not alphabetical", comment)
+        self.assertIn("README entry is not alphabetical. Missing repository metadata.", comment)
 
     def test_base_publisher_keeps_scanner_failure_separate_from_catalog_failure(self) -> None:
         base = PUBLISHER.PUBLISHER
         conclusion, title, summary = base.check_summary(self.scan_result, {12: ["failure"]})
         self.assertEqual(conclusion, "failure")
-        self.assertIn("Centralized score not established", title)
+        self.assertEqual("Plugin check failed", title)
         self.assertNotIn("Required scanner CI is missing", summary)
         comment = base.remediation_comment(
             self.scan_result, conclusion, title, summary, "https://example.test/run"
         )
-        self.assertNotIn("\n", comment)
-        self.assertIn("Source-repository scanner CI is optional", comment)
-        self.assertIn("source repository does not already run the scanner", comment)
+        self.assertEqual(2, len(comment.split("\n\n")))
 
 
 class OwnerHandoffTests(unittest.TestCase):
@@ -184,10 +210,18 @@ class OwnerHandoffTests(unittest.TestCase):
         self.assertIn(self.base.HANDOFF_HEADING, body)
         self.assertIn("https://hol.org/guard/plugins?claim=example%2Fplugin&utm_source=github&utm_medium=pr_comment"
                       "&utm_campaign=agent_handoff&utm_content=pr_open", body)
-        self.assertIn("**Optional, free:** [download HOL Guard](https://hol.org/guard/download?utm_source=github", body)
+        self.assertNotIn("guard/download", body)
         self.assertNotIn("HOL Gold", body)
-        self.assertIn(self.base.HANDOFF_GUARD_NOTE, body)
         self.assertTrue(body.endswith("\n\n" + self.base.COMMENT_MARKER))
+
+    def test_only_the_contributors_own_project_can_be_claimed_now(self) -> None:
+        def section(author):
+            return self.base.owner_handoff_section({**self.scan_result, "author_login": author})
+
+        self.assertIn("- **Get a head start on your owner badge and project page**: [verify ownership of `example/plugin`]", section("Example"))
+        for author in ("someone", None):
+            self.assertIn("- **Your team's project?** Claim it after the merge: [verify ownership of `example/plugin`]", section(author))
+            self.assertNotIn("head start", section(author))
 
     def test_passing_pr_without_new_listing_stays_quiet(self) -> None:
         calls = []
@@ -217,7 +251,7 @@ class OwnerHandoffTests(unittest.TestCase):
             with self.subTest(name=name):
                 text = (SCRIPTS.parent / name).read_text(encoding="utf-8")
                 self.assertIn(self.base.HANDOFF_HEADING, text)
-                self.assertIn(self.base.HANDOFF_GUARD_NOTE, text)
+                self.assertIn("Installing Guard does not change trust score or ranking.", text)
                 self.assertIn("utm_campaign=agent_handoff", text)
 
     def test_skill_pins_the_scanner_release_from_contributing(self) -> None:
