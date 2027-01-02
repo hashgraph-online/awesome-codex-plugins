@@ -269,6 +269,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Codex Design](https://github.com/ummydev/codexdesign) - A visual design canvas for Codex: compare UI images and live HTML screens side by side in the in-app browser, then refine them on the canvas or in conversation.
 - [Codex Full-Stack Workflow](https://github.com/kevin592/codex-full-stack-workflow) - Turns rough product requests into staged, reviewable full-stack delivery with persistent requirements, change control, visual evidence, and completion gates.
 - [Codex How To](https://github.com/Phelan164/codex-howto) - Engineering-first Codex curriculum and plugin with 9 skills, measured token-efficiency experiments, bounded orchestration, testing, review, and living knowledge maintenance.
+- [Codex Memory Guard](https://github.com/DZRWorks/codex-memory-guard) - Trims idle MCP working sets on Windows while keeping Codex chats connected.
 - [Codex Multi Auth](https://github.com/ndycode/codex-multi-auth) - Multi-account OAuth manager for the official Codex CLI with switching, health checks, and recovery tools.
 - [Codex Process Jobs](https://github.com/joelfarthing/codex-process-jobs) - Run long local builds, tests, benchmarks, and inference jobs as durable detached processes with tracked status, bounded results, and completion delivery across Codex surfaces.
 - [Codex Quota Optimizer](https://github.com/ctdaniel/codex-quota-optimizer) - Reduces avoidable Codex usage with task-aware model routing, focused context, minimal change surfaces, and layered verification.
