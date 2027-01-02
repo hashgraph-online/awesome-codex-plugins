@@ -716,6 +716,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Jev Social](https://github.com/socai-io/jev-social) - Local-first Instagram, TikTok, and LinkedIn research in the user's Chrome, with Jev choosing typed read-only operations and the socai CLI preserving captured evidence in source-cited reports.
 - [Jimeng Storyboard (即梦分镜师)](https://github.com/andreamzhang/jimeng-skills) - Full short-drama storyboard production workflow for Codex: six role subagents (script intake, dialogue, director, art, storyboard, review) with per-episode checks and derived outputs.
 - [job-agent](https://github.com/kevin-2023-code/job-agent) - Job-search skills with the TrueInterview MCP: score postings, tailor résumés, fill application forms up to Submit, track applications and prep for interviews.
+- [Jobrona](https://github.com/lightsmite/jobrona-mcp) - Search 8M+ live jobs across direct company ATS boards, benchmark salaries, and match resumes via remote Streamable HTTP MCP (44 tools; public search needs no login, optional OAuth 2.1 DCR for account actions).
 - [JOps for Jenkins](https://github.com/PerrinYong/jops-for-jenkins/tree/codex-plugin) - Delegate Jenkins CI/CD setup, pipeline builds, failure diagnosis, and delivery verification in plain task requests via a bundled Skill and zero-dependency Go CLI with minimal steps and tokens.
 - [Kachilu Browser](https://github.com/kachilu-inc/kachilu-browser) - Anti-bot-aware browser automation for AI agents with MCP tools, CAPTCHA-aware workflows, and WSL2 Windows browser support.
 - [KiCad Happy](https://github.com/aklofas/kicad-happy) - KiCad EDA skills for schematic analysis, PCB layout review, component sourcing, BOM management, and manufacturing preparation.
@@ -951,12 +952,12 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [xle](https://github.com/kodatahq/xle/tree/plugin) - Read, edit, calculate, audit, compare and create Excel workbooks (.xlsx, .xlsm) through a local MCP server with a prebuilt engine, changing only the cells asked for and copying every other part of the file byte for byte.
 - [Yandex Direct](https://github.com/nebelov/yandex-direct-for-all) - GitHub-ready Codex plugin bundle for Yandex Direct, Wordstat, Metrika, and Roistat.
 - [Yaptake](https://github.com/hraness/product-skills) - Cut fillers, fix captions and preview edits in the video project open in the Yaptake Mac app through its local MCP server; needs the app.
+- [YGift (GiftChecker)](https://github.com/lightsmite/giftchecker-mcp) - Strictly read-only, zero-auth remote Streamable HTTP MCP server with 16 tools for Telegram collectible gift pricing (Stars, TON, USD), trait rarity, floor history, sales, market movers, and cheapest listings.
 - [YouTube Skills by TranscriptAPI](https://github.com/ZeroPointRepo/youtube-skills) - Twelve drop-in agent skills for YouTube transcripts, timestamped captions and subtitles, video and channel search, playlists and channel browsing through the TranscriptAPI service.
 - [YouTube Studio MCP](https://github.com/i1s-abhishek/youtube-studio-mcp) - Manage YouTube video metadata, thumbnails, comments, and channel analytics from Codex.
 - [Zabbix AI Skills](https://github.com/initMAX/zabbix-ai-skills) - 46 skills for operating Zabbix through the Zabbix MCP Server: status, incident history, host investigation, graphs, reports, capacity, audits and maintenance.
 - [Zenifra](https://github.com/zenifra/zenifra-codex-plugin) - Deploy and manage apps, scheduled Jobs, managed databases and AI API keys on Zenifra, a Brazilian cloud with servers in Brazil, through the Zenifra CLI.
 - [Zotero Research Tools](https://github.com/summer521521/Zotero_Research_plugin) - Connects Codex to Zotero Desktop for local-library search, citation export, collection and tag inspection, and research workflow support.
-
 ## Plugin Development
 
 ### Getting Started
