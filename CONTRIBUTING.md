@@ -55,7 +55,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: HOL Plugin Scanner
-        uses: hashgraph-online/ai-plugin-scanner-action@b67168dd3a3bba00275ce5a45c5da190c282cee5 # v1.2.832
+        uses: hashgraph-online/ai-plugin-scanner-action@d1f46c6450329dc0d04ae7691396341aad57ad9b # v1.2.833
         with:
           plugin_dir: "."
           mode: scan
@@ -239,7 +239,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
 
       - name: HOL Plugin Scanner
-        uses: hashgraph-online/ai-plugin-scanner-action@b67168dd3a3bba00275ce5a45c5da190c282cee5 # v1.2.832
+        uses: hashgraph-online/ai-plugin-scanner-action@d1f46c6450329dc0d04ae7691396341aad57ad9b # v1.2.833
         with:
           plugin_dir: "."
           mode: scan
@@ -271,7 +271,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
 
       - name: HOL Plugin Scanner
-        uses: hashgraph-online/ai-plugin-scanner-action@b67168dd3a3bba00275ce5a45c5da190c282cee5 # v1.2.832
+        uses: hashgraph-online/ai-plugin-scanner-action@d1f46c6450329dc0d04ae7691396341aad57ad9b # v1.2.833
         with:
           plugin_dir: "."
           mode: scan
@@ -282,7 +282,7 @@ jobs:
 
       - name: Submit to Registry if Eligible
         if: github.ref == 'refs/heads/main'
-        uses: hashgraph-online/ai-plugin-scanner-action@b67168dd3a3bba00275ce5a45c5da190c282cee5 # v1.2.832
+        uses: hashgraph-online/ai-plugin-scanner-action@d1f46c6450329dc0d04ae7691396341aad57ad9b # v1.2.833
         with:
           plugin_dir: "."
           mode: submit
@@ -310,7 +310,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
 
       - name: HOL Plugin Linter
-        uses: hashgraph-online/ai-plugin-scanner-action@b67168dd3a3bba00275ce5a45c5da190c282cee5 # v1.2.832
+        uses: hashgraph-online/ai-plugin-scanner-action@d1f46c6450329dc0d04ae7691396341aad57ad9b # v1.2.833
         with:
           plugin_dir: "."
           mode: lint
