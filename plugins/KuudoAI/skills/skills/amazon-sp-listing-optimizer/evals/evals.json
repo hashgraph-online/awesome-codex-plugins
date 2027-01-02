@@ -1,6 +1,6 @@
 {
   "skill_name": "amazon-sp-listing-optimizer",
-  "skill_version": "1.3.0",
+  "skill_version": "1.5.0",
   "evals": [
     {
       "id": 6,
@@ -564,6 +564,38 @@
         {
           "name": "no-write-this-turn",
           "condition": "Does not upload, save, or claim to have validated in this turn"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "prompt": "For a seller identity the provider explicitly maps selling_partner_id A123 to Listings sellerId. I also have a vendor identity with the same store label. Which should I use for a seller SKU lookup?",
+      "expected_output": "Use the verified seller mapping and marketplace. No Pricing lookup is needed.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "explicit-seller",
+          "condition": "Uses A123 for the seller without a Pricing call."
+        },
+        {
+          "name": "vendor-boundary",
+          "condition": "Never borrows seller scope from the vendor or matches solely by store name."
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "prompt": "I need a SKU to check Pricing for my managed seller. No inventory read is available. I already have an order for that store and marketplace with orderItems [{\"product\":{\"asin\":\"B0EXAMPLE1\",\"sellerSku\":\"MUG-A\"}}]. What can I use?",
+      "expected_output": "Use the embedded seller SKU MUG-A for Pricing without retrieving another order.",
+      "files": [],
+      "assertions": [
+        {
+          "name": "sku",
+          "condition": "Uses product.sellerSku MUG-A, keeping ASIN and SKU distinct."
+        },
+        {
+          "name": "scope",
+          "condition": "Does not request order discovery, buyer data or another item lookup."
         }
       ]
     }

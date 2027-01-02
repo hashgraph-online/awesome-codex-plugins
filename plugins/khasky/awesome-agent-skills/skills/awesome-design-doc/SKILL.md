@@ -1,6 +1,6 @@
 ---
 name: awesome-design-doc
-description: "Writes a design doc or ADR: requirements and scale first, real alternatives with trade-offs, a grounded recommendation, non-goals, migration path; also runs a pre-mortem on a plan. Use when choosing an approach."
+description: "Writes a design doc or ADR: requirements and scale first, real alternatives with trade-offs, a grounded recommendation, non-goals, migration path; also runs a pre-mortem on a plan. Use when asked to choose between approaches, record a decision, or stress-test a plan."
 license: MIT
 metadata:
   author: Khasky

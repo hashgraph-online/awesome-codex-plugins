@@ -155,9 +155,4 @@ a couple of points.
 
 `pnl.py` reproduces the published Clarisix worked quarter exactly — Net Revenue
 €27,224.4, Product Margin 66.8%, Channel Margin 36.4%, Growth Margin 29.2%, Net
-Operating Margin 24.2%, TACoS 8.0%. It ships as
-`scripts/fixtures/period-worked-quarter.json`. Re-run it after any change:
-
-```bash
-python scripts/validate_fixtures.py
-```
+Operating Margin 24.2%, TACoS 8.0%.

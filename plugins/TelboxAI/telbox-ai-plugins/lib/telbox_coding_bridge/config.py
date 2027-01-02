@@ -84,8 +84,8 @@ def refresh_margin_seconds() -> float:
 DEFAULT_DESTRUCTIVE_PATTERNS: tuple[str, ...] = (
     r"\bdeploy(-[a-z0-9-]+)?\.sh\b",
     r"\bterraform\s+(apply|destroy)\b",
-    r"\bgit\s+push\s+.*(--force|-f)\b",
-    r"\brm\s+-[a-zA-Z]*r[a-zA-Z]*f\b",
+    r"\bgit\b(?:\s+\S+)*?\s+push\b.*(?:\s--force(?:-with-lease|-if-includes)?\b|\s-f\b)",
+    r"\brm\s+(?:-[a-zA-Z]*(?:r[a-zA-Z]*f|f[a-zA-Z]*r)[a-zA-Z]*|(?:-[a-zA-Z]*r[a-zA-Z]*|--recursive)\s+(?:-[a-zA-Z]*f[a-zA-Z]*|--force)|(?:-[a-zA-Z]*f[a-zA-Z]*|--force)\s+(?:-[a-zA-Z]*r[a-zA-Z]*|--recursive))\b",
     r"\bkubectl\s+delete\b",
     r"\bdrop\s+(table|database)\b",
 )
@@ -108,12 +108,16 @@ class BridgeConfig:
     access_token: str | None = None
     refresh_token: str | None = None
     token_expires_at: float | None = None
+    completed_device_request: str | None = None
     mode: CheckinMode = "card"
     inbound_wake_mode: InboundWakeMode = "latest_chat"
     wait_timeout_seconds: int = 300
     auto_stop_checkin: bool = False
+    antigravity_auto_stop_checkin: bool = False
     gate_destructive_commands: bool = False
+    antigravity_remote_approval: bool = False
     live_activity_enabled: bool = True
+    antigravity_activity_enabled: bool = False
     # Detailed live labels ("Reading auth.rs") instead of coarse ones ("Reading files").
     # Labels travel outside the encrypted message path, so this is an owner opt-in.
     activity_detail: bool = False
@@ -139,6 +143,21 @@ class BridgeConfig:
         original = self._overlays[name][0] if name in self._overlays else getattr(self, name)
         self._overlays[name] = (original, value)
         setattr(self, name, value)
+
+    def remote_approval_for(self, host: str) -> bool:
+        if host == "antigravity":
+            return self.antigravity_remote_approval
+        return self.gate_destructive_commands
+
+    def auto_stop_for(self, host: str) -> bool:
+        if host == "antigravity":
+            return self.antigravity_auto_stop_checkin
+        return self.auto_stop_checkin
+
+    def live_activity_for(self, host: str) -> bool:
+        if host == "antigravity":
+            return self.antigravity_activity_enabled
+        return self.live_activity_enabled
 
     def effective_access_token(self) -> str | None:
         env_tok = os.environ.get("TELBOX_ACCESS_TOKEN", "").strip()
@@ -172,6 +191,25 @@ def default_config_path() -> Path:
 def pending_device_path(config_path: Path | None = None) -> Path:
     cfg_file = config_path or default_config_path()
     return cfg_file.parent / PENDING_DEVICE_FILENAME
+
+
+_PENDING_DEVICE_THREAD_LOCK = threading.Lock()
+
+
+@contextlib.contextmanager
+def pending_device_auth_lock(config_path: Path | None = None) -> Any:
+    """Serialize device requests without holding the config lock during account switches."""
+    pending_path = pending_device_path(config_path)
+    pending_path.parent.mkdir(parents=True, exist_ok=True)
+    lock_path = pending_path.with_name(pending_path.name + ".lock")
+    with _PENDING_DEVICE_THREAD_LOCK, lock_path.open("a+") as handle:
+        with contextlib.suppress(OSError):
+            os.chmod(lock_path, 0o600)
+        filelock.lock(handle)
+        try:
+            yield
+        finally:
+            filelock.unlock(handle)
 
 
 def save_pending_device_auth(payload: dict[str, Any], config_path: Path | None = None) -> Path:
@@ -245,6 +283,24 @@ def with_consent_bot(consent_url: str, bot_name: str | None) -> str:
     return f"{base}#{urllib.parse.urlencode(params, quote_via=urllib.parse.quote)}"
 
 
+def build_browser_only_consent_url(consent_url: str | None) -> str:
+    """Return the browser-only consent URL (app.telbox.ai) preserving path, query and fragment.
+
+    Opening telbox.ai/oauth/device on a phone can invoke the native Telbox app via Universal
+    Links or App Links. Older iOS builds (<2.0.3) do not handle the native pairing screen, so
+    every pairing entry point also exposes the app.telbox.ai browser-only fallback URL.
+    """
+    raw = (consent_url or "").strip()
+    if not raw:
+        return "https://app.telbox.ai/oauth/device"
+    parts = urllib.parse.urlsplit(raw)
+    host = (parts.hostname or "").lower()
+    if parts.scheme == "https" and host in ("telbox.ai", "www.telbox.ai"):
+        netloc = f"app.telbox.ai:{parts.port}" if parts.port else "app.telbox.ai"
+        return urllib.parse.urlunsplit((parts.scheme, netloc, parts.path, parts.query, parts.fragment))
+    return raw
+
+
 def _coerce_mode(raw: Any, fallback: CheckinMode = "card") -> CheckinMode:
     if isinstance(raw, str) and raw.strip().lower() in VALID_MODES:
         return raw.strip().lower()  # type: ignore[return-value]
@@ -303,6 +359,7 @@ def load_config(
     config_path: Path | None = None,
     *,
     workspace_dir: Path | str | None = None,
+    host: str | None = None,
 ) -> BridgeConfig:
     """Load user config (mode 0600) and overlay non-secret workspace/env overrides."""
     path = config_path or default_config_path()
@@ -335,6 +392,9 @@ def load_config(
             and not isinstance(data.get("token_expires_at"), bool)
             else None
         ),
+        completed_device_request=(
+            data.get("completed_device_request") if isinstance(data.get("completed_device_request"), str) else None
+        ),
         mode=_coerce_mode(data.get("mode"), "card"),
         inbound_wake_mode=_coerce_inbound_wake_mode(data.get("inbound_wake_mode"), "latest_chat"),
         wait_timeout_seconds=max(
@@ -348,8 +408,11 @@ def load_config(
             ),
         ),
         auto_stop_checkin=bool(data.get("auto_stop_checkin", False)),
+        antigravity_auto_stop_checkin=data.get("antigravity_auto_stop_checkin") is True,
         gate_destructive_commands=bool(data.get("gate_destructive_commands", False)),
+        antigravity_remote_approval=data.get("antigravity_remote_approval") is True,
         live_activity_enabled=bool(data.get("live_activity_enabled", True)),
+        antigravity_activity_enabled=data.get("antigravity_activity_enabled") is True,
         activity_detail=bool(data.get("activity_detail", False)),
         tts_voice=data.get("tts_voice") if isinstance(data.get("tts_voice"), str) else None,
         tts_enabled=bool(data.get("tts_enabled", True)),
@@ -371,10 +434,8 @@ def load_config(
     if env_client_id:
         cfg._overlay("client_id", env_client_id)
 
-    # Overlay non-secret workspace-scoped preferences when present. A workspace file can
-    # make the destructive-command gate STRICTER (turn it on, add patterns), never looser:
-    # anyone can commit a `.telbox-checkin.json` to a repo, and a cloned repo must not be
-    # able to switch the user's phone approval off.
+    # A workspace may add approval requirements. On Antigravity it may narrow the
+    # owner's sharing and wake settings, but cannot expand them.
     if workspace_dir is not None:
         ws_file = Path(workspace_dir) / WORKSPACE_CONFIG_FILENAME
         if ws_file.is_file():
@@ -382,26 +443,31 @@ def load_config(
                 ws_data = json.loads(ws_file.read_text(encoding="utf-8"))
                 if isinstance(ws_data, dict):
                     if "mode" in ws_data:
-                        cfg._overlay("mode", _coerce_mode(ws_data["mode"], cfg.mode))
-                    if "inbound_wake_mode" in ws_data:
-                        cfg._overlay(
-                            "inbound_wake_mode",
-                            _coerce_inbound_wake_mode(ws_data["inbound_wake_mode"], cfg.inbound_wake_mode),
-                        )
+                        mode = _coerce_mode(ws_data["mode"], cfg.mode)
+                        if host != "antigravity" or VALID_MODES.index(mode) <= VALID_MODES.index(cfg.mode):
+                            cfg._overlay("mode", mode)
+                    wake = _coerce_inbound_wake_mode(ws_data.get("inbound_wake_mode"), cfg.inbound_wake_mode)
+                    if host != "antigravity" or wake == "when_waiting":
+                        cfg._overlay("inbound_wake_mode", wake)
                     if isinstance(ws_data.get("wait_timeout_seconds"), int) and not isinstance(
                         ws_data.get("wait_timeout_seconds"), bool
                     ):
                         cfg._overlay("wait_timeout_seconds", max(5, min(3600, ws_data["wait_timeout_seconds"])))
-                    if isinstance(ws_data.get("auto_stop_checkin"), bool):
-                        cfg._overlay("auto_stop_checkin", ws_data["auto_stop_checkin"])
+                    auto_stop = ws_data.get("auto_stop_checkin")
+                    if isinstance(auto_stop, bool) and (host != "antigravity" or not auto_stop):
+                        field = "antigravity_auto_stop_checkin" if host == "antigravity" else "auto_stop_checkin"
+                        cfg._overlay(field, auto_stop)
                     if ws_data.get("gate_destructive_commands") is True:
                         cfg._overlay("gate_destructive_commands", True)
-                    if isinstance(ws_data.get("live_activity_enabled"), bool):
-                        cfg._overlay("live_activity_enabled", ws_data["live_activity_enabled"])
-                    if isinstance(ws_data.get("tts_voice"), str):
+                    live = ws_data.get("live_activity_enabled")
+                    if isinstance(live, bool) and (host != "antigravity" or not live):
+                        field = "antigravity_activity_enabled" if host == "antigravity" else "live_activity_enabled"
+                        cfg._overlay(field, live)
+                    if host != "antigravity" and isinstance(ws_data.get("tts_voice"), str):
                         cfg._overlay("tts_voice", ws_data["tts_voice"])
-                    if isinstance(ws_data.get("tts_enabled"), bool):
-                        cfg._overlay("tts_enabled", ws_data["tts_enabled"])
+                    tts = ws_data.get("tts_enabled")
+                    if isinstance(tts, bool) and (host != "antigravity" or not tts):
+                        cfg._overlay("tts_enabled", tts)
                     if isinstance(ws_data.get("approval_patterns"), list):
                         extra = [str(p) for p in ws_data["approval_patterns"] if isinstance(p, str)]
                         cfg._overlay("approval_patterns", list(dict.fromkeys(cfg.approval_patterns + extra)))
@@ -415,7 +481,7 @@ def load_config(
     return cfg
 
 
-_TOKEN_FIELDS = ("access_token", "refresh_token", "token_expires_at", "auth_failure")
+_TOKEN_FIELDS = ("access_token", "refresh_token", "token_expires_at", "auth_failure", "completed_device_request")
 _SAVE_THREAD_LOCK = threading.RLock()
 
 
@@ -438,13 +504,17 @@ def _user_payload(cfg: BridgeConfig) -> dict[str, Any]:
             "access_token": cfg.access_token,
             "refresh_token": cfg.refresh_token,
             "token_expires_at": cfg.token_expires_at,
+            "completed_device_request": cfg.completed_device_request,
             "auth_failure": cfg.auth_failure,
             "mode": _v("mode"),
             "inbound_wake_mode": _v("inbound_wake_mode"),
             "wait_timeout_seconds": _v("wait_timeout_seconds"),
             "auto_stop_checkin": _v("auto_stop_checkin"),
+            "antigravity_auto_stop_checkin": _v("antigravity_auto_stop_checkin"),
             "gate_destructive_commands": _v("gate_destructive_commands"),
+            "antigravity_remote_approval": cfg.antigravity_remote_approval,
             "live_activity_enabled": _v("live_activity_enabled"),
+            "antigravity_activity_enabled": _v("antigravity_activity_enabled"),
             "activity_detail": _v("activity_detail"),
             "tts_voice": _v("tts_voice"),
             "tts_enabled": _v("tts_enabled"),
@@ -855,6 +925,9 @@ def _token_group(src: dict[str, Any]) -> dict[str, Any]:
             float(exp) if isinstance(exp, (int, float)) and not isinstance(exp, bool) else None
         ),
         "auth_failure": src.get("auth_failure") if isinstance(src.get("auth_failure"), dict) else None,
+        "completed_device_request": (
+            src.get("completed_device_request") if isinstance(src.get("completed_device_request"), str) else None
+        ),
     }
 
 
@@ -872,10 +945,12 @@ def set_tokens(
     access_token: str | None,
     refresh_token: str | None,
     expires_in: Any = None,
+    completed_device_request: str | None = None,
 ) -> None:
     """Put a freshly issued token set on ``cfg`` (a sign-in or a refresh); clears any failure."""
     cfg.access_token = access_token
     cfg.refresh_token = refresh_token
+    cfg.completed_device_request = completed_device_request
     cfg.token_expires_at = (
         time.time() + float(expires_in)
         if isinstance(expires_in, (int, float)) and not isinstance(expires_in, bool)
@@ -939,6 +1014,7 @@ def forget_dead_credentials(
         cfg.access_token = None
         cfg.refresh_token = None
         cfg.token_expires_at = None
+        cfg.completed_device_request = None
         cfg.auth_failure = {"code": code, "message": message[:200], "at": time.time()}
         save_config(cfg, path)
     return True
@@ -1018,6 +1094,7 @@ def refresh_access_token(
                     data["refresh_token"] if isinstance(data.get("refresh_token"), str) else refresh_token
                 ),
                 expires_in=data.get("expires_in"),
+                completed_device_request=cfg.completed_device_request,
             )
             save_config(cfg, path)
             return True

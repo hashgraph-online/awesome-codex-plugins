@@ -20,7 +20,7 @@ local Docker.
 For actual Cloud probes use `run verify <change> --env instabox --authorize-upload`
 with `--input FILE` or `--proposal FILE`. Prove packages separately with
 `eval check <change> --env instabox --authorize-upload`. Review the scope and
-obtain approval for each upload, including inherited Cloud `run start`.
+obtain one approval for a bounded `eval check --plan-upload` batch, then use `--approved-plan <plan.digest>` and the upload flag. Obtain separate approval for inherited Cloud `run start`.
 A local proof cannot substitute for a Cloud proof.
 
 The path preserves these boundaries.

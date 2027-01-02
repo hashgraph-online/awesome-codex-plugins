@@ -33,8 +33,9 @@ FEATURES = {
     "lpPositions": "LP positions",
 }
 RULES = ("quotes: fresh = the chain's routing engine is synced and the probe's test quote passed; lagging = engine starting or "
-         "stale (prices may trail the chain); down = engine down or the test quote failed. tradeTape: newestTradeAgeSec = age of "
-         "the newest trade Chord indexed; fresh = within freshWithinSec, lagging = up to 4 times that, down = beyond. On a quiet "
+         "stale (prices may trail the chain); down = engine down or the test quote failed. Solana has no "
+         "engine here: its state is the last test quote, sent every few minutes, and testQuotes counts tests, not minutes. "
+         "tradeTape: newestTradeAgeSec = age of the newest trade Chord indexed; fresh = within freshWithinSec, lagging = up to 4 times that, down = beyond. On a quiet "
          "chain an old newest trade can mean no trades rather than lag. rollups (one chain): fresh = last pass within 1800 s, "
          "lagging = up to 7200 s, down = beyond. Uptime counts degraded minutes as up; only down minutes count against it.")
 
@@ -108,6 +109,12 @@ def minutes(comp):
             "last7dDown": sum(x.get("downMin") or 0 for x in week), "last7dDegraded": sum(x.get("degMin") or 0 for x in week)}
 
 
+def checks(comp, windows):
+    """A quote tested every few minutes: how many tests ran in each window and the share that passed. Not an uptime."""
+    up, ran = comp.get("uptime") or {}, comp.get("sampledMin") or {}
+    return {w: {"ran": ran.get(w) or 0, "passedPct": up.get(w)} for w in windows}
+
+
 def chain_row(h, comps, caps, probe_ok, windows, full_features):
     key = h.get("key")
     q, data = h.get("quotes"), h.get("data")
@@ -121,9 +128,14 @@ def chain_row(h, comps, caps, probe_ok, windows, full_features):
             "probe": (qc or {}).get("status") if probe_ok else "unknown", "probeNote": (qc or {}).get("note"),
             "testQuoteMs": (qc or {}).get("ms"), "uptimePct": uptime(qc, windows), "badMinutes": minutes(qc),
         }
+    elif qc:
+        # Solana: no engine of Chord's to ask, so the probe's own test quote is the whole measurement, every few minutes
+        row["quotes"] = {
+            "state": probe_q or "unknown", "probe": qc.get("status") if probe_ok else "unknown", "probeNote": qc.get("note"),
+            "testQuoteMs": qc.get("ms"), "testQuoteEveryMin": qc.get("everyMin"), "testQuotes": checks(qc, windows),
+        }
     else:
-        row["quotes"] = {"state": "not measured", "note": "no routing engine in the health check for this chain" + (
-            "; Solana swaps go through /v1/sol/trade, which this check does not probe" if key == "solana" else "")}
+        row["quotes"] = {"state": "not measured", "note": "no routing engine and no test quote in the health check for this chain"}
     if data:
         row["tradeTape"] = {
             "state": worst(age_state(data.get("ageSec"), data.get("maxAgeSec") or 900), probe_d),

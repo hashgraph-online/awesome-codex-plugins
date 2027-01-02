@@ -1,4 +1,6 @@
-<svg width="32" height="32" viewBox="3.5 -21.5 93 93" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Imagera AI">
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Imagera AI">
+  <rect x="0" y="0" width="512" height="512" fill="#ffffff"/>
+  <svg x="80" y="80" width="352" height="352" viewBox="0 -25 100 100">
   <!--
     Imagera tab icon — the brand infinity mark, nothing else.
 
@@ -38,4 +40,5 @@
     stroke-linecap="round"
     stroke-linejoin="round"
     fill="none"/>
+</svg>
 </svg>

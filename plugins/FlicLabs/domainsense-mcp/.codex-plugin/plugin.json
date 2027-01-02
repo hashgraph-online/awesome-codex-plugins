@@ -1,7 +1,7 @@
 {
   "name": "domainsense",
-  "version": "1.0.0",
-  "description": "Zero-auth live domain RDAP & Cloudflare DNS-over-HTTPS intelligence, complete 1,435+ IANA TLD Atlas, Verisign DNIB market pulse, and programmatic Stripe Checkout for turnkey concierge domain acquisition ($149) or Pro monitoring ($19/mo).",
+  "version": "2.0.0",
+  "description": "Compare domain registration and DNS records, check TLDs and review acquisition plans.",
   "author": {
     "name": "DomainSense",
     "email": "jack@domainsense.org",
@@ -26,7 +26,7 @@
   "interface": {
     "displayName": "DomainSense",
     "shortDescription": "Live domain RDAP/DNS intelligence & concierge acquisition over MCP",
-    "longDescription": "Connect Codex to DomainSense (https://domainsense.org/mcp) with zero API key to inspect live IANA RDAP registration records, Cloudflare DoH DNS topology (NS, A, AAAA, MX, TXT, CAA), HTTPS status, all 1,435+ IANA delegated TLDs, and Verisign DNIB global market figures — and generate pre-filled Stripe Checkout sessions for turnkey private domain acquisition ($149) or Pro monitoring ($19/mo).",
+    "longDescription": "Use domainsense_lookup_domain with domain or domainsense_compare_domains with a domains list of up to four names. Registration and DNS checks are free. DomainSense may query data providers and save reports, so use public domain names only. Call domainsense_list_plans and show the buyer the prices and terms. Acquisition costs $149 once for research and outreach. The domain costs extra. Pro costs $19/month and Agency $99/month until canceled.",
     "developerName": "DomainSense",
     "category": "Developer Tools",
     "capabilities": [
@@ -39,7 +39,7 @@
     "defaultPrompt": [
       "Check openai.ai with DomainSense to see if it is registered, parked, or actively hosted.",
       "Compare candidate brand domains side by side across RDAP registrar, DNS, and HTTPS signals.",
-      "Initiate a DomainSense concierge acquisition checkout for a taken domain."
+      "Compare DomainSense plans and show the prices before I decide."
     ],
     "composerIcon": "./assets/icon.png",
     "logo": "./assets/icon.png",

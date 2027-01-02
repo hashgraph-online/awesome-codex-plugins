@@ -31,7 +31,8 @@ code rather than describing what they want built.
 - The user wants to design a system's architecture before or during
   building it → use `pragmatic-arch-spec-create`
 - A spec or arch spec already exists for this target → use
-  `pragmatic-spec-update` / `pragmatic-arch-spec-update` to revise it, or
+  `pragmatic-spec-update` / `pragmatic-arch-spec-update` to revise it (for a
+  `Delivered` feature spec, a change spec via `pragmatic-spec-create`), or
   `pragmatic-spec-check` / `pragmatic-arch-spec-check` to verify it still
   matches the code
 
@@ -129,12 +130,14 @@ afterward — the loop itself stays uncoupled between iterations.
 ### Step 3 — Handoff
 
 Invoke `pragmatic-spec-create` or `pragmatic-arch-spec-create` via the
-Skill tool. Before invoking, state the findings for this one target in the
+Skill tool. When invoking `pragmatic-spec-create`, pass `premise-check=skip`
+in its args (the code being documented exists by definition); do not pass it
+to `pragmatic-arch-spec-create`. Before invoking, state the findings for this one target in the
 shape defined in `references/discovery-heuristics.md` ("Presenting the
 Brief During Handoff"): CONFIRMED items stated outright, INFERRED items
 flagged for confirmation.
 
-The downstream skill then runs its normal steps unmodified. Its own
+The downstream skill then runs its normal steps, except the premise check. Its own
 "restate to confirm" wording (Step 2 of `pragmatic-spec-create`, Step 1.5
 of `pragmatic-arch-spec-create`) and its own codebase-scan-skips-known-tech
 behavior mean it will use the stated findings instead of asking blind — but
@@ -172,6 +175,13 @@ After the downstream skill finishes writing the document for one target:
    correction itself is detailed in the session report, not in this
    per-document count.
 
+   Then, for a **feature spec** whose Provenance shows 0 items still open,
+   set `- **Status**: Delivered`: it describes code that already exists, so
+   it is a record from the start
+   (`../pragmatic-spec-create/references/delivered-specs.md`). With any item
+   still open, leave its status as the downstream skill wrote it. Arch specs
+   are never marked this way.
+
 2. **Record the target's results** (target scanned, candidates not
    selected, confidence counts, any corrections the user made to an
    INFERRED item, and the domain vocabulary outcome — glossary terms
@@ -197,7 +207,10 @@ After the session report is written:
    per-target counts).
 4. List any candidates that were found but not selected, so the user knows
    what's still undocumented.
-5. List the domain vocabulary outcome: terms added to the glossary by the
+5. List which feature specs became `Delivered`. For the others, say that
+   they become `Delivered` once their TODOs are resolved and the person sets
+   the status.
+6. List the domain vocabulary outcome: terms added to the glossary by the
    downstream skills, and every pending rename or divergence left in the
    code (detailed in the report's Domain Vocabulary section).
 

@@ -1,6 +1,6 @@
 ---
 name: awesome-performance-audit
-description: "Read-only performance and reliability audit: event loop, backpressure, memory and CPU, timeouts, retries, queues, Core Web Vitals, bundles, with a verdict. Use when something is slow, memory climbs or latency spikes."
+description: "Read-only performance and reliability audit: event loop, backpressure, memory and CPU, timeouts, retries, queues, Core Web Vitals, bundles, with a verdict. Use when the user reports slowness, memory growth, freezes or latency spikes, or asks for a performance audit."
 license: MIT
 metadata:
   author: Khasky

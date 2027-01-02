@@ -569,8 +569,8 @@ Needs no baseline. The classes of finding:
   - `root_untriggered` (high): a model with no model above it that no trigger
     reaches (no entry, `trigger: none`, or `downstream` with no `on_cron`
     model below), where it or a model below it declares freshness. An
-    `on_cron` consumer waits for every dependency to update after its tick, so
-    it waits on a root nothing runs. `data.consumers` names them.
+    `on_cron` consumer waits for every model it reads to be built, so it waits
+    on a root nothing runs. `data.consumers` names them.
   - `schedule_entry_dangling` (medium): an entry naming a model or source the
     project no longer defines (a disabled or ephemeral model still exists; a
     bare name matches a versioned model).

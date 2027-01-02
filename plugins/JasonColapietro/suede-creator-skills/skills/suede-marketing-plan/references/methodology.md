@@ -491,7 +491,7 @@ it is `status: declined`, do not ask again; continue to Step 3.5. Only a
 `not_requested` receipt may trigger this question:
 > *"Want me to publish this to a shared GitHub repo so the team can access it? If yes, what's the target repo and path (e.g., `{client-org}/{client-context}/marketing/plan.md`)?"*
 
-If yes, resolve the repo and branch/PR protection route read-only first. Hash
+For client plans, verify from repository metadata that the destination is private and that the client explicitly authorized the exact repository and its audience. If either check fails, keep the plan local; an earlier publication receipt cannot authorize a different audience. Then resolve the branch/PR protection route read-only. Hash
 the verified `final_plan.md`, derive a deterministic idempotency key from that
 canonical target plus the content hash, and record the exact target, hash, key,
 and `status: authorized`. Then set

@@ -51,23 +51,45 @@ Use `allv1_QueryAdvertiserAccount` for advertiser-account discovery. It returns 
 To show all account types, list global and non-global accounts, then label the combined results:
 
 ```python
-async def list_accounts(filters):
+async def list_accounts(want_global):
+    filters = {"isGlobalAccountFilter": {"include": [want_global]}}
     accounts, token = {}, None
     while True:
         page = await call_tool("allv1_QueryAdvertiserAccount",
                                {"maxResults": 100, **filters, **({"nextToken": token} if token else {})})
         for account in page["advertiserAccounts"]:
+            if account.get("isGlobalAccount") is not want_global:
+                raise ValueError("Unexpected account scope. Check the filter before counting.")
             accounts[account["advertiserAccountId"]] = account
         token = page.get("nextToken")
         if not token:
             return list(accounts.values())
 
-global_accounts = await list_accounts({})
-non_global_accounts = await list_accounts({"isGlobalAccountFilter": {"include": [False]}})
+if several_identities:
+    await call_tool("set_active_identity", {"identity_id": confirmed_identity_id})
+global_accounts = await list_accounts(True)
+non_global_accounts = await list_accounts(False)
 return {"global": global_accounts, "non_global": non_global_accounts}
 ```
 
 The result covers the selected identity. Name it when you report a count, and say when the login has others. To count across identities, ask first, select each one in turn, and dedupe by `advertiserAccountId`.
+
+### Two HTTP blocks
+
+With multiple identities, bind `IDENTITY_ID` to the user's choice in each block. Omit the identity setter for a sole identity. In the first block, discover profiles.
+
+```python
+await call_tool("set_active_identity", {"identity_id": IDENTITY_ID})
+return await call_tool("ac_listProfiles", {})
+```
+
+After the user chooses a profile, supply its verified ID as `PROFILE_ID` in a new block. Apply it after selecting the same identity. No variables or selections carry over automatically.
+
+```python
+await call_tool("set_active_identity", {"identity_id": IDENTITY_ID})
+await call_tool("set_active_profile", {"profile_id": PROFILE_ID})
+return await call_tool("get_active_profile", {})
+```
 
 ## Read `alternateIds`
 
@@ -86,7 +108,7 @@ An account can have no marketplace entries at all, such as a DSP-only account or
 1. Query global advertiser accounts and paginate.
 2. If the account is absent, query non-global accounts and paginate.
 3. Present multiple plausible matches rather than choosing by fuzzy name similarity.
-4. Retain the selected account for the current session.
+4. Remember the user's choice and restore the required selections inside each HTTP `execute` block. A sole identity is automatic. After changing identities, resolve the new profile or account afresh.
 
 Say an account was not found only after both lists are exhausted, and say which identity and lists you searched. If the login has other identities, say so and ask before searching them.
 

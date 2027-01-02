@@ -138,6 +138,9 @@ Event publishing operations (async).
 
 **`files.stat(path: str, location: str = 'workspace', mode: Mode = 'cloud', scope: str | None = None) -> dict`**
 
+**`files.upload(path: str, source: bytes | AsyncIterable[bytes], size: int | None = None, content_type: str = 'application/octet-stream', location: str = 'workspace', scope: str | None = None, sha256: str | None = None) -> FileUploadResult`**
+  Upload bytes or a known-length async stream to managed storage.
+
 **`files.write(path: str, content: str, location: str = 'workspace', mode: Mode = 'cloud', expected_version: str | None = None, create_only: bool = False, scope: str | None = None) -> None`**
 
 **`files.write_bytes(path: str, content: bytes, location: str = 'workspace', mode: Mode = 'cloud', expected_version: str | None = None, create_only: bool = False, scope: str | None = None) -> None`**

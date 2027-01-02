@@ -128,7 +128,7 @@ Apply this when the alternative to publishing is "wait until I'm sure." If the c
 - When the team feels "certain" (certainty is a bias signal)
 - **Ambient (per Technique 5)**: any time the agent writes text with assertion-shaped structural claims. This is a quick self-check, not the full ceremony. **Its measured fire rate is zero — see the note there. Do not count it as coverage.**
 - **After a Wardley map is drafted, and before a Four Risks gate is recorded as passed (per Technique 7, by default)**: `/mycelium:wardley-map` step 8b and `/mycelium:diamond-progress` step 2b-2 run it; it raises concerns and never passes anything.
-- **Before a claim lands on a durable surface with an evidence grade (per Technique 7)**: canvas, decision log, a results file, anything a later reader will cite. **This is the technique with a measured positive result WHEN INVOKED**, and it is the one to reach for when the alternative is attacking your own position. **It also has a measured negative result about being invoked at all** (2026-09-22, below): do not read "best technique" as "technique that happens".
+- **Before a claim lands on a durable surface with an evidence grade (per Technique 7)**: canvas, decision log, a results file, anything a later reader will cite. **This is the technique with a measured positive result WHEN INVOKED**, and it is the one to reach for when the alternative is attacking your own position. **It also has a measured negative result about being invoked at all** (2026-09-22, above): do not read "best technique" as "technique that happens".
 
 ## Output
 Log the challenge results in .claude/harness/decision-log.md alongside the decision.

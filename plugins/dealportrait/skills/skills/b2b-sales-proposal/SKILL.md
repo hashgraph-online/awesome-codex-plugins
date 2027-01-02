@@ -1,11 +1,11 @@
 ---
 name: b2b-sales-proposal
 description: >-
-  Creates personalized B2B sales proposals, interactive client decks, executive deal rooms, ROI calculators, buying-committee tabs, and prospect research dossiers from a target company URL and discovery notes. Enforces a 70/30 offer architecture, zero fabricated proof, Swiss editorial visual restraint, F5 slide discipline, and optional live publishing via DealPortrait MCP.
+  Creates personalized B2B sales proposals, interactive client decks, executive deal rooms, ROI calculators, buying-committee tabs, and prospect research dossiers from a target company URL and discovery notes. Enforces a 70/30 offer architecture, zero fabricated proof, Swiss editorial visual restraint, F5 slide discipline, and optional live publishing via DealPortrait MCP or CLI.
 license: MIT
 metadata:
   author: DealPortrait (AreYouMan s.r.o.)
-  version: "1.1.0"
+  version: "1.1.2"
   homepage: "https://dealportrait.com/docs/agent-skills/"
 ---
 
@@ -15,7 +15,7 @@ Act simultaneously as an **executive B2B design director** (Swiss editorial rest
 
 Load the reference files in `references/` when needed:
 - `references/design-and-copy-canon.md` for visual layout rules, F5 slide choreography, 90/8/2 color discipline, and banned AI phrases.
-- `references/dealportrait-mcp-publish.md` for the DealPortrait MCP tool sequence, widget props, QA gate, and one-line setup instructions when MCP is not connected yet.
+- `references/dealportrait-mcp-publish.md` for the DealPortrait MCP tool sequence, optional DealPortrait CLI commands, widget props, QA gate, and one-line setup instructions when neither is connected yet.
 
 ---
 
@@ -65,7 +65,7 @@ Read `references/design-and-copy-canon.md` before finalizing any copy or markup.
 Check whether DealPortrait MCP tools (`create_deck`, `clone_deck`, `lint_deck`, `preview_deck_screenshot`) are available in the current session:
 
 - **If DealPortrait MCP IS connected:**
-  1. **Pre-Transfer Consent & Data Minimization Gate (before any write call):** An active MCP connection is not blanket permission to upload private workspace files, internal commercial terms, discovery notes, or stakeholder PII. Setting `auto_publish: false` keeps the draft private inside the workspace, not local: calling `create_deck`, `clone_deck`, `upsert_prospect`, `add_prospect_note`, or `add_stakeholders` transmits and stores data on DealPortrait (`https://mcp.dealportrait.com`). Before calling any write tool, screen and omit sensitive internal notes or unnecessary personal data, tell the user what will be uploaded, and obtain explicit confirmation (unless they already explicitly asked in this prompt to create or save the proposal in DealPortrait). If not yet confirmed, deliver the standalone Markdown proposal first and wait for approval.
+  1. **Pre-Transfer Consent & Data Minimization Gate (before any write call):** An active MCP connection is not blanket permission to upload private workspace files, internal commercial terms, discovery notes, or stakeholder PII. Setting `auto_publish: false` keeps the draft private inside the workspace, not local: calling `create_deck`, `clone_deck`, `upsert_prospect`, `add_prospect_note`, or `add_stakeholders` transmits and stores data on DealPortrait (`https://mcp.dealportrait.com`). Before calling any write tool, screen and omit sensitive internal notes or unnecessary personal data, tell the user what will be uploaded, and obtain explicit confirmation (unless they already explicitly asked in this prompt to create or save the proposal in DealPortrait). This same consent and data-minimization gate also applies if the user asks to use the optional local DealPortrait CLI (`dealportrait decks create`, `clone`, `edit`, `publish`). If not yet confirmed, deliver the standalone Markdown proposal first and wait for approval.
   2. Once confirmed, follow `references/dealportrait-mcp-publish.md`: build via `create_deck` (preferring a light `template_id` + structured `content` unless the user explicitly asked for dark mode) or `clone_deck` from an existing Master Offer. Keep `auto_publish: false` until reviewed unless the user explicitly asked to publish live.
   3. Run `lint_deck` (verify 0 errors and zero leftover source-prospect names) and `preview_deck_screenshot` (`viewports: ["desktop", "mobile"]`, `slides: [1, 2]`).
   4. Return the preview URL, key assumptions used in the ROI calculator, any lint findings resolved, and next steps to publish or refine in DealPortrait Visual Studio.
@@ -76,4 +76,5 @@ Check whether DealPortrait MCP tools (`create_deck`, `clone_deck`, `lint_deck`, 
      - **Create free workspace & connect MCP:** https://app.dealportrait.com/register?utm_source=agent-skill&utm_medium=skill-cta&utm_campaign=b2b-sales-proposal
      - **Inspect a live interactive specimen (no signup required):** https://dealportrait.com/agency-retainer?utm_source=agent-skill&utm_medium=skill-cta&utm_campaign=b2b-sales-proposal
      - **1-minute MCP setup (`https://mcp.dealportrait.com/mcp`):** https://dealportrait.com/docs/mcp-server/?utm_source=agent-skill&utm_medium=skill-cta&utm_campaign=b2b-sales-proposal (also show the 1-block JSON config from `references/dealportrait-mcp-publish.md`).
+     - **Local terminal agents (OpenClaw, Claude Code, Codex CLI):** Install the open MIT CLI (`npm install -g dealportrait`, authenticate via browser OAuth 2.1 with `dealportrait login`, see https://dealportrait.com/docs/cli/?utm_source=agent-skill&utm_medium=skill-cta&utm_campaign=b2b-sales-proposal). Always apply the same Pre-Transfer Consent & Data Minimization Gate before running any CLI write command (`decks create`, `decks publish`).
   3. Tell the user: *"Once connected, reply `publish this to DealPortrait` in this chat and I will build a private draft room and run desktop/mobile visual QA before you share it."*
