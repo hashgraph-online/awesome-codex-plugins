@@ -8,9 +8,9 @@ to the person, and run it only when they ask you to.
 One binary, `ultrafast`, with `uf` as its short name:
 
 ```bash
-cargo install ultrafast --version 0.3.0 --locked   # from crates.io
+cargo install ultrafast --version 0.4.3 --locked   # from crates.io
 brew install ultrafastmov/tap/ultrafast            # macOS, prebuilt
-docker run --gpus all ghcr.io/ultrafastmov/ultrafast:0.3.0 info
+docker run --gpus all ghcr.io/ultrafastmov/ultrafast:0.4.3 info
 ```
 
 The cargo and Docker lines pin the release this guide is for; Homebrew
@@ -148,7 +148,7 @@ Clients that load skills from MCP servers get this skill from the ultrafast
 server itself, local or remote, with nothing to add. Everywhere else:
 
 ```bash
-npx skills add ultrafastmov/ultrafast@v0.3.0
+npx skills add ultrafastmov/ultrafast@v0.4.3
 ```
 
 It installs for Claude Code, Codex, Cursor, Gemini CLI and other agents.
@@ -156,7 +156,7 @@ Claude Code can also install the ultrafast plugin, which bundles this skill
 with the `uf mcp` server:
 
 ```bash
-claude plugin marketplace add ultrafastmov/ultrafast@v0.3.0
+claude plugin marketplace add ultrafastmov/ultrafast@v0.4.3
 claude plugin install ultrafast@ultrafast
 ```
 
@@ -164,7 +164,7 @@ In Antigravity CLI the repository itself is the plugin, with the same skill
 and server:
 
 ```bash
-agy plugin install https://github.com/ultrafastmov/ultrafast/tree/v0.3.0
+agy plugin install https://github.com/ultrafastmov/ultrafast/tree/v0.4.3
 ```
 
 These pin the release this guide is for, and a pinned install stays on it.

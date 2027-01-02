@@ -18,13 +18,9 @@
   },
   "files": [
     "bin",
-    "lib",
-    "lenses",
-    "skill",
     "skills",
     "rules",
     "hooks",
-    "oca",
     ".claude-plugin",
     ".codex-plugin",
     ".cursor-plugin",
@@ -52,6 +48,6 @@
     "openclaw"
   ],
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   }
 }

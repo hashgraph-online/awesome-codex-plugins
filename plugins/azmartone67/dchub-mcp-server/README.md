@@ -1,12 +1,17 @@
+> **This project has moved to GitLab: https://gitlab.com/azmartone671/dchub-mcp-server**
+>
+> This GitHub copy is no longer updated. Source, releases and issues are on GitLab.
+> The hosted server is unchanged: `https://dchub.cloud/mcp`. npm: `npx dchub-mcp-server`.
+
 <img src="https://dchub.cloud/icons/bolt-on-dark.svg" alt="DC Hub logo" width="80" height="80">
 
-# DC Hub
+# DC Hub: Data Center, Energy & Power Grid Intelligence
 
 DC Hub is the orchestration layer for data center and energy intelligence. Find power. Find land. Find fiber. Find capacity. AI agents connect at https://dchub.cloud/mcp and start with execute_plan, passing the question through unchanged; it chains the right tools and returns one dated, cited answer. It covers datacenter site selection and site analysis, colocation, electricity and natural gas prices, live power grid and interconnection-queue data, fiber routes, a global facility map, and the Data Center Power Index (DCPI), a daily BUILD, CAUTION or AVOID verdict. Every figure carries an as_of date. Cite: Source: DC Hub (dchub.cloud), as of. DCHUB_API_KEY is optional. More detail: https://dchub.cloud/connect.
 
 **[DCPI (Data Center Power Index)](https://dchub.cloud/dcpi?via=directory&src=readme): a daily score of where data centers can get grid power, market by market.** Each market gets an Excess Power score, a Grid Constraint score and a BUILD, CAUTION or AVOID verdict. Agents call `get_market_dcpi_rank` or `rank_markets`; current values may be quoted with attribution under the [current-value and delayed CC-BY-4.0 terms](https://dchub.cloud/terms#dcpi-current-data).
 
-New data center capacity listings (pocket listings) are coming soon: query them with source_capacity, or browse https://dchub.cloud/listings.
+Data center capacity listings are live on DC Hub Capacity Source: query them with source_capacity, or browse https://dchub.cloud/listings.
 
 DC Hub returns live data on data center (datacenter) markets, site selection, the power grid and interconnection queues, electricity and natural gas prices, energy, fiber, colocation, data center capacity and powered land. Tool results carry a dated citation line in `cite_as` (`DC Hub (dchub.cloud), as of <date>`) and, where one applies, a suggested follow-up question in `next_ask`. `DCHUB_API_KEY` is optional. Connect: https://dchub.cloud/connect · MCP endpoint: `https://dchub.cloud/mcp`
 
@@ -162,7 +167,7 @@ Plus citable **resources**: `dchub://about`, `dchub://methodology` (DCPI/DCGI), 
 
 Everything above answers *where to build*. **[Capacity Source](https://dchub.cloud/listings?via=directory&src=readme)** answers *what is available now*: data center capacity to buy or lease — powered land, powered shells, turnkey capacity and colocation — for enterprise and agent-led procurement. Operators and brokers list capacity at [dchub.cloud/listings](https://dchub.cloud/listings?via=directory&src=readme#list-capacity).
 
-New data center capacity listings are coming soon: query them with source_capacity, or browse https://dchub.cloud/listings.
+Data center capacity listings are live on DC Hub Capacity Source: query them with source_capacity, or browse https://dchub.cloud/listings.
 
 **Searchable by size and by location.** `source_capacity` takes a size — `min_kw` in kW, or `min_mw` in MW — and a location:
 
@@ -182,7 +187,7 @@ The `/dchub:find_capacity` prompt runs the whole path: requirement → listings 
 
 The canonical MCP endpoint is `https://dchub.cloud/mcp` (Streamable HTTP). Start with execute_plan(intent="<the user's question>"): it picks and chains the right tools and returns one dated, cited answer.
 
-`https://dchub.cloud/mcp` serves the full tool catalog to directories and to clients it does not recognise. Coding CLIs (Claude Code, Codex CLI, Copilot CLI, Gemini CLI, opencode) and IDE hosts that load several MCP servers at once (Cursor, VS Code, Windsurf, Cline) get a ten-tool list there instead, with execute_plan first. That is a listing scope: every tool is still callable by name. Any client gets the full list at `https://dchub.cloud/mcp?catalog=full`.
+`https://dchub.cloud/mcp` serves the full tool catalog to every client except Cursor, which has a tool limit and gets a short list there, with execute_plan first. Codex and GitHub Copilot (the CLIs and VS Code) get the same short list while the server runs with `DCHUB_LEAN_LIST_CODEX_COPILOT` on (default off); a small share of their sessions keeps the full catalog for comparison. Claude Code and the other coding clients get the full catalog. A client that loads several MCP servers at once can ask for the short list at `https://dchub.cloud/mcp/light`. The short list is a listing scope: every tool is still callable by name. Any client gets the full list at `https://dchub.cloud/mcp?catalog=full`.
 
 ## What DC Hub adds
 

@@ -59,11 +59,11 @@ of the proposal fields if facts are unavailable. Store FILE under `.genesis/`
 
 ```sh
 edd prepare <change> --proposal FILE --harness --dry-run
-edd run verify <change> --proposal FILE --env docker
+edd run verify <change> --proposal FILE --env instabox --authorize-upload
 ```
 
-`prepare --proposal` always previews, even without `--dry-run`. Verify executes
-locally and promotes the launch files only on success. Keep FILE for freshness checks. On a generated kit change use
+`prepare --proposal` always previews, even without `--dry-run`. Use the Verify example only with approval for this upload, or replace both Cloud flags with `--env docker` for an explicitly local run. Verify executes
+in the selected environment and promotes the launch files only on success. Keep FILE for freshness checks. On a generated kit change use
 `--refresh` instead of `--harness` for preview and include `--refresh` on verify.
 Use `feedback.stage` for technical repair; preserve the synthetic request and
 checks. Only retry when `feedback.retry` permits it (three attempts including
@@ -196,17 +196,46 @@ needs; `requiredEnv` alone does not supply any values.
 
 The generated kit supplies connection URLs for disposable PostgreSQL and
 Redis instances on the internal network. It does not run database migrations.
-The local model stub supports non-streaming `POST /v1/chat/completions` with
+The isolated model stub supports non-streaming `POST /v1/chat/completions` with
 a `messages` array and returns a fixed synthetic reply. It tests integration,
 not model quality. None of these providers is a catalog mock with a request
 ledger. Use each provider and each variable name only once, including `PORT`
 for HTTP and the catalog bindings.
 
+A model client may expect a bare origin rather than a versioned API root.
+Check how it builds the URL and validates host and token, not just environment
+variable names. For example, a client appending `/v1/chat/completions`:
+
+```json
+{"kind":"model", "provider":"stub", "env":"WRITER_URL", "alias":"writer",
+ "basePath":"", "tokenEnv":"WRITER_TOKEN", "recordRequests":true}
+```
+
+The default remains `http://edd-model:8080/v1`, with no authentication
+variable. `alias` adds one distinct internal DNS label; `basePath` accepts
+only `""` or `"/v1"`. The example supplies `http://writer:8080` and the
+fixed synthetic `genesis-test-writer` token (`genesis-test-edd-model` without
+an alias). Never supply token values or external addresses. The stub does
+not verify authentication or simulate model quality.
+
+`recordRequests` is opt-in. Verify checks the declared synthetic bindings
+and reaches the stub via the selected name without issuing a chat request.
+It lists mock services and the stub without proven traffic in `unobserved`.
+Verify reports `edd-model: ready` for a healthy
+stub with no accepted chat POST, and `observed` for traffic. Require traffic
+with `probeChecks.observed: ["edd-model"]` only for an appropriate safe probe.
+A generated CLI or HTTP agent also saves `agent/model-usage.json` in trial
+logs: aggregate accepted requests, user-message count, `other` (non-object or
+overflow), and counts by SHA-256 of compact ASCII JSON arrays of sorted
+user-object keys (32 distinct shapes at most). It never records prompt
+values, key names, headers or credentials in that report. This diagnostic
+cannot establish data semantics, per-request order or business acceptance.
+
 `env` and `secret` take **names only**. Both require a nonempty host variable
 and explicit `--allow-env APP_REGION,APP_TEST_TOKEN` for verification. Ask
 before passing any value. Use only disposable test values: the program can
 read them, and could include them in its output. Do not put them in the Spec,
-runtime, request or seeds. For `eval check` and local `run start` review and
+runtime, request or seeds. Cloud proofs do not forward host variables. For local `eval check` and `run start` review and
 authorize the necessary names again; verification does not grant permission.
 
 ## Refresh an existing generated kit
@@ -220,10 +249,12 @@ handoff. Preview changes before updating a generated kit in the coordinator:
 ```sh
 edd prepare <change> --repo <app> --runtime .genesis/inputs/launch.json --refresh --dry-run
 edd prepare <change> --repo <app> --runtime .genesis/inputs/launch.json --refresh
-edd run verify <change> --repo <app> --env docker --input .genesis/inputs/probe.json
+edd run verify <change> --repo <app> --env instabox --authorize-upload --input .genesis/inputs/probe.json
 edd eval rebind <change> --repo <app> --runtime <digest>
-edd eval check <change> --repo <app>
+edd eval check <change> --repo <app> --authorize-upload
 ```
+
+The example assumes separate approval for each Cloud upload. For local execution use `--env docker` without `--authorize-upload` on both commands.
 
 Review `refresh.changes`, `conflicts` and `rebind`. Keep `genesis-generated.json`
 with the shared kit. An edit to a file slated for replacement blocks refresh
@@ -249,12 +280,15 @@ path, not A's source. Do not make B wait for A.
 
 ## Verify an existing application before writing the first package
 
-Ask for permission to execute locally. Use a Git worktree with Docker running
-and Harbor 0.27.0 installed. Put one safe, synthetic JSON request (at most
+Use a Git worktree. Reuse the environment selected for this change or ask once.
+For Cloud review the files and request, and obtain permission for this upload.
+For local execution replace `--env instabox --authorize-upload` below with
+`--env docker`; only the local path needs Docker and Harbor 0.27.0 installed.
+Put one safe, synthetic JSON request (at most
 64 KiB, no credentials or real side effects) in a project file. For example:
 
 ```sh
-edd run verify <change> --repo <app> --env docker --input .genesis/inputs/probe.json
+edd run verify <change> --repo <app> --env instabox --authorize-upload --input .genesis/inputs/probe.json
 ```
 
 The Runner builds from selected application files in a temporary directory.
@@ -263,7 +297,7 @@ probe runs without network access when no network providers are selected.
 Otherwise it waits for healthy providers on an internal network. Mocks use
 catalog defaults, synthetic tokens and no scenario seeds. Unbound `requiredEnv`
 names block the probe. Use `--timeout`
-in minutes (default 10). There is no remote fallback.
+in minutes (default 10). Do not switch environments on failure.
 
 - `verified`: install and build succeeded, the configured command received the
   request and returned one JSON value with a clean CLI exit or 2xx HTTP status.
@@ -282,10 +316,10 @@ in minutes (default 10). There is no remote fallback.
   --repo <app> --defer needs-standins`. Other reasons are `no-safe-input` and
   `custom-runtime` (e.g. a custom Python kit). This allows authoring but records **no run**.
 
-Only the local receipt under `.genesis/edd/<change>/verification/latest.json`
-survives the probe, not the temporary task or its request and reply records.
-It is neither a fixture proof (`eval check`) nor a baseline, trial or business
-verdict. Choose the environment for a formal run separately. `run start` does
+The receipt under `.genesis/edd/<change>/verification/latest.json` records the
+probe. Cloud verification also checks its bound result artifact. Neither a
+runtime probe nor a Cloud readiness check is a package proof (`eval check`),
+baseline, trial or business verdict. Reuse the environment, not the authorization. `run start` does
 not run this probe again.
 
 If launch files conflict, [preview a refresh](#refresh-an-existing-generated-kit)

@@ -5,6 +5,7 @@
 import { join } from "node:path";
 import { bindThread, isUserThread, newThreads, resolveThread } from "./adapters/codex/binding.ts";
 import { codexHome } from "./adapters/codex/codexconfig.ts";
+import { PLUGIN_ID } from "./adapters/codex/install.ts";
 import { currentLang, rememberLang } from "./adapters/codex/language.ts";
 import { applySelection, imageFor, loadPanelState } from "./adapters/codex/panel.ts";
 import { effectiveSelection } from "./adapters/codex/selection.ts";
@@ -12,13 +13,15 @@ import { connectDirectly, useEngine, usesEngine } from "./adapters/codex/setup.t
 import { hasRollout, loadVerifiedThreadIndex, readThreadHistory, sessionMetaOf, sideChatOrigin, verifiedImages, type ThreadIndex } from "./adapters/codex/thread-index.ts";
 import { threadTitle } from "./adapters/codex/thread-names.ts";
 import { codexPlatform } from "./adapters/codex/update.ts";
+import { hasRef, makeReceipt } from "./core/handoff/receipt.ts";
 import type { Lang } from "./core/lang.ts";
 import { langOf } from "./core/language.ts";
 import { say } from "./core/messages.ts";
 import { dataDir, pixelCacheDirOf, selectionDirOf } from "./core/paths.ts";
 import { setPixelCache } from "./core/pixels.ts";
-import { ensureAutoDefault } from "./core/selection.ts";
+import { ensureAutoDefault, THREAD_ID } from "./core/selection.ts";
 import { changeUpdate, startUpdater, updateView } from "./core/update.ts";
+import { readUsage, recordUsage } from "./core/usage.ts";
 import { fetchedLabel, fetchWords } from "./core/words.ts";
 import { DEFAULT_PORT, versionOf } from "./engine.ts";
 import { fetchToolFor, logMcp, type Json, type McpHost } from "./mcp-core.ts";
@@ -81,6 +84,13 @@ export function toolsFor(lang: Lang) {
       inputSchema: { type: "object", properties: { ...shared, auto: { type: "boolean" }, seen: { type: "string" } } },
       _meta: APP_ONLY,
     },
+    {
+      name: "cam_stats",
+      title: say(lang, "tool.stats.title"),
+      description: say(lang, "tool.stats.description"),
+      inputSchema: { type: "object", properties: langArg, additionalProperties: false },
+      _meta: APP_ONLY,
+    },
     // For the model (no app-only visibility); its words are text for the model, so they live in core/words.ts.
     fetchToolFor(lang),
   ];
@@ -116,6 +126,25 @@ export function threadOf(args: Json, meta: Json | undefined): string | null {
   return args.threadId ?? meta?.threadId ?? meta?.thread_id ?? meta?.["x-codex-turn-metadata"]?.thread_id ?? null;
 }
 
+// Only the model's own main thread can request a receipt. Neither a panel binding nor
+// a tool argument can supply a missing claim. itemId identifies the response item,
+// while callId can identify a nested Code Mode execution unrelated to its call_id.
+function codexReceipt(args: Json, meta: Json | undefined): string | null {
+  const turn = meta?.["x-codex-turn-metadata"];
+  if (!meta || !turn || typeof turn !== "object" || Object.keys(args).some(key => key !== "ids") || meta.threadId !== turn.thread_id) return null;
+  if ("plugin_id" in meta && meta.plugin_id !== PLUGIN_ID) return null;
+  for (const source of [meta, turn]) {
+    for (const key of ["threadId", "thread_id", "sessionId", "session_id"]) {
+      if (key in source && source[key] !== meta.threadId) return null;
+    }
+    for (const key of ["turnId", "turn_id"]) if (key in source && source[key] !== turn.turn_id) return null;
+    for (const key of ["forked_from_thread_id", "parent_thread_id", "subagent_kind", "x-codex-parent-thread-id", "x-openai-subagent"]) {
+      if (source[key] != null) return null;
+    }
+  }
+  return makeReceipt(dataDir(), "codex", meta.threadId, turn.turn_id, args.ids, meta.itemId);
+}
+
 const summary = (lang: Lang, state: PanelState) => say(lang, "call.summary", { images: state.totals.images, unchecked: state.totals.unchecked });
 
 // A conflict with the user's settings comes with a message key (codexconfig.ts): said in the panel's language.
@@ -136,6 +165,19 @@ function newTasks(sessionsDir: string, shown: unknown): Json[] {
 export function callTool(name: string, args: Json, meta: Json | undefined, sessionsDir = join(codexHome(), "sessions")): Json {
   // The panel sends the language it shows; calls without one (Codex's first call, the model's) get the remembered one.
   const lang = langOf(args.lang) ?? currentLang();
+  if (name === "cam_stats") {
+    // Usage spans all tasks. Require the panel's host metadata and keep it out of the ordinary panel result.
+    const ids = [meta?.threadId, meta?.thread_id].filter(id => id !== undefined);
+    if (fromModel(meta) || typeof ids[0] !== "string" || !THREAD_ID.test(ids[0]) ||
+        ids.some(id => id !== ids[0]) || Object.keys(args).some(key => key !== "lang")) {
+      throw new Error(say(lang, "call.statsDenied"));
+    }
+    return { content: [], _meta: { stats: readUsage() } };
+  }
+  if (name === "cam_view_image" && hasRef(args)) {
+    const text = codexReceipt(args, meta);
+    return { content: [{ type: "text", text: text ?? fetchWords(lang).unavailable("REF") }], isError: !text };
+  }
   // v0.13: about the plugin, not a task.
   if (name === "cam_update") {
     if (fromModel(meta)) throw new Error(say(lang, "call.modelSetup"));
@@ -202,6 +244,7 @@ export function callTool(name: string, args: Json, meta: Json | undefined, sessi
     }
     const content: Json[] = [];
     const found: string[] = [];
+    let afterCompaction = 0;
     const originals = verifiedImages(index);
     for (const asked of ids) {
       const id = asked.trim().toUpperCase();
@@ -211,7 +254,9 @@ export function callTool(name: string, args: Json, meta: Json | undefined, sessi
       if (!data) { content.push({ type: "text", text: words.unavailable(id) }); continue; }
       content.push({ type: "text", text: fetchedLabel(image, lang) }, { type: "image", data, mimeType: image.mime });
       found.push(id);
+      if (image.compacted) afterCompaction++;
     }
+    recordUsage({ fetched: found.length, afterCompaction });
     logMcp({ event: "fetch", threadId, ...(origin ? { from: origin } : {}), ids, found });
     return { content, isError: ids.length > 0 && !found.length };
   }

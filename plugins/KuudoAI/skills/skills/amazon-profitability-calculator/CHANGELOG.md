@@ -9,6 +9,12 @@ edits) · **minor** = behavioral additions (new sections, rules, triggers) ·
 **major** = contract changes (response shape, output format, scope).
 Every bump also updates `evals/evals.json` `skill_version`.
 
+## [0.3.0] - 2026-12-19
+
+### Changed
+
+- Clarify scope across both providers and client-side calculation requirements. Keep developer fixture checks out of the user workflow.
+
 ## [0.2.1] - 2026-10-28
 
 ### Added

@@ -2,7 +2,12 @@
 
 ## Supported versions
 
+<!-- claude-package:omit -->
 Only the latest release receives fixes. Install from `main` or the newest tag.
+<!-- /claude-package:omit -->
+<!-- claude-package:only (Claude plugin package only; ignore this block elsewhere)
+Only the latest release receives fixes. Update the plugin to its latest version.
+-->
 
 | Version | Supported |
 | ------- | --------- |

@@ -1,7 +1,7 @@
 {
   "name": "plori",
-  "version": "0.3.22",
-  "description": "Create and drive plori cloud agents (each an AI agent in its own cloud environment) over MCP. Bundles the plori skill so Codex knows the connect flow and the tool surface.",
+  "version": "0.3.24",
+  "description": "Search public X and Reddit posts, generate speech and images, render HTML scenes as videos and check Plori credits.",
   "author": {
     "name": "plori",
     "email": "dev@plori.ai",
@@ -12,26 +12,29 @@
   "license": "MIT",
   "keywords": [
     "mcp",
-    "agents",
-    "cloud",
-    "remote",
-    "coding-agent"
+    "search",
+    "x",
+    "reddit",
+    "text-to-speech",
+    "image-generation",
+    "video-rendering"
   ],
   "skills": "./skills/",
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "plori",
-    "shortDescription": "Persistent cloud environments for AI agents, over one MCP URL.",
-    "longDescription": "plori gives your agent its own persistent cloud environment with a durable disk, a shell, developer tools, and memory that stay with it. This plugin adds the plori remote MCP server (create_agent, invoke_agent, schedule_run, run_workflow, and more) plus a skill that teaches the connect flow and tool surface. Authentication is OAuth 2.1, auto-discovered on first use; no API key to handle.",
+    "shortDescription": "Search X and Reddit. Generate speech, images and videos.",
+    "longDescription": "Search public X and Reddit posts, generate speech and images, render HTML scenes as videos and check Plori credits. The bundled skill explains how to connect over MCP with OAuth 2.1 or a Plori API key.",
     "developerName": "plori",
     "category": "Productivity",
     "capabilities": [
       "Remote MCP",
-      "Workflow editing"
+      "Public post search",
+      "Media generation"
     ],
     "defaultPrompt": [
-      "List my plori agents and show my remaining credits.",
-      "Read a workflow definition and edit its draft safely."
+      "Show my Plori prepaid balance and available credit packs.",
+      "Find recent public Reddit posts about urban gardening."
     ],
     "websiteURL": "https://plori.ai",
     "privacyPolicyURL": "https://plori.ai/privacy",

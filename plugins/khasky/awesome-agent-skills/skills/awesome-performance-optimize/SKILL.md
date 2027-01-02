@@ -1,6 +1,7 @@
 ---
 name: awesome-performance-optimize
 description: "Makes code measurably faster against a slow real benchmark: profile, pick targets by Amdahl ceiling, build fast proxy benchmarks, prove they rank like the real one, iterate, confirm each gain on the full run. Use when asked to speed up or optimize code, a kernel or a benchmark score."
+disable-model-invocation: true
 license: MIT
 metadata:
   author: Khasky

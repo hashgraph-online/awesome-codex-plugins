@@ -6,11 +6,14 @@ import { Transform } from "node:stream";
 import { setTimeout as sleep } from "node:timers/promises";
 import { WsDecoder, wsFrame, wsFrameAsync } from "../../core/engine/ws-frames.ts";
 import { requestLimit } from "../../core/engine/request-body.ts";
+import { requestUsage, type RequestUsage } from "../../core/engine/request-usage.ts";
 import { hasUnsafeInteger } from "../../core/engine/transport.ts";
 import { findImages } from "../protocols/openai-responses/images.ts";
+import { applyHandoff, type Offer } from "../protocols/handoff.ts";
 import { groupOriginals, needsFullMedia, SAME_SIZE } from "./ws-images.ts";
 import { imageSizesOf } from "./engine.ts";
-import { mayDisplayImage, rewriteWsPayload, stillSelected, type WsContext, type WsPrefix } from "./ws-input.ts";
+import { batchFingerprint, mayDisplayImage, rewriteWsPayload, stillSelected, type WsContext, type WsPrefix } from "./ws-input.ts";
+import type { WsAttempt } from "./ws-recovery.ts";
 
 type Json = Record<string, any>;
 // The synthetic test launcher may supply a transform for its own fixtures.
@@ -21,14 +24,16 @@ type Json = Record<string, any>;
 // one verified tool output. It never separates parallel calls or frames.
 type TrialResult = boolean | { ends?: WeakSet<object>; batches?: WeakSet<object> };
 export type WsPreview = (body: Json, generated: WeakSet<object>, previous?: ToolImage) => TrialResult | Promise<TrialResult>;
-type Context = Omit<WsContext, "turnId" | "calls" | "generated" | "featureAfterTools"> & {
+type Context = Omit<WsContext, "turnId" | "calls" | "generated" | "featureAfterTools"> & Omit<WsAttempt, "fallback"> & {
   // Only isolated benchmarks override the normal grouping policy.
   transportTrial?: boolean;
+  onUsage?: (usage: RequestUsage) => void;
+  handoff?: (turnId: string, json: Json, delta: boolean, available: number) => Promise<Offer | null>;
   rebaseFirstImage?: boolean; guardToolImages?: boolean; preview?: WsPreview;
 };
 type ToolImage = { width: number; height: number; contentId: string };
 type Completion = { id: string; calls: string[]; prefix?: WsPrefix; lastImage?: ToolImage };
-type Flight = { warmup: boolean; prefix?: WsPrefix; calls: Set<string>; message: boolean; id?: string; visual?: boolean; lastImage?: ToolImage };
+type Flight = { warmup: boolean; prefix?: WsPrefix; calls: Set<string>; message: boolean; id?: string; visual?: boolean; lastImage?: ToolImage; delivered?: () => void; usage?: RequestUsage };
 const id = (value: unknown): value is string => typeof value === "string" && value.length > 0 && value.length < 512;
 // A reconnect can carry the entire turn. Allow the #33 eight-image input
 // (21.45 MB of Base64) while still bounding both directions independently.
@@ -100,14 +105,30 @@ export class WsTurn {
       await sleep(40); waited += 40;
       out = rewrite();
     }
-    if (!out.ok) throw new Refusal(out.reason);
+    if (!out.ok) {
+      if (out.batch && production) {
+        // A rollover and a same-size collision can coincide. Don't retry
+        // a group whose originals already require the HTTP path.
+        const group = groupOriginals(j.input, findImages(j.input));
+        if ("reason" in group) throw new Refusal(group.reason);
+        throw new Refusal(out.reason, out.batch);
+      }
+      throw new Refusal(out.reason);
+    }
+    if (!prev?.prefix && this.ctx.expectedBatch && batchFingerprint(out.prefix) !== this.ctx.expectedBatch) {
+      throw new Refusal("screenshot replay mismatch");
+    }
     // Only the HTTP-order control places a new feature note before the
     // current prompt. It needs a full input to insert that note safely.
     if (this.ctx.rebaseFirstImage && delta && out.report.featureAt !== undefined) {
       throw new Refusal("first image needs full input");
     }
     flight.prefix = out.prefix;
-    const sent = out.json;
+    const offer = await this.ctx.handoff?.(turnId, j, delta, Math.min(requestLimit(true), INPUT_LIMIT) - data.length);
+    const transfer = offer && applyHandoff("codex", out.json.input, offer, delta ? prev!.calls : undefined);
+    const sent = transfer ? { ...out.json, input: transfer.list } : out.json;
+    if (transfer) out.report.handoff = { images: transfer.images };
+    if (transfer && !delta) flight.delivered = offer?.delivered;
     if (warm) sent.previous_response_id = j.previous_response_id;
     const previous = delta ? prev?.lastImage : undefined;
     const preview = generated && out.report.images ? await this.ctx.preview!(sent, generated, previous) : false;
@@ -137,9 +158,11 @@ export class WsTurn {
       }
       flight.lastImage = last;
     }
-    const encoded = out.changed || grouped || preview ? Buffer.from(JSON.stringify(sent)) : data;
+    const encoded = out.changed || grouped || preview || transfer ? Buffer.from(JSON.stringify(sent)) : data;
+    if (transfer && encoded.length > Math.min(INPUT_LIMIT, requestLimit(true))) throw new Refusal("handoff needs full input");
     const wireImages = refs.length;
     this.sentImages ||= wireImages > 0;
+    flight.usage = requestUsage(out.report, data.length, encoded.length);
     this.flight = flight;
     const stats: Json = { frame: "input", turnId, delta, waited, images: out.report.images, decodedBytes: data.length,
       wireImages, ...(preview === true ? { canvas: true } : {}),
@@ -180,15 +203,24 @@ export class WsTurn {
       const r = e.response;
       if (!id(r?.id) || (f.id && f.id !== r.id) || (r.status && r.status !== "completed")) throw Error("invalid completion");
       if (Array.isArray(r.output)) r.output.forEach(item);
+      f.delivered?.();
+      if (f.prefix && !this.completed?.prefix) this.ctx.recovered?.();
       this.completed = { id: r.id, calls: [...f.calls], prefix: f.prefix, lastImage: f.lastImage };
       this.flight = undefined;
+      if (f.usage) this.ctx.onUsage?.(f.usage);
       return !f.warmup && ((!f.calls.size && f.message) || !!f.visual);
     }
     return false;
   }
 }
 
-class Refusal extends Error {}
+class Refusal extends Error {
+  readonly batch?: string;
+  constructor(reason: string, batch?: string) {
+    super(reason);
+    this.batch = batch;
+  }
+}
 
 // The client's compressor and our encoder have different histories. Decode
 // every data message once and always remask on the hop to the provider.
@@ -215,7 +247,7 @@ export function negotiation(header: string, key: string, offer = "") {
   return { client: direction("client"), server: direction("server") };
 }
 
-type Bridge = Context & { observeInput?: (json: string) => void; key: string; offer?: string; log: (stats: Json) => void; fallback: (imageTurn?: string) => void };
+type Bridge = Context & WsAttempt & { observeInput?: (json: string) => void; key: string; offer?: string; log: (stats: Json) => void };
 export function manageSocket(client: Duplex, socket: Duplex, head: Buffer, ctx: Bridge) {
   const turn = new WsTurn(ctx);
   let header = Buffer.alloc(0) as Buffer;
@@ -227,7 +259,8 @@ export function manageSocket(client: Duplex, socket: Duplex, head: Buffer, ctx: 
     if (ended) return;
     ended = true;
     ctx.log({ frame: "fallback", reason: error instanceof Refusal ? error.message : "unsupported websocket" });
-    ctx.fallback(error instanceof Refusal && error.message === SAME_SIZE ? turn.imageTurn : undefined);
+    ctx.fallback(error instanceof Refusal && error.message === SAME_SIZE ? turn.imageTurn : undefined,
+      error instanceof Refusal ? error.batch : undefined);
     socket.destroy();
     client.destroy();
   };

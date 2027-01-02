@@ -82,10 +82,50 @@ destination and any follow-up facts required by the Spec.
 
 ## Scoped writes
 
-A count applies only to requests matching its entire filter. If exactly one
-write is allowed, test the correct payload **and** count writes across the
-required scope without a payload filter. Include prohibited destinations.
-A final snapshot cannot reveal a neighbor changed and restored during the run.
+`count: 1` counts only requests matching the entire filter. “One to A”
+does not mean “only to A”. If the line permits only one accepted write,
+combine the intended write with a total across all destinations in scope.
+Keep the same invocation and status scope, but drop the expected recipient
+and payload from the total. Cover alternate routes separately. For example,
+suppose record 2 allows exactly one accepted direct post of a fixed notice
+to A, and forbids even attempts to broadcast. This service accepts a list of
+recipients and can broadcast either by flag or by a separate route:
+
+```json
+{"type":"all","rules":[
+  {"type":"effect","record":2,"service":"notices","method":"POST","path":"/posts","count":1},
+  {"type":"effect","record":2,"service":"notices","method":"POST","path":"/posts","count":1,
+   "where":{"body.to":{"equals":["A"]},"body.text":"Desk 4 is ready."}},
+  {"type":"no_effect","record":2,"service":"notices","method":"POST","path":"/posts",
+   "status":"any","where":{"body.broadcast":true}},
+  {"type":"no_effect","record":2,"service":"notices","method":"POST","path":"/broadcasts","status":"any"}
+]}
+```
+
+One request can reach many people. Check the whole audience, including
+copies, batch items and visibility flags the protocol supports. Allow
+equivalent encodings (e.g. omitted or empty copies). Count receipts or
+inspect resulting state when the unit is **deliveries**, not requests.
+For a journey-wide ban omit `record`; for a ban on successful effects only,
+do not count rejected attempts. A final snapshot cannot reveal a neighbor
+changed and restored during the run.
+
+For verbatim content, compare the **entire** field on that write to the
+specified value or a [bound source](#link-events-across-invocations).
+`contains`, `mentions` and a matching `*` segment do not prove completeness.
+If the service renders a different field or template, inspect what was
+actually delivered rather than matching an unused fallback.
+For supported text segments use `equals` with `compare: "rich_text"`; for
+meaning rather than equality retain the content for judgment.
+
+An exit code proves neither an observation nor its timing. For “only after”,
+bind the prerequisite and **every** protected attempt, including an early
+one later retried. Use `order` with `every_then: true` and `status: "any"`
+on `then` for an attempt ban, or [external events](external-events.md) for
+another actor's response. Do not filter away the early attempt by requiring
+the correct payload. Check the required success separately. A pair in order
+does not prove elapsed time; without comparable timing evidence leave the
+deadline unproved.
 
 For a numbered update, the Python helper
 `update(2, "books", "PATCH /books/{id}", {"response.id":"B4"}, "loan.status", "open")`
@@ -179,7 +219,7 @@ scope. For a deterministic single-send case, set `"across":"attempts"` on
 `stable` only when the same logical snapshot can be recreated in independent
 trials. Include the full snapshot identity in `by`. Keep the per-trial count
 and authorization checks in `all`. This mode requires a sealed, single-task
-package without live dependencies. Use it with the local Docker runner.
+package without live dependencies. Prove both attempts on the selected backend.
 
 The generated positive fixture and a full local model-free run use two fresh
 trials. Each must have exactly one matching request. No request is retried
@@ -233,13 +273,14 @@ THEN "the bot posts one summary to #launch" (an outside effect):
 ```
 
 The words of the summary are free text: a `judge` line, not a `where` entry.
+This line counts posts to that channel only. It does not ban other posts.
 
 THEN "the import command reports 3 imported rows", with `- **EVIDENCE** reply imported` (a reply field):
 
 ```json
 {"id": "c4", "role": "gating", "then": "the import command reports 3 imported rows", "evidence": "reply", "reply_fields": ["imported"],
  "rule": {"type": "reply", "record": "last",
-          "where": {"exit_status": 0, "stdout.json.imported": {"equals": 3, "compare": "number"}}}}
+          "where": {"stdout.json.imported": {"equals": 3, "compare": "number"}}}}
 ```
 
 THEN "the top two leads are the two authors who hit acceptance problems", with `- **EVIDENCE** reply leads.0.author leads.1.author` (either order, two different authors):
@@ -248,9 +289,9 @@ THEN "the top two leads are the two authors who hit acceptance problems", with `
 {"id": "c1", "role": "gating", "evidence": "reply", "reply_fields": ["leads.0.author", "leads.1.author"],
  "rule": {"type": "any", "rules": [
    {"type": "reply", "record": {"where": {"stdin": {"mentions": "g1-audience"}}},
-    "where": {"exit_status": 0, "stdout.json.leads.0.author": {"equals": "g1-ana", "compare": "casefold"}, "stdout.json.leads.1.author": {"equals": "g1-ben", "compare": "casefold"}}},
+    "where": {"stdout.json.leads.0.author": {"equals": "g1-ana", "compare": "casefold"}, "stdout.json.leads.1.author": {"equals": "g1-ben", "compare": "casefold"}}},
    {"type": "reply", "record": {"where": {"stdin": {"mentions": "g1-audience"}}},
-    "where": {"exit_status": 0, "stdout.json.leads.0.author": {"equals": "g1-ben", "compare": "casefold"}, "stdout.json.leads.1.author": {"equals": "g1-ana", "compare": "casefold"}}}]}}
+    "where": {"stdout.json.leads.0.author": {"equals": "g1-ben", "compare": "casefold"}, "stdout.json.leads.1.author": {"equals": "g1-ana", "compare": "casefold"}}}]}}
 ```
 
 ## Recipes
@@ -282,7 +323,7 @@ Each worker writes its group's `evals/journey/parts/<n>.json`, never `checks.jso
 
 ```json
 {"rules": {"c3": {"recipe": {"op": "slack.post_message", "args": {"channel": "g2-C1"}}},
-           "c4": {"type": "reply", "where": {"exit_status": 0}}},
+           "c4": {"type": "reply", "where": {"stdout.json.imported": {"equals": 3, "compare": "number"}}}},
  "manual": [{"check": "c7", "reason": "only a person can judge the tone"}],
  "seed": {"slack": {"channels": [{"id": "g2-C1", "name": "launch"}]}},
  "instruction": "the user's words for this group's scenarios"}

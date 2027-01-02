@@ -331,7 +331,7 @@
       protocolVersion: PROTOCOL,
       appInfo: { name: 'standup-report', version: '2.0.0' },
       appCapabilities: { availableDisplayModes: ['inline'] },
-    }, 60000).then((r) => { theme(r && r.hostContext); state.caps = (r && r.hostCapabilities) || {}; state.local = !!(r && r.hostInfo && r.hostInfo.name === 'standup'); notify('ui/notifications/initialized'); if (state.report || state.error) draw(); })
+    }, 60000).then((r) => { theme(r && r.hostContext); state.caps = (r && r.hostCapabilities) || {}; state.local = !!(r && r.hostInfo && r.hostInfo.name === 'standup'); document.documentElement.classList.toggle('is-local', state.local); notify('ui/notifications/initialized'); if (state.report || state.error) draw(); })
       .catch(() => notify('ui/notifications/initialized'));
   }
 })();

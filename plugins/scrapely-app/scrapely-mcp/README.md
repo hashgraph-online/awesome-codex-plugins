@@ -1,5 +1,7 @@
 # scrapely-mcp
 
+[![scrapely-app/scrapely-mcp MCP server](https://glama.ai/mcp/servers/scrapely-app/scrapely-mcp/badges/score.svg)](https://glama.ai/mcp/servers/scrapely-app/scrapely-mcp)
+
 <!-- mcp-name: ly.scrape/scrapely-mcp-server -->
 
 An [MCP](https://modelcontextprotocol.io) server for [Scrape.ly](https://scrape.ly). It gives AI agents and MCP clients

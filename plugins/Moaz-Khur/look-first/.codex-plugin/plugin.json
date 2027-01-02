@@ -1,6 +1,6 @@
 {
   "name": "look-first",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Working habits for any AI assistant or coding agent: work out what a short or messy request means, use what is already known about the user, show a short brief before costly work, look before answering, give the finished thing, check it before sending, and show what was checked.",
   "author": {
     "name": "Moaz-Khur",
@@ -28,6 +28,7 @@
     ],
     "websiteURL": "https://github.com/Moaz-Khur/look-first",
     "composerIcon": "./assets/logo.svg",
+    "logo": "./.claude-plugin/icon.png",
     "defaultPrompt": [
       "Look first, then fix this bug",
       "Check this answer before you send it"

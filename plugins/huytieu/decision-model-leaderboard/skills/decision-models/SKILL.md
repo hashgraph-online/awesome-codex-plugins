@@ -80,7 +80,7 @@ Run `npx -y decision-model-leaderboard pick "<task>"`, or call the MCP tool `pic
 | School and tutoring enquiry routing | SubQ Snap 1.3 | Jev 1.14 |
 | Job applicant pre-screen for shift work | SubQ Snap 1.3 (NLI 0.900) | Jev 1.14 |
 
-Default when nothing fits: SubQ Snap 1.3 (best accuracy and calibration in the 2026-12-10 benchmark, fastest median). Fallback through OpenRouter: Gemini Decision 1 (`google/gemini-decision-1`), the only one that accepts audio, video and PDF.
+Default when nothing fits: SubQ Snap 1.3 (best accuracy and calibration in the 2026-12-10 benchmark, fastest median). Fallback through OpenRouter: Gemini Decision 2 (`google/gemini-decision-2`, released 2026-12-15, same price as Decision 1), the only family that accepts audio, video and PDF. Rows above that name Gemini Decision 1 were measured on 2026-12-10; on our 2026-12-16 rerun Decision 2 matched it on text and scored higher on photos and audio (`bench/results.md`, `bench/media/results.md`).
 
 ## Question types
 
@@ -117,7 +117,7 @@ curl -s https://openrouter.ai/api/alpha/decisions \
   -H "Content-Type: application/json" \
   -H "HTTP-Referer: https://github.com/huytieu/decision-model-leaderboard" \
   -H "X-OpenRouter-Title: Decision Model Leaderboard" \
-  -d '{"model":"google/gemini-decision-1","state":"Battery died in two days.",
+  -d '{"model":"google/gemini-decision-2","state":"Battery died in two days.",
        "questions":{"neg":{"type":"noul","instructions":"The review is negative."}}}'
 ```
 

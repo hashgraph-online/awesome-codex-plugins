@@ -196,8 +196,9 @@ hold (a DM, a single button) and say what was skipped.
   description, and image, and image alt text.
 - **Structured data notes:** hand the page type and the visible facts to
   suede-seo-audit or the build for JSON-LD. Markup must match visible text.
-  Google shows FAQ rich results only for authoritative government and health
-  sites, so FAQ markup is for machine readability, not a SERP feature.
+  Google retired FAQ rich results in May 2026. FAQPage can still describe visible
+  questions and answers; it does not earn a Google search feature. See the
+  [Search documentation updates](https://developers.google.com/search/updates).
 - **No special AI files required.** Google states that AI Overviews and AI Mode
   need no extra markup or AI text files; pages must be indexed and eligible for
   a snippet (https://developers.google.com/search/docs/appearance/ai-features).

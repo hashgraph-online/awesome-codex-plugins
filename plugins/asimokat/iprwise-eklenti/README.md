@@ -8,17 +8,18 @@
 
 ![IPRwise](assets/iprwise-512.png)
 
-This repository connects AI coding tools, IDEs, and desktop agents to **[IPRwise](https://www.iprwise.com)** ([iprwise.com/ai](https://www.iprwise.com/ai)), the global network of IP lawyers and trademark/patent attorneys for brand, patent, and industrial design protection, via the hosted remote MCP server at `https://www.iprwise.com/mcp` (**28 read-only tools**, **5 skills**, and always-on citation guardrails).
+This repository connects AI coding tools, IDEs, and desktop agents to **[IPRwise](https://www.iprwise.com)** ([iprwise.com/ai](https://www.iprwise.com/ai)), the global network of IP lawyers and trademark/patent attorneys for brand, patent, and industrial design protection, via the hosted remote MCP server at `https://www.iprwise.com/mcp` (**32 read-only tools**, **5 skills**, and always-on citation guardrails).
 
 Multiple plugin manifests live side by side in this single repository so each client reads its native format automatically. For Claude's dedicated plugin marketplace format, see [asimokat/iprwise-claude-eklenti](https://github.com/asimokat/iprwise-claude-eklenti).
 
-**Türkçe:** [kurulum ve özet aşağıda](#türkçe)
+**Languages:** **English** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Türkçe](#türkçe)
 
 ## What is inside
 
 | File / Folder | Purpose |
 |---|---|
 | `.antigravity-plugin/plugin.json`, `mcp_config.json`, `assets/antigravity-logo.png` | Native Google Antigravity plugin manifest, remote MCP config, and padded 128×128 icon. |
+| `kimi.plugin.json`, `.kimi-plugin/locales/*.json` | Native Moonshot AI Kimi Code CLI / Kimi Desktop / Kimi Work plugin manifest with localized EN, ZH, JA, KO, and TR metadata. |
 | `gemini-extension.json` | Native extension manifest for Gemini CLI and Qwen Code. |
 | `plugin.json`, `mcp.json` | Agent Plugins manifest and Streamable HTTP MCP config for OpenAI Codex, GitHub Copilot, Cursor, and Kiro Powers. |
 | `rules/AGENTS.md` | Always-on verification rules (never invent deadlines, official fees, POA rules, treaty dates, or attorney contact details; cite official sources). |
@@ -42,6 +43,7 @@ Multiple plugin manifests live side by side in this single repository so each cl
 | **VS Code / GitHub Copilot** | Copilot CLI: `copilot plugin install asimokat/iprwise-eklenti`. In VS Code `.vscode/mcp.json`: `{"servers": {"iprwise": {"type": "http", "url": "https://www.iprwise.com/mcp"}}}`. |
 | **Gemini CLI** | `gemini extensions install https://github.com/asimokat/iprwise-eklenti` |
 | **Qwen Code** | `qwen extensions install asimokat/iprwise-eklenti` |
+| **Kimi Code CLI / Kimi Desktop** | Run `/plugins install https://github.com/asimokat/iprwise-eklenti` then `/reload` (includes EN/ZH/JA/KO/TR locales), or `kimi mcp add --transport http iprwise https://www.iprwise.com/mcp`. |
 | **Codex CLI** | `codex plugin marketplace add asimokat/iprwise-eklenti` |
 | **Windsurf** | In `~/.codeium/windsurf/mcp_config.json`, add `{"mcpServers": {"iprwise": {"serverUrl": "https://www.iprwise.com/mcp"}}}` (or use the `npx -y mcp-remote https://www.iprwise.com/mcp` bridge). |
 | **Cline** | Tell Cline: *"Install the IPRwise MCP server following `llms-install.md` in `https://github.com/asimokat/iprwise-eklenti`"*, then click **Authenticate** in Cline's MCP Servers panel. |
@@ -49,12 +51,12 @@ Multiple plugin manifests live side by side in this single repository so each cl
 | **Zed** | Add `iprwise` under `context_servers` in Zed `settings.json` using `"command": {"path": "npx", "args": ["-y", "mcp-remote", "https://www.iprwise.com/mcp"]}`. |
 | **Goose** | Run `goose configure` → **Add Extension** → **Remote Extension (Streamable HTTP)** → URL `https://www.iprwise.com/mcp`, or add to `~/.config/goose/config.yaml`. |
 | **DeepSeek Harness** | Generate a Personal MCP API Key (`iprw_key_...`) at [iprwise.com/ai](https://www.iprwise.com/ai), then run `powershell -ExecutionPolicy Bypass -File deepseek-harness\kur.ps1` (Windows) or `bash deepseek-harness/kur.sh` (macOS/Linux) and fully restart DeepSeek Harness. |
-| **xAI Grok API, Groq API, Mistral, Perplexity, LibreChat, Open WebUI** | Connect `https://www.iprwise.com/mcp` via OAuth (Mistral Le Chat, Perplexity) or pass `Authorization: Bearer iprw_key_...` (generated at [iprwise.com/ai](https://www.iprwise.com/ai)). |
-| **Poe, Coze, Dify, n8n, Make, Custom GPT Actions** | Import the OpenAPI 3.1 schema `https://www.iprwise.com/openapi.json` (8 zero-auth endpoints + 28-tool `/api/mcp/tools/{toolName}` REST bridge). |
+| **Cherry Studio, Chatbox, LobeChat, ModelScope, xAI Grok API, Groq API, Mistral, Perplexity, LibreChat, Open WebUI** | Connect `https://www.iprwise.com/mcp` via Streamable HTTP OAuth (Mistral Le Chat, Perplexity, Cherry Studio, LobeChat) or pass `Authorization: Bearer iprw_key_...` (generated free at [iprwise.com/ai](https://www.iprwise.com/ai)). |
+| **Dify, Coze, Poe, n8n, Make, Custom GPT Actions** | Install from the official Dify / Coze plugin marketplaces, or import the OpenAPI 3.1 schema `https://www.iprwise.com/openapi.json` (8 zero-auth endpoints + 32-tool `/api/mcp/tools/{toolName}` REST bridge). |
 
-### Tools (28 read-only tools)
+### Tools (32 read-only tools)
 
-The server exposes 28 tools at `https://www.iprwise.com/mcp`. Every tool is strictly read-only (`readOnlyHint: true`, `destructiveHint: false`); none modifies user profiles, watch lists, directory entries, or tasks.
+The server exposes 32 tools at `https://www.iprwise.com/mcp`. Every tool is strictly read-only (`readOnlyHint: true`, `destructiveHint: false`); none modifies user profiles, watch lists, directory entries, or tasks.
 
 **Reference, directory and marketplace (7)**
 
@@ -81,6 +83,15 @@ The server exposes 28 tools at `https://www.iprwise.com/mcp`. Every tool is stri
 |---|---|---|
 | `epo_patent_search` | Searches 100M+ worldwide patent publications (`EP`, `WO`, `US`, `CN`, `JP`, `KR`, `DE`, `GB`, `TR`, etc.) via official EPO Open Patent Services (OPS v3.2) by title/abstract keywords, applicant, inventor, IPC/CPC class, country code, date range, or raw CQL, returning bibliographic summaries and Espacenet links. | yes |
 | `epo_patent_dossier` | Complete patent dossier for any publication number (`EP1000000A1`, `WO2025012345A1`, `US10123456B2`, `TR202012345A2`): bibliographic record & abstract, INPADOC worldwide patent family + major-hub coverage/gap snapshot, and INPADOC legal status events (grants, national phase entries, EP validations, lapses) with official Espacenet links. | yes |
+
+**Official USPTO TSDR, TTAB and Patent File Wrapper tools (4)**
+
+| Tool | What it returns | Read-only |
+|---|---|---|
+| `uspto_trademark_status` | Live United States federal trademark status, owners, attorney of record, Nice classes, goods and services, key dates, and prosecution history by USPTO Serial Number or Registration Number via official USPTO TSDR. | yes |
+| `uspto_trademark_proceedings` | Searches United States Trademark Decisions and Proceedings, including Trademark Modernization Act (TMA) Expungement and Reexamination, Petitions to the Director, and TTAB proceedings. | yes |
+| `uspto_patent_search` | Searches United States patent applications and granted patents via official USPTO Patent File Wrapper data by keywords, applicant, inventor, CPC symbol, patent or application number, status, or filing date range. | yes |
+| `uspto_patent_dossier` | Complete United States Patent File Wrapper dossier for any application or granted patent number: examiner and art unit metadata, recorded patent assignments, parent and child continuity, and prosecution transactions. | yes |
 
 **WIPO Madrid, Hague and PCT data (12)**
 
@@ -142,7 +153,7 @@ Ask your assistant: `"Is Türkiye a member of the Madrid Protocol, and since whe
 - **Remote MCP only:** This plugin connects solely to `https://www.iprwise.com/mcp` over HTTPS. It bundles no local servers, binaries, or lifecycle hooks.
 - **No query-text logging:** Question text and tool arguments are not stored. Server logs record only tool name, duration, response size, error flag, client name, and a shortened account ID.
 - **WIPO MGS lookups:** `madrid_goods_services` sends only the goods and services terms of the call to WIPO's Madrid Goods & Services Manager (`webaccess.wipo.int`); nothing about your account is sent. Answers are kept in server memory for up to 12 hours so a repeated lookup does not ask WIPO again.
-- **Read-only scope:** All 28 tools have `readOnlyHint: true`. The connector cannot edit your profile or watch list and cannot access private messages, private task attachments, or payment details.
+- **Read-only scope:** All 32 tools have `readOnlyHint: true`. The connector cannot edit your profile or watch list and cannot access private messages, private task attachments, or payment details.
 - **Retention & rate limits:** Daily call counters (300 calls/day per account; within that, up to 20 calls/day for directory tools (`find_attorneys`, `attorney_profile`; `find_attorneys` pagination `offset <= 200`), up to 60/day per live search tool, and up to 30/day for `madrid_goods_services` (at most 30 terms per call), resetting at 00:00 UTC) expire after 12 months; OAuth codes/tokens are stored only as SHA-256 hashes and purged within 30 days of expiry.
 - **Policies & support:** [AI Overview](https://www.iprwise.com/ai) · [FAQ & Support](https://www.iprwise.com/legal?doc=faq) (`info@iprwise.com`) · [Privacy Policy (Section 4)](https://www.iprwise.com/privacy) · [Terms of Service](https://www.iprwise.com/terms)
 
@@ -162,7 +173,7 @@ The attorney directory tools (`find_attorneys` and `attorney_profile`) return pu
 
 ## Türkçe
 
-Bu depo, [IPRwise](https://www.iprwise.com) ([iprwise.com/ai](https://www.iprwise.com/ai)) küresel marka koruma, fikri mülkiyet avukatları ve marka/patent vekilleri ağını, WIPO ve Avrupa Patent Ofisi (EPO OPS v3.2) veri araçlarını tüm modern yapay zekâ istemcilerine bağlayan çok biçimli eklentidir (`https://www.iprwise.com/mcp` üzerinde **28 salt okunur alet**, **5 skill** ve her zaman açık doğrulama kuralları). Claude'un kendi eklenti pazarı biçimi için: [asimokat/iprwise-claude-eklenti](https://github.com/asimokat/iprwise-claude-eklenti).
+Bu depo, [IPRwise](https://www.iprwise.com) ([iprwise.com/ai](https://www.iprwise.com/ai)) küresel marka koruma, fikri mülkiyet avukatları ve marka/patent vekilleri ağını, WIPO, ABD Patent ve Marka Ofisi (USPTO TSDR / Patent File Wrapper) ve Avrupa Patent Ofisi (EPO OPS v3.2) veri araçlarını tüm modern yapay zekâ istemcilerine bağlayan çok biçimli eklentidir (`https://www.iprwise.com/mcp` üzerinde **32 salt okunur alet**, **5 skill** ve her zaman açık doğrulama kuralları). Claude'un kendi eklenti pazarı biçimi için: [asimokat/iprwise-claude-eklenti](https://github.com/asimokat/iprwise-claude-eklenti).
 
 ### Hızlı Kurulum (Türkçe)
 
@@ -171,7 +182,7 @@ Bu depo, [IPRwise](https://www.iprwise.com) ([iprwise.com/ai](https://www.iprwis
 | **Claude** (`claude.ai`, Masaüstü, Claude Code) | Resmî Anthropic Claude Dizini: **[claude.ai/directory/connectors/iprwise](https://claude.ai/directory/connectors/iprwise)** veya skill paketiyle `asimokat/iprwise-claude-eklenti` pazarını ekleyin ya da `claude mcp add --transport http --scope user iprwise https://www.iprwise.com/mcp` çalıştırın. |
 | **ChatGPT** | [ChatGPT'de IPRwise](https://chatgpt.com/plugins/plugin_asdk_app_6add4fdcfe108191b262e938b47ad7a1) sayfasından kurup IPRwise hesabınızla giriş yapın. |
 | **Google Antigravity** | `agy plugin install https://github.com/asimokat/iprwise-eklenti` |
-| **Gemini CLI / Qwen Code** | `gemini extensions install https://github.com/asimokat/iprwise-eklenti` · `qwen extensions install asimokat/iprwise-eklenti` |
+| **Gemini CLI / Qwen Code / Kimi** | `gemini extensions install https://github.com/asimokat/iprwise-eklenti` · `qwen extensions install asimokat/iprwise-eklenti` · Kimi: `/plugins install https://github.com/asimokat/iprwise-eklenti` |
 | **Codex CLI / Copilot CLI** | `codex plugin marketplace add asimokat/iprwise-eklenti` · `copilot plugin install asimokat/iprwise-eklenti` |
 | **Kiro** | Powers → Add Custom Power → `https://github.com/asimokat/iprwise-eklenti` |
 | **Cline** | Cline'a `https://github.com/asimokat/iprwise-eklenti` deposundaki `llms-install.md` dosyasına göre kurmasını söyleyin ve **Authenticate** düğmesine basın. |
@@ -180,7 +191,7 @@ Bu depo, [IPRwise](https://www.iprwise.com) ([iprwise.com/ai](https://www.iprwis
 | **xAI Grok API, Groq API, Mistral, Perplexity, LibreChat, Open WebUI** | `https://www.iprwise.com/mcp` adresine OAuth (Mistral, Perplexity) veya `Authorization: Bearer iprw_key_...` başlığıyla bağlanın. |
 | **Poe, Coze, Dify, n8n, Make, Custom GPT Actions** | OpenAPI 3.1 şemasını içe aktarın: `https://www.iprwise.com/openapi.json` |
 
-İlk kullanımda tarayıcıda `iprwise.com` onay sayfası açılır; ücretsiz bir IPRwise hesabıyla (Google, LinkedIn, Microsoft veya e-posta) giriş yapıp **İzin ver** (`Allow`) demeniz yeterlidir. 28 aletin tamamı salt okunurdur; soru metinleri ve alet parametreleri kaydedilmez ([KVKK ve Gizlilik, Bölüm 4](https://www.iprwise.com/kvkk)). `madrid_goods_services` mal ve hizmet ifadelerini WIPO'nun Madrid Mal ve Hizmet Yöneticisi'nde (MGS) canlı arar; WIPO'ya yalnız sorulan terimler gider.
+İlk kullanımda tarayıcıda `iprwise.com` onay sayfası açılır; ücretsiz bir IPRwise hesabıyla (Google, LinkedIn, Microsoft veya e-posta) giriş yapıp **İzin ver** (`Allow`) demeniz yeterlidir. 32 aletin tamamı salt okunurdur; soru metinleri ve alet parametreleri kaydedilmez ([KVKK ve Gizlilik, Bölüm 4](https://www.iprwise.com/kvkk)). `madrid_goods_services` mal ve hizmet ifadelerini WIPO'nun Madrid Mal ve Hizmet Yöneticisi'nde (MGS) canlı arar; WIPO'ya yalnız sorulan terimler gider.
 
 **Vekil dizini kaynakları, hukuki sebep ve çıkış (opt-out):** `find_attorneys` ve `attorney_profile`, doğrulanmış IPRwise üyeleri (açık rıza ve sözleşme ifası — GDPR m. 6(1)(a)/(b), KVKK m. 5(1), 5(2)(c)) ile EPO, EAPO ve kamuya açık mesleki listelerden derlenen kamusal vekil kayıtlarını (meşru menfaat / alenileştirilmiş veri — GDPR m. 6(1)(f), KVKK m. 5(2)(d)/(f)) gösterir; ham e-posta veya telefon döndürmez. Listelenen her kişi kendi profil sayfasındaki (`https://www.iprwise.com/directory/<slug>`) **Request removal** formuyla veya **`info@iprwise.com`** adresine yazarak kaydını anında gizleyebilir/sildirebilir.
 
