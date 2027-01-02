@@ -45,6 +45,15 @@ kernel:
    - `main` / `master`: **STOP. AskUserQuestion required.** (NEXUS I0.8)
    - Detached HEAD or unexpected state: stop; investigate.
    - (gate: push rejected / non-fast-forward → surface to user; do NOT force-push)
+   - For a PR being merged, read its required-check verdict after the push. Use the PR
+     checks box to identify whether GitHub evaluates the latest head commit or the test
+     merge commit; require satisfied checks on that commit. Earlier green runs do not
+     qualify. If a required check is absent or pending, hold the merge and investigate
+     its trigger (including `merge_group` for merge queues).
+     After adding a PR to a merge queue, check the required results on the queue's
+     temporary merge-group commit, whose SHA differs from the PR head; wait for the
+     queue outcome before reporting the PR merged.
+     ([GitHub troubleshooting](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks))
 
 5. **Version + Tag** *(on a release)*
    - Semver: patch=fix, minor=feature or behavior-preserving refactor, major=breaking. Confirm the number with the user.

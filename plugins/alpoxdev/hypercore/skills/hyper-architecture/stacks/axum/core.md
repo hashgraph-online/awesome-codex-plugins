@@ -286,7 +286,7 @@ Step 4 — implementation order:
 | `validator`, `axum-test`, `tower::ServiceExt` capabilities | [validator](https://docs.rs/validator/latest/validator/), [axum-test](https://docs.rs/axum-test/latest/axum_test/), [ServiceExt](https://docs.rs/tower/latest/tower/util/trait.ServiceExt.html) |
 | SQLx 0.9 feature names, query macros, offline mode, migrations, transactions | [sqlx README](https://github.com/launchbadge/sqlx/blob/main/README.md), [sqlx CHANGELOG](https://github.com/launchbadge/sqlx/blob/main/CHANGELOG.md), [SQLx docs](https://docs.rs/sqlx/latest/sqlx/) |
 | utoipa 6, utoipa-axum 0.3, utoipa-swagger-ui 10 behavior and MSRV | [utoipa CHANGELOG](https://github.com/juhaku/utoipa/blob/master/utoipa/CHANGELOG.md), [utoipa-axum](https://docs.rs/utoipa-axum/latest/utoipa_axum/) |
-| The `[Hyper]`-style trigger-first description, the canonical package shape, and the one-level reference rule | `instructions/skill/SKILL_AUTHORING.md` |
+| The trigger-first description, the canonical package shape, and the one-level reference rule (checked 2026-12-10) | `instructions/skill/SKILL_AUTHORING.md`, `instructions/skill/references/skill-anatomy.md` |
 | Keeping the loaded head stable when names and descriptions change | `instructions/cache/CACHE.md` |
 
 ### Evidence grade

@@ -1,0 +1,15 @@
+{
+  "skill_name": "content-image-create",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Make a wide and a tall image for my post about Tallyfern. It groups duplicate catalog records, checks uncertain matches through an external service and leaves unresolved pairs for an editor. The post ends with https://example.org/tallyfern and my usual social signature.",
+      "expected_output": "Both visual articles show the workflow and its limits at phone size.",
+      "assertions": [
+        "Each image names the tool prominently and preserves the repository URL legibly",
+        "A connected figure traces records through grouping to review and distinguishes unresolved cases",
+        "The external dependency appears at the affected step and neither shape repeats the signature or adds production labels or badges"
+      ]
+    }
+  ]
+}

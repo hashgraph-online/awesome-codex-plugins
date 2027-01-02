@@ -1,0 +1,45 @@
+{
+  "name": "openingsfirst",
+  "version": "2.1.0",
+  "description": "Search fresh jobs from 150,000+ company career pages in the US and India, tailor a résumé, find who to email and track applications, through the hosted OpeningsFirst MCP server.",
+  "author": {
+    "name": "OpeningsFirst",
+    "email": "hello@openingsfirst.com",
+    "url": "https://openingsfirst.com"
+  },
+  "homepage": "https://openingsfirst.com/how-it-works",
+  "repository": "https://github.com/arpitpatel25/openingsfirst-mcp",
+  "license": "MIT",
+  "keywords": [
+    "jobs",
+    "job-search",
+    "career",
+    "resume",
+    "visa-sponsorship",
+    "mcp"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "OpeningsFirst",
+    "shortDescription": "Jobs from company career pages",
+    "longDescription": "OpeningsFirst reads the official career pages of 150,000+ employers in the United States and India every day. Search by role, level, place, pay, skills or company, check US visa sponsors, tailor a résumé to a job, find who to email and track applications. It needs an OpeningsFirst account (OAuth sign-in); a new account gets one full application free, then a membership is needed. Applications are sent on the employer's own site.",
+    "developerName": "OpeningsFirst",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://openingsfirst.com/how-it-works",
+    "privacyPolicyURL": "https://openingsfirst.com/privacy",
+    "termsOfServiceURL": "https://openingsfirst.com/terms",
+    "defaultPrompt": [
+      "Director of Product jobs in New York posted this week",
+      "Data analyst jobs in Austin at companies that sponsor H-1B visas",
+      "Tailor my résumé to this job and tell me who to email"
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  }
+}

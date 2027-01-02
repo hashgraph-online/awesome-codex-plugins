@@ -1,0 +1,36 @@
+{
+  "name": "clockgrove",
+  "interface": {
+    "displayName": "Clockgrove"
+  },
+  "plugins": [
+    {
+      "name": "pendulum",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/clockgrove/pendulum.git",
+        "path": "./plugin",
+        "ref": "main"
+      },
+      "description": "Tell your coding agent (Claude Code, Codex or Copilot CLI) what you want: it writes and files a GitHub issue. Say start and walk away: an agent builds it and opens the pull request, a second agent reviews it, and your CI and merge queue land it.",
+      "homepage": "https://github.com/clockgrove/pendulum#readme",
+      "keywords": [
+        "claude-code",
+        "codex",
+        "copilot",
+        "github",
+        "github-actions",
+        "issue-to-pr",
+        "coding-agent",
+        "autonomous",
+        "code-review",
+        "merge-queue"
+      ],
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_USE"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

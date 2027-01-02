@@ -1,0 +1,58 @@
+{
+  "name": "b2b-prospecting",
+  "version": "1.0.1",
+  "description": "Look up companies, shortlist agencies and enrich B2B lead lists from your AI agent: company facts from LinkedIn company pages and business fields from public LinkedIn profiles, from links the user supplies and without a LinkedIn login; agency shortlists from Clutch with hourly rate, minimum project size, team size, rating and review count; pain points and strengths from agency reviews the user may use; AI company data with a fit score, reasons, confidence, source links and opener drafts for a lead list; and a throwaway email domain check. For lawful B2B use only: it never searches for people, never screens candidates, tenants or borrowers, never guesses emails or phone numbers, never shows photos, posts or reviewer names, and never sends messages. AI-enriched values are model output, not verified facts. Pay per result on your Apify account.",
+  "author": {
+    "name": "FuelMyAgent",
+    "email": "info@fuelmyagent.com",
+    "url": "https://fuelmyagent.com"
+  },
+  "homepage": "https://github.com/FuelMyAgent/b2b-prospecting#readme",
+  "repository": "https://github.com/FuelMyAgent/b2b-prospecting",
+  "license": "MIT",
+  "keywords": [
+    "b2b prospecting",
+    "sales prospecting",
+    "lead enrichment",
+    "linkedin company data",
+    "linkedin profile",
+    "account research",
+    "firmographic data",
+    "icp score",
+    "lead scoring",
+    "lead list",
+    "crm enrichment",
+    "agency finder",
+    "clutch",
+    "agency reviews",
+    "hourly rates",
+    "vendor shortlist",
+    "disposable email",
+    "email domain check",
+    "outreach",
+    "apify"
+  ],
+  "interface": {
+    "displayName": "B2B Prospecting",
+    "shortDescription": "Company lookup, agencies and lead enrichment",
+    "longDescription": "Look up companies, shortlist agencies and enrich B2B lead lists from your AI agent: company facts from LinkedIn company pages and business fields from public LinkedIn profiles, from links the user supplies and without a LinkedIn login; agency shortlists from Clutch with hourly rate, minimum project size, team size, rating and review count; pain points and strengths from agency reviews the user may use; AI company data with a fit score, reasons, confidence, source links and opener drafts for a lead list; and a throwaway email domain check. For lawful B2B use only: it never searches for people, never screens candidates, tenants or borrowers, never guesses emails or phone numbers, never shows photos, posts or reviewer names, and never sends messages. AI-enriched values are model output, not verified facts. Pay per result on your Apify account. Includes 6 skills (agency-finder, agency-review-analysis, disposable-email-check, lead-enrichment, linkedin-lookup, prospecting-cost-estimate) and Apify's hosted MCP server limited to FuelMyAgent's Actors. Every paid skill shows the cost and waits for your yes before the first paid run. After installing, run `codex mcp login prospecting-data` to sign in to Apify in the browser.",
+    "developerName": "FuelMyAgent",
+    "category": "Business & Operations",
+    "capabilities": [
+      "Read"
+    ],
+    "defaultPrompt": [
+      "Shortlist 10 web development agencies in Denver from Clutch.",
+      "Add industry, size and a fit score to my list of company domains.",
+      "Which of these sign-up email domains are disposable?"
+    ],
+    "websiteURL": "https://github.com/FuelMyAgent/b2b-prospecting#readme",
+    "privacyPolicyURL": "https://github.com/FuelMyAgent/b2b-prospecting#data-and-privacy",
+    "termsOfServiceURL": "https://github.com/FuelMyAgent/b2b-prospecting/blob/main/LICENSE",
+    "brandColor": "#854D0E",
+    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/icon.png"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

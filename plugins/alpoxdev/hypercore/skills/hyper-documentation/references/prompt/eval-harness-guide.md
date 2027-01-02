@@ -24,6 +24,8 @@ Each line is a JSON object:
   "id": "unique-id",
   "category": "positive",
   "prompt": "User request or harness input",
+  "runs": 3,
+  "aggregation": "all runs pass",
   "expected": {
     "must": ["observable required behavior"],
     "mustNot": ["observable forbidden behavior"]
@@ -80,7 +82,7 @@ Score each case deterministically:
 - `fail`: one or more `expected.must` items are missing, or any `expected.mustNot` item is violated.
 - `blocked`: the candidate output or required evidence is missing, unparsable, or insufficient to judge.
 
-Report run score as `passed_cases / total_cases`, with `blocked` counted as non-pass. Do not award partial credit inside a case; add a new case when a separate behavior deserves independent weight.
+Report run score as `passed_cases / total_cases`, with `blocked` counted as non-pass. A multi-component case also records partial credit (observed `must` items over all of them), so a half-working result is distinguishable from an immediate failure; partial credit never turns a `fail` into a `pass`.
 
 ## Judge Calibration
 

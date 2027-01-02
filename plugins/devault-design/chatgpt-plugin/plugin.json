@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "devault",
-  "version": "1.0.1",
-  "description": "Search and study real UI design references, analyze design patterns, and fetch ready-made design systems from the Devault library.",
+  "version": "1.1.0",
+  "description": "Search and study real UI design references, analyze design patterns, fetch ready-made design systems, and add Devault's React components, gradients, ASCII art and icons to the page you are building.",
   "author": {
     "name": "HYDRANODE LTD",
     "email": "founder@devault.design",
@@ -17,14 +17,19 @@
     "ux",
     "design-references",
     "design-systems",
-    "research"
+    "research",
+    "react",
+    "react-components",
+    "tailwind",
+    "gradients",
+    "icons"
   ],
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "Devault",
         "shortDescription": "UI research and design systems",
-        "longDescription": "Devault is a library of UI design references: screens from real websites and mobile apps, complete user flows, marketing emails, year-by-year redesigns and original interface concepts, each tagged by platform, industry, screen type and components.\n\nWith this plugin, ChatGPT and Codex can research that library while you work:\n- Search screens by description, and narrow by platform, industry, screen type or company.\n- Analyze a design pattern across the library: how common it is, where it appears and which components go with it.\n- Have the assistant study a screen at a readable size and describe it, or find screens that look like one you picked. Every screen comes with a link that opens it on devault.design.\n- Fetch a ready-made design system (palette, contrast grades, type scale, spacing) as DESIGN.md, Tailwind v4, CSS variables, shadcn/ui, design tokens, Figma variables, SwiftUI, Android XML or an image prompt.\n\nIt is for designers, developers and product teams who want a decision to rest on how shipped products look.\n\nGood to know: the plugin only reads, and cannot change anything in your Devault account. Screens are references for study and inspiration; the companies shown are not affiliated with Devault. A search returns one page of results, and the number of images is limited per day. You need a Devault account whose plan includes MCP access.",
+        "longDescription": "Devault is a library of UI design references: screens from real websites and mobile apps, complete user flows, marketing emails, year-by-year redesigns and original interface concepts, each tagged by platform, industry, screen type and components. It also has ready-made design systems, and parts of Devault's own to build with: React components, gradients, ASCII art and icons.\n\nWith this plugin, ChatGPT and Codex can use that library while you work.\n\nResearch:\n- Search screens by description, and narrow by platform, industry, screen type or company.\n- Analyze a design pattern across the library: how common it is, where it appears and which components go with it.\n- Have the assistant study a screen at a readable size and describe it, or find screens that look like one you picked. Every screen comes with a link that opens it on devault.design.\n\nBuild:\n- Fetch a ready-made design system (palette, contrast grades, type scale, spacing) as DESIGN.md, Tailwind v4, CSS variables, shadcn/ui, design tokens, Figma variables, SwiftUI, Android XML or an image prompt.\n- Find a React component by what it is for, such as an AI chat input, a date range picker, a sidebar or a data table, and add it to your project in your own colors. One command writes its files; where no command can be run, you get the code. The components need React 19 and Tailwind CSS 4, and no other package.\n- Find a gradient, a piece of ASCII art, an animated gradient or an icon for the page, as a file to download.\n\nIt is for designers, developers and product teams who want a decision to rest on how shipped products look, and good parts to build it with.\n\nThings to ask: \"Find onboarding screens from fintech apps.\" \"Get a dark dashboard design system as Tailwind tokens.\" \"Add a date range picker from Devault to this page, in our brand color.\" \"Find a dark violet gradient for this hero.\"\n\nGood to know: the plugin only reads, and cannot change anything in your Devault account. Screens are references for study and inspiration; the companies shown are not affiliated with Devault. The React components and visual assets are for use in your own and your clients' work, as Devault's terms describe. A search returns one page of results, and the number of images is limited per day. You need a Devault account whose plan includes MCP access.",
         "developerName": "HYDRANODE LTD",
         "category": "Creativity",
         "capabilities": [
@@ -32,7 +37,9 @@
           "Analyze design patterns",
           "Find similar screens",
           "Study screens in detail",
-          "Fetch design systems"
+          "Fetch design systems",
+          "Find React components and add them to a project",
+          "Find gradients, ASCII art and icons for a page"
         ],
         "websiteURL": "https://devault.design",
         "supportURL": "https://devault.design/support",
@@ -103,7 +110,7 @@
         "commerce_description": "This plugin does not sell products or process payments. It reads from the library with the user's existing Devault account."
       },
       "publication": {
-        "release_notes": "First release: search and pattern analysis over Devault's UI references, detailed looks at individual screens, similar-screen lookup, and ready-made design systems in nine export formats."
+        "release_notes": "New since the first release: two kinds of parts to build a page with.\n\nReact components (search_components, get_component). Finds one of Devault's React components by what it is for, and gets it ready for a project: a command that writes its files, the steps left, an example, its props and its keyboard, in the page's own colors. The code itself is returned when it is asked for, where no command can be run. Try: \"Find a React date range picker in Devault. When would I use it?\" and \"Get Devault's Switch component in teal, with its code.\"\n\nVisual assets (search_assets). Finds a gradient, a piece of ASCII art, an animated gradient or an icon made by Devault, as a file to download. Try: \"Find a dark violet gradient in Devault for a hero background.\"\n\nA new skill, add-components-and-assets, covers both, and get-started introduces them. The package now also says how the server signs people in (OAuth, with dynamic client registration). Every tool still only reads.\n\nThe five test cases and the video are the first release's."
       }
     }
   }

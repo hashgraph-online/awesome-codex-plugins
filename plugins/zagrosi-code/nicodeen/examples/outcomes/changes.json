@@ -1,0 +1,5 @@
+[
+  {"id":"change-41","reverted":false,"latency_ms":104,"interventions":0,"defects":["duplicate-trigger"],"reproduce_ms":3200},
+  {"id":"change-42","reverted":true,"latency_ms":112,"interventions":1,"defects":["duplicate-trigger"],"reproduce_ms":1900},
+  {"id":"change-43","reverted":null,"interventions":0,"defects":[]}
+]

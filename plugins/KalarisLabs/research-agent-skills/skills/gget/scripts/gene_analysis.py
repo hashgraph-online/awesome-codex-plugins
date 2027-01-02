@@ -6,7 +6,6 @@ Quick analysis of a gene: search, info, sequences, expression, and enrichment
 
 import argparse
 import sys
-import gget
 
 
 def fasta_text(sequences):
@@ -32,6 +31,8 @@ def analyze_gene(gene_name, species="homo_sapiens", output_prefix=None):
         species: Species name (default: homo_sapiens)
         output_prefix: Prefix for output files (default: gene_name)
     """
+    import gget
+
     if output_prefix is None:
         output_prefix = gene_name.lower()
 
@@ -160,6 +161,12 @@ def main():
     )
 
     args = parser.parse_args()
+
+    try:
+        import gget  # noqa: F401
+    except ImportError as e:
+        print(f"Error: {e}. Install gget with: uv pip install gget", file=sys.stderr)
+        sys.exit(1)
 
     try:
         success = analyze_gene(args.gene, args.species, args.output)

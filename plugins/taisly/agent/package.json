@@ -1,7 +1,7 @@
 {
   "name": "@taisly/agent",
-  "version": "0.3.2",
-  "description": "Free AI-first agent kit for publishing short-form videos to TikTok, Instagram Reels, YouTube Shorts, X, and Facebook through Taisly.",
+  "version": "0.4.7",
+  "description": "Free AI-first agent kit for publishing short-form videos to TikTok, Instagram Reels, YouTube Shorts, X, Facebook, Threads, and Telegram through Taisly.",
   "type": "module",
   "main": "src/index.js",
   "mcpName": "io.github.taisly/agent",

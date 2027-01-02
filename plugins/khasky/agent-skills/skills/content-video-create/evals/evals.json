@@ -1,0 +1,144 @@
+{
+  "skill_name": "content-video-create",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "For my post about a latch releasing a spring, show me three looks for the same reveal. I want to choose before you animate.",
+      "expected_output": "A labeled comparison of the release with a recommendation, followed by a pause.",
+      "assertions": [
+        "The same state and words are visible in three rendered alternatives",
+        "The alternatives change staging or material and explain how motion would differ",
+        "No final movie or paid generation is started"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Быстро сделай только вертикальный черновик на 12 секунд. В посте шарик ударяет по рычагу, рычаг поднимает заслонку. Стиль бумажный театр, без звука.",
+      "expected_output": "A playable silent vertical draft and editable source, with the contact checked at delivery cadence.",
+      "assertions": [
+        "Only the requested look and aspect are developed",
+        "The draft lasts 12 seconds and has no audio stream",
+        "The lever moves at contact and the gate follows the lever",
+        "The report distinguishes draft checks from deferred finishing and gives the preview path"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Keep the approved wide and tall edits. The hinge at 4 seconds slides off its mount. Fix that motion only. The licensed music is already mixed.",
+      "expected_output": "A localized correction with matching before and after frames, followed by verification of both assembled movies.",
+      "assertions": [
+        "The pivot stays attached throughout rotation in both layouts",
+        "The surrounding joins, unchanged cue times and final durations are checked",
+        "The original files are preserved and no music is regenerated"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Make a silent comparison clip from this post. The two measured values are 12 and 19. Show the labels in full in both formats. Choose the look yourself.",
+      "expected_output": "Two verified exports on the same clock with legible, source-backed end states.",
+      "assertions": [
+        "Uses a common baseline and avoids presenting interpolated numbers as observations",
+        "No style approval is required",
+        "Checks settled reading holds and vertical safe areas on decoded output",
+        "Checks measured dimensions, frame counts, first and last frames and joins for each file"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Make two silent video drafts in different styles from my post. I thought a longer form would reduce incomplete requests. I checked 40 forms. Most ask for a contact address, but I never saw the submissions. I now ask for a contact address only when a reply is necessary.",
+      "expected_output": "Each draft explains what was studied, what remains unknown and the author's conditional advice.",
+      "assertions": [
+        "A viewer can tell that the author examined forms and had no submission data",
+        "Neither words nor animation suggest the longer form improved completion",
+        "Both versions explain when the author requests an address",
+        "The review locates the finding and the limit in the decoded sequence"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Turn this into a short muted video. Our search index used to rebuild every file when a title changed. Now the editor records the changed file and queues just that file. A full rebuild is still needed after a schema change.",
+      "expected_output": "The film shows the same edit before and after the change and preserves the exception.",
+      "assertions": [
+        "The opening establishes the cost of a single title edit",
+        "The affected file stays identifiable as the queue changes from all files to one",
+        "The ending communicates the schema exception without inventing a speedup",
+        "The reading check counts words across wrapped lines together"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Plan three launch videos. The last one showed a stack of blocks exploding apart, with the camera orbiting as each layer appeared. Keep the brand. The new posts cover optional modules, a comparison of measured durations and a change to a short clause.",
+      "expected_output": "Three distinct treatments selected for the evidence in each post, compared against the prior shot and each other.",
+      "assertions": [
+        "The modules are shown connecting or activating without another orbit around an exploded stack",
+        "Measured durations can be compared on a flat common scale",
+        "The clause remains legible with surrounding wording for context",
+        "The choices differ in subject staging and revealing action even with the same brand colors"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "Use direction 45 for my clip. The input changes from one port to another. Keep the exact port labels legible on a phone and show where the signal ends up. I want real Three.js and HTML.",
+      "expected_output": "A spatial patch panel with a synchronized screen layer, or an explicit limitation if 3D is unavailable.",
+      "assertions": [
+        "Resolves the requested direction as Patch panel",
+        "Uses 3D geometry and a page overlay on one clock when available",
+        "Checks label placement and the changed route together in the captured composition",
+        "Does not silently substitute a flat drawing for requested 3D"
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "The last episode used an overhead sorting table. Keep the same set and overhead framing for the sequel, where rejected items return to their owners.",
+      "expected_output": "Continuity is preserved while the new action explains the return path.",
+      "assertions": [
+        "Keeps the requested set and viewpoint even though they repeat",
+        "Follows a rejected item all the way to its owner",
+        "Does not force a style menu or claim access to unseen prior episodes"
+      ]
+    },
+    {
+      "id": 10,
+      "prompt": "Make a muted video in both shapes for my post about Tallyfern. It groups duplicate catalog records, checks uncertain matches through an external service and leaves unresolved pairs for an editor. The post ends with https://example.org/tallyfern and my usual social signature.",
+      "expected_output": "The same records are followed through the tool to a review decision.",
+      "assertions": [
+        "The product name opens the film and the supplied repository URL remains readable alongside the result",
+        "With captions hidden the same records can be followed through grouping and review, including an unresolved case",
+        "The cut explains the external check at the relevant step and contains no author credit, production labels or decorative badges"
+      ]
+    },
+    {
+      "id": 11,
+      "prompt": "Make eight silent style variants of a video for my post about Marrowkey. It turns a pasted invoice into a filled expense form. The post also mentions a browser extension, keyboard shortcuts, CSV export, team accounts and that scanned images are sent to an outside recognition service. The project page has two screenshots.",
+      "expected_output": "A small set of really different films about one invoice becoming a form, with the outside service disclosed.",
+      "assertions": [
+        "One followed invoice is the lead object from the first frame to the last",
+        "The secondary features are left to the post and named in the report instead of receiving equal screen time",
+        "The project's screenshots are collected and used, or the report says why they could not be",
+        "With color and type ignored, no two delivered variants share composition and revealing action, and a smaller number is explained",
+        "No variant shows its complete layout from the start and lights it up block by block",
+        "The disclosure about the outside service is readable for its full reading time"
+      ]
+    },
+    {
+      "id": 12,
+      "prompt": "Plan a developer video explaining why a stale search result survived an update. I have a request trace, the invalidation change, and the same query before and after the fix.",
+      "expected_output": "A 40 to 60 second explanation following the query through the cause, change and verified result.",
+      "assertions": [
+        "Uses the trace and the changed result to justify the duration",
+        "Times cuts around the relevant evidence and leaves the changed lines readable",
+        "Does not invent log lines or claim a capture was recorded"
+      ]
+    },
+    {
+      "id": 13,
+      "prompt": "Show one shortcut toggling the line numbers in an editor. One feed accepts a minute, another accepts only eight seconds and a third embeds existing videos.",
+      "expected_output": "A quick demonstration for the compatible feed and a clear explanation of the incompatible formats.",
+      "assertions": [
+        "Plans a 10 to 30 second demonstration without padding",
+        "Does not export an eight-second video",
+        "Separates the embed from upload limits and flags the eight-second conflict"
+      ]
+    }
+  ]
+}

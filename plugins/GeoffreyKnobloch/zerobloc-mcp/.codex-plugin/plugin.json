@@ -1,0 +1,63 @@
+{
+  "name": "zerobloc-mcp",
+  "version": "1.2.2",
+  "description": "Zero-dependency AI game studio MCP & CLI (18 tools): 6 playable 3D & offline 2D starters with mobile touch, level reachability prover, offline PBR/sprite PNG & WAV SFX/music synths, pure-JS GLB inspector, muted headless Chrome vision playtester & 1-click itch.io ZIP export.",
+  "author": {
+    "name": "Geoffrey Knobloch (NEANT TV)",
+    "url": "https://neant.tv"
+  },
+  "homepage": "https://geoffreyknobloch.github.io/zerobloc-mcp/",
+  "documentationUrl": "https://geoffreyknobloch.github.io/zerobloc-mcp/",
+  "icon": "./assets/logo.svg",
+  "repository": "https://github.com/GeoffreyKnobloch/zerobloc-mcp",
+  "license": "MIT",
+  "keywords": [
+    "gamedev",
+    "mcp",
+    "threejs",
+    "2d-game",
+    "playtest",
+    "sprites",
+    "pbr",
+    "sfx",
+    "music",
+    "itchio"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "ZeroBloc MCP by NEANT TV",
+    "shortDescription": "Build, hear, verify, playtest & export real 3D and 2D games with AI at $0 cost.",
+    "longDescription": "ZeroBloc MCP by NEANT TV is a zero-dependency local AI game studio MCP server and CLI (18 tools): 6 playable 3D and offline 2D starters with mobile touch, level reachability prover, offline PBR and sprite PNG synths, WAV SFX and music synths, pure-JS GLB inspector, muted headless Chrome vision playtester, and 1-click itch.io ZIP export.",
+    "developerName": "Neant TV",
+    "category": "Development & Workflow",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://geoffreyknobloch.github.io/zerobloc-mcp/",
+    "privacyPolicyURL": "https://github.com/GeoffreyKnobloch/zerobloc-mcp/blob/main/SECURITY.md",
+    "termsOfServiceURL": "https://github.com/GeoffreyKnobloch/zerobloc-mcp/blob/main/LICENSE",
+    "defaultPrompt": [
+      "Scaffold a playable 3D or offline 2D game starter with ZeroBloc MCP",
+      "Generate offline seamless PBR textures, pixel sprites, and WAV SFX/music with ZeroBloc",
+      "Audit a GLB model, playtest the game with vision QA, and export an itch.io ZIP"
+    ],
+    "brandColor": "#070709",
+    "composerIcon": "./assets/logo.svg",
+    "logo": "./assets/logo.svg",
+    "screenshots": [
+      "./assets/social-preview-1280x640.png"
+    ]
+  },
+  "mcpServers": {
+    "zerobloc": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "zerobloc-mcp@1.2.2",
+        "serve"
+      ]
+    }
+  }
+}

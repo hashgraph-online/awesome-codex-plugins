@@ -47,9 +47,11 @@ bolt on a second pipeline.
          ([Apple requirements](https://developer.apple.com/news/upcoming-requirements/));
          starting April 2027 uploads need the iOS/iPadOS/tvOS/visionOS/watchOS 27 SDK (Xcode 27)
          ([Apple news](https://developer.apple.com/news/?id=k1mtkt1k))
-   - [ ] Android targetSdk 36+ for new apps and updates (since 2026-08-31; Wear OS/Auto 35,
-         TV/XR 34; existing apps keep 35+ to stay available to new users)
-         ([Play target API](https://developer.android.com/google/play/requirements/target-sdk))
+   - [ ] Android targetSdk 36+ for new apps and updates (since 2026-08-31; Wear OS/Automotive OS 35,
+         TV/XR 34). For existing apps to remain available to new users on newer devices, check
+         the form factor: mobile/Android Auto 35+, Wear OS 34+, TV 33+, XR 34+,
+         Automotive OS 32+
+         ([Play target API](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en))
    - [ ] Android 16 KB page-size support on 64-bit devices (required for API 35+; starting
          2027-02-01 Google Play blocks releasing updates without it): build native code with
          AGP 8.5.1+ and NDK r28+, inspect bundled native libraries (including SDKs), and test

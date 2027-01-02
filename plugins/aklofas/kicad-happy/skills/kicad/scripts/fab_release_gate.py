@@ -22,7 +22,9 @@ import sys
 import time
 from typing import Any, Dict, List, Optional
 
-from kicad_core.fileio import atomic_write_text, json_load
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from kicad_core.fileio import atomic_write_text, json_load  # noqa: E402
 from kicad_core.cli import envelope_type_error
 from kicad_core.render import normalize_severity
 

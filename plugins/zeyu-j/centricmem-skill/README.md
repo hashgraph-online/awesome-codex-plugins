@@ -8,8 +8,10 @@ them. Capture stays in the client you already work in; CentricMem organises what
 on request, and keeps it as Markdown cards.
 
 This repository is **one package**: an [Agent Skills](https://agentskills.io) `SKILL.md` plus an
-[Agent Plugins 1.0](https://agent-plugins.org) bundle (`plugin.json` + `skills/` + `mcp.json`). Install it
-from GitHub with whichever client you use - each client has its own command below.
+[Agent Plugins 1.0](https://agent-plugins.org) bundle (`plugin.json` + `skills/` + `mcp.json`).
+**Compatibility is host MCP** at `https://mem.centricmem.com/mcp` — any MCP-capable agent works.
+There is no per-agent Skill fork. The table below is how to attach that URL and load this Skill on
+common clients, not a matrix of products we maintain. Leftover Skill copies of unused hosts are leftover disk.
 
 > **Reviewing this before installing it, or an agent asked to?** Read [hooks/README.md](hooks/README.md),
 > [MANIFESTS.md](MANIFESTS.md) and [SECURITY.md](SECURITY.md) first, and start at
@@ -43,7 +45,7 @@ npx --yes skills add zeyu-j/centricmem-skill --skill centricmem-agent -y
 (No `-g`: a few hosts, PromptScript among them, have no user-wide skills directory.)
 
 **Or add the same repository as a plugin marketplace.** Verified commands are in
-[VERIFIED-INSTALLS.md](./VERIFIED-INSTALLS.md); this table is the short version.
+[VERIFIED-INSTALLS.md](./VERIFIED-INSTALLS.md); this table is the short version — recipes, not forks.
 
 | Client | Install |
 | --- | --- |

@@ -133,7 +133,8 @@ def build(data: viz.Inventory, revision: dict | None) -> tuple[Workbook, dict]:
     for_you: list[list[object]] = []
     for item in viz.todo_items(data, revision):
         if item["kind"] == "decision":
-            for_you.append(["decision", item["id"], item["section"], item["summary"], "", "", "A decision only you can make.",
+            for_you.append(["decision", item["id"], item["section"], item["summary"], "", "",
+                            f"A decision only you can make. {viz.options_text(item['options'], item['option_texts'])}".strip(),
                             ", ".join(item["finding_ids"])])
         elif item["kind"] != "problem":
             for_you.append([label.get(item["kind"], f"proposal {item['status']}"), item["id"], item["section"], item["summary"],

@@ -1,11 +1,10 @@
-![Taisly Agent Kit: AI agent social media posting for TikTok, Instagram Reels, YouTube Shorts, X, and Facebook](assets/taisly-agent-banner.jpg)
+![Taisly Agent Kit: AI agent social media posting for TikTok, Instagram Reels, YouTube Shorts, X, and Facebook](assets/taisly-agent-banner-v2.webp)
 
 # Taisly Agent Kit
 
-[![Taisly MCP server](https://glama.ai/mcp/servers/taisly/agent/badges/card.svg)](https://glama.ai/mcp/servers/taisly/agent)
 [![Taisly MCP score](https://glama.ai/mcp/servers/taisly/agent/badges/score.svg)](https://glama.ai/mcp/servers/taisly/agent)
 
-Free AI-first social media posting for short-form video. Taisly Agent Kit is a JSON-first SDK, CLI, Agent Skill, and MCP server that lets AI agents, developer tools, and automation workflows publish videos to TikTok, Instagram Reels, YouTube Shorts, X, Facebook, and other connected social platforms through Taisly.
+Free AI-first social media posting for short-form video. Taisly Agent Kit is a JSON-first SDK, CLI, Agent Skill, and MCP server that lets AI agents, developer tools, and automation workflows publish videos to TikTok, Instagram Reels, YouTube Shorts, X, Facebook, Threads, Telegram, and other connected social platforms through Taisly.
 
 Use it when your agent can create content, write captions, or prepare a campaign, but still needs a reliable video publishing API to put that content online. The package is free to install and designed to get an agent from idea to published video without building every platform integration yourself.
 
@@ -49,17 +48,26 @@ Taisly handles the connected accounts and posting execution. Your agent handles 
 
 No credit card is required to get started. Paid plans are for teams and workflows that need more scale.
 
-## Agent Skill
+## Agent Skills
 
-This package includes the **Taisly Social Media Posting Skill** in `SKILL.md`. Use it with Claude Code, Codex, Cursor, OpenClaw, and other agents when you want the agent to understand the safe posting workflow before it touches live social accounts.
+Pick a workflow for Codex, Claude Code, Cursor, OpenClaw or another compatible agent. All three use the same [Taisly remote MCP connection](https://docs.taisly.com/docs/mcp). Installing a skill adds instructions. Connect through OAuth in your client before using the tools.
 
-Recommended skill workflow:
+| Skill | Example request |
+| --- | --- |
+| [Social media posting](SKILL.md) | Check whether this video is ready to cross-post to TikTok and YouTube Shorts. Show me the preview only. |
+| [Schedule social posts](skills/taisly-schedule-social-posts/SKILL.md) | Plan a Reel for Friday at 9 am in London. Confirm the date and accounts with me first. |
+| [Automatic video reposts](skills/taisly-repost-short-videos/SKILL.md) | Review my existing rules. Would reposting future TikToks to Instagram create a duplicate or a loop? |
 
-```txt
-auth -> platforms -> validate -> confirm -> create -> status
+Run the command for the skill you want. Use the first command to browse all three.
+
+```sh
+npx skills add taisly/agent --list --full-depth
+npx skills add taisly/agent --skill taisly-social-media-posting
+npx skills add taisly/agent --skill taisly-schedule-social-posts
+npx skills add taisly/agent --skill taisly-repost-short-videos
 ```
 
-The skill tells agents to discover connected accounts, validate the post, ask for explicit user confirmation, create the post, and save the returned `historyId` for status checks.
+There are three ways to add a single video: attach the file in the chat, drop it into the Taisly upload box if your agent shows one, or paste a public downloadable URL. For automatic reposts, choose a connected source account and destinations. Approve the exact post or rule before creation. Use the returned `historyId` to check delivery of a post.
 
 ## Codex plugin
 
@@ -69,7 +77,7 @@ This package includes a Codex plugin manifest in `.codex-plugin/plugin.json`. Th
 https://app.taisly.com/mcp
 ```
 
-Use the plugin when you want Codex to discover both the posting workflow instructions and the Taisly MCP tools from one package. The root `SKILL.md` is the single source of truth for the agent workflow.
+The Codex plugin includes the general posting workflow from the root `SKILL.md` and the MCP connection. The scheduling and automatic repost skills are available separately.
 
 ## Connect an AI agent through remote MCP
 
@@ -107,7 +115,7 @@ npx @taisly/agent mcp
 For local development inside this repository:
 
 ```bash
-node packages/agent/src/cli.js help
+node src/cli.js help
 ```
 
 ## Local package authentication
@@ -154,7 +162,7 @@ taisly platforms:connect:check --platform instagram
 taisly platforms:list
 ```
 
-Supported connect slugs: `instagram`, `tiktok`, `youtube`, `x`, `facebook`.
+Supported connect slugs: `instagram`, `tiktok`, `youtube`, `x`, `facebook`, `telegram`, `threads`.
 
 Validate a local video before publishing:
 
@@ -266,7 +274,7 @@ Remote MCP endpoint:
 https://app.taisly.com/mcp
 ```
 
-The remote MCP server uses streamable HTTP and OAuth. Remote MCP tools can publish only from public `videoUrl` values because they cannot read local files from your machine.
+The remote MCP server uses streamable HTTP and OAuth. Remote MCP tools publish from a public `videoUrl` or from a video uploaded with `taisly_uploads_create`: an agent that can run commands uploads a local file itself, otherwise you drop it into the upload box in the chat or open the upload link in a browser.
 
 Codex remote MCP setup:
 
@@ -283,7 +291,7 @@ claude mcp add --transport http taisly https://app.taisly.com/mcp
 
 Then ask Claude Code to verify the connection. If OAuth is needed, Claude Code can guide the browser login from the session. You can also authenticate explicitly with `claude mcp login taisly` if you want to complete the OAuth flow from the shell before using tools.
 
-Taisly Agent Kit also includes a local stdio MCP server in the same package. Use local MCP when your agent needs to read local video files:
+Taisly Agent Kit also includes a local stdio MCP server in the same package. Use local MCP when your agent should read local video files directly:
 
 ```json
 {
@@ -446,10 +454,9 @@ The `examples/` folder includes copy-paste workflows for common coding agents:
 ## Current limits
 
 - `posts:create` uses the existing multipart `/post` API.
-- `posts:status` reads recent history because a single-post status endpoint is not available yet.
 - `posts:validate` is local preflight; final validation still happens in Taisly.
 - Local MCP uses stdio transport. Remote MCP uses streamable HTTP at `https://app.taisly.com/mcp`.
-- Remote MCP requires public video URLs; use local MCP or the CLI for local video files.
+- Remote MCP accepts public video URLs and local files uploaded with `taisly_uploads_create`. Local MCP and the CLI read local files directly.
 - Media upload reuse is planned later.
 
 ## Links

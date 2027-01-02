@@ -9,7 +9,10 @@ import { say, type MessageKey } from "./core/messages.ts";
 import { readRoute, routingPort } from "./core/routes.ts";
 import { buildOf, probeEngine, versionOf } from "./engine.ts";
 
-const versionNumber = (value: unknown) => typeof value === "string" && /^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(value) ? value : null;
+// Preview builds can share an engine with a stable client. Keep the accepted
+// suffix narrow because the running version comes from a local listener.
+const versionNumber = (value: unknown) => typeof value === "string" &&
+  /^\d{1,5}\.\d{1,5}\.\d{1,5}(?:-preview\.\d{1,5})?$/.test(value) ? value : null;
 
 // Only inspect local route records. Never request an endpoint found in a config file.
 function proxyCheck(config: string, parsed: ReturnType<typeof validateCodexConfig>, port: number): MessageKey {

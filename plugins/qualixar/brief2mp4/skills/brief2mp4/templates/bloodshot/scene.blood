@@ -1,0 +1,78 @@
+namespace b2m_bloodshot
+
+// Deterministic SPEC.md beat-sheet planner in Blood for brief2mp4 + Bloodshot MetalRT.
+// Computes 5% safe-margin boxes and frame-exact half-open shot windows [from_frame, to_frame).
+
+@derive(Copy)
+pub struct DeliverySpec {
+    pub width: u64
+    pub height: u64
+    pub fps: u64
+    pub margin_x: u64
+    pub margin_y: u64
+}
+
+pub fn DeliverySpec.landscape_1080p(fps: u64) -> DeliverySpec {
+    let rate = if fps == 0 { 30 } else { fps }
+    DeliverySpec { width: 1920, height: 1080, fps: rate, margin_x: 96, margin_y: 54 }
+}
+
+pub fn DeliverySpec.vertical_1080p(fps: u64) -> DeliverySpec {
+    let rate = if fps == 0 { 60 } else { fps }
+    DeliverySpec { width: 1080, height: 1920, fps: rate, margin_x: 54, margin_y: 96 }
+}
+
+pub fn DeliverySpec.frame_at_ms(spec: DeliverySpec, ms: u64) -> u64 {
+    (ms * spec.fps) / 1000
+}
+
+pub fn DeliverySpec.safe_width(spec: DeliverySpec) -> u64 {
+    spec.width - spec.margin_x * 2
+}
+
+pub fn DeliverySpec.safe_height(spec: DeliverySpec) -> u64 {
+    spec.height - spec.margin_y * 2
+}
+
+@derive(Copy)
+pub struct ShotCue {
+    pub from_frame: u64
+    pub to_frame: u64
+    pub safe_w: u64
+    pub safe_h: u64
+}
+
+pub fn plan_shot(spec: DeliverySpec, start_ms: u64, dur_ms: u64) -> ShotCue {
+    let f0 = spec.frame_at_ms(start_ms)
+    let raw_f1 = spec.frame_at_ms(start_ms + dur_ms)
+    let f1 = if raw_f1 > f0 { raw_f1 } else { f0 + 1 }
+    ShotCue {
+        from_frame: f0
+        to_frame: f1
+        safe_w: spec.safe_width()
+        safe_h: spec.safe_height()
+    }
+}
+
+pub fn emit_shot_json(film: str, spec: DeliverySpec, cue: ShotCue, transparent: bool) -> str {
+    let out = "{\"engine\":\"bloodshot\",\"film\":\""
+    out.push(film)
+    out.push("\",\"width\":")
+    std.text.push_u64(mut out, spec.width)
+    out.push(",\"height\":")
+    std.text.push_u64(mut out, spec.height)
+    out.push(",\"fps\":")
+    std.text.push_u64(mut out, spec.fps)
+    out.push(",\"from_frame\":")
+    std.text.push_u64(mut out, cue.from_frame)
+    out.push(",\"to_frame\":")
+    std.text.push_u64(mut out, cue.to_frame)
+    out.push(",\"safe_width\":")
+    std.text.push_u64(mut out, cue.safe_w)
+    out.push(",\"safe_height\":")
+    std.text.push_u64(mut out, cue.safe_h)
+    out.push(",\"transparent\":")
+    out.push(if transparent { "true" } else { "false" })
+    out.push("}")
+    out
+}

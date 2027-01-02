@@ -1,0 +1,45 @@
+{
+  "name": "pendulum",
+  "version": "1.7.0",
+  "description": "Tell your coding agent (Claude Code, Codex or Copilot CLI) what you want: it writes and files a GitHub issue. Say start and walk away: an agent builds it and opens the pull request, a second agent reviews it, and your CI and merge queue land it.",
+  "author": {
+    "name": "Kirk Marple",
+    "url": "https://github.com/clockgrove"
+  },
+  "homepage": "https://github.com/clockgrove/pendulum#readme",
+  "repository": "https://github.com/clockgrove/pendulum",
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "codex",
+    "copilot",
+    "github",
+    "github-actions",
+    "issue-to-pr",
+    "coding-agent",
+    "autonomous",
+    "code-review",
+    "merge-queue"
+  ],
+  "interface": {
+    "displayName": "Clockgrove Pendulum",
+    "shortDescription": "From request to merged PR",
+    "longDescription": "Tell your coding agent (Claude Code, Codex or Copilot CLI) what you want: it writes and files a GitHub issue. Say start and walk away: an agent builds it and opens the pull request, a second agent reviews it, and your CI and merge queue land it.",
+    "developerName": "Clockgrove",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/clockgrove/pendulum#readme",
+    "privacyPolicyURL": "https://github.com/clockgrove/pendulum/blob/main/docs/PRIVACY.md",
+    "defaultPrompt": [
+      "Set up Pendulum for this repository.",
+      "Is Pendulum set up correctly here?",
+      "File a Pendulum Objective for a change I describe."
+    ],
+    "logo": "./assets/icon.png",
+    "composerIcon": "./assets/icon.png"
+  },
+  "skills": "./skills/"
+}

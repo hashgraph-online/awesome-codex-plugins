@@ -1,6 +1,6 @@
 ---
 name: okdata-wechat-history-export
-description: "Can I have every article this Official Account has published, as a spreadsheet? Pages back through an Official Account's articles, from the newest to the first (or to a day you give), into one CSV: title, summary, published and link. One call per page of about ten articles. Use when the user asks this about WeChat Official Accounts. 能把这个公众号从第一篇到现在的文章全部列成表吗？从最新一篇往回翻公众号的历史文章，一直翻到第一篇（或你给的日期），导出成一个 CSV：标题、摘要、发布时间和链接。每页约 10 篇，一页一次调用。"
+description: "Can I have every article this Official Account has published, as a spreadsheet? Pages back through an Official Account's articles, from the newest to the first (or to a day you give), into one CSV: title, summary, published and link. One call per page of about 25 articles (10 to 40). Use when the user asks this about WeChat Official Accounts. 能把这个公众号从第一篇到现在的文章全部列成表吗？从最新一篇往回翻公众号的历史文章，一直翻到第一篇（或你给的日期），导出成一个 CSV：标题、摘要、发布时间和链接。每页约 25 篇（10 到 40 篇），一页一次调用。"
 license: MIT
 ---
 
@@ -8,9 +8,9 @@ license: MIT
 
 > Can I have every article this Official Account has published, as a spreadsheet? (能把这个公众号从第一篇到现在的文章全部列成表吗？)
 
-Pages back through an Official Account's articles, from the newest to the first (or to a day you give), into one CSV: title, summary, published and link. One call per page of about ten articles.
+Pages back through an Official Account's articles, from the newest to the first (or to a day you give), into one CSV: title, summary, published and link. One call per page of about 25 articles (10 to 40).
 
-Runs on 1 platform: WeChat Official Accounts. Example: 10 calls on WeChat Official Accounts, at most $0.22.
+Runs on 1 platform: WeChat Official Accounts. Example: 10 calls on WeChat Official Accounts, at most $0.28.
 
 ## Inputs
 
@@ -18,7 +18,7 @@ Runs on 1 platform: WeChat Official Accounts. Example: 10 calls on WeChat Offici
 |---|---|---|
 | `account` | yes | The Official Account's name, id or an article link. |
 | `since` | no | Stop at articles published before this day (YYYY-MM-DD); the first article if not given. |
-| `pages` | no | Most pages to read before asking, 1 to 100; 10 if not given (about 100 articles). |
+| `pages` | no | Most pages to read before asking, 1 to 100; 10 if not given (about 250 articles). |
 
 ## Run it
 
@@ -33,7 +33,7 @@ Runs on 1 platform: WeChat Official Accounts. Example: 10 calls on WeChat Offici
 | Platform | Step | Endpoint | Price | Needs |
 |---|---|---|---|---|
 | WeChat Official Accounts | accountSearch | `wechat_mp.search.accounts` | $0.064 per account · at most $0.64 per call | `query` |
-| WeChat Official Accounts | accountPosts | `wechat_mp.list.account_articles` | $0.022 per call · about 10 articles per page | `id` |
+| WeChat Official Accounts | accountPosts | `wechat_mp.list.account_articles` | $0.028 per call · about 25 articles per page | `id` |
 
 ## How to call it
 
@@ -46,7 +46,7 @@ Runs on 1 platform: WeChat Official Accounts. Example: 10 calls on WeChat Offici
 - `read_more` (free, needs the key): Read the rest of an answer that was cut at about 20 KB, or the same result in another view, for 24 hours.
 - `account` (free, no key): Balance and the key’s spending limits, a receipt for one call, usage by day or capability; which capabilities are up, even without a key.
 
-Use `describe` when unsure of a parameter. A `call` looks like this (`wechat_mp.list.account_articles`, $0.022 per call · about 10 articles per page):
+Use `describe` when unsure of a parameter. A `call` looks like this (`wechat_mp.list.account_articles`, $0.028 per call · about 25 articles per page):
 
 ```json
 {
@@ -80,4 +80,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 More: https://okdata.online/skills/wechat-history-export/?src=skill-okdata-wechat-history-export · 中文：https://okdata.online/zh/skills/wechat-history-export/?src=skill-okdata-wechat-history-export
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

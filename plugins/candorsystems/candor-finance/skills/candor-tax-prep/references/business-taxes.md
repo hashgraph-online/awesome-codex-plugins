@@ -76,6 +76,14 @@ candor_write({
 })
 ```
 
+## Supporting documents
+
+`preparer_handoff.supporting_documents` counts what the workspace keeps for
+the tax year, and how many documents have no tax year. Set a missing one with
+`documents.update` when the document itself states it. The count never means
+every receipt is there. See [the packet](packet.md#supporting-documents) for
+finding, keeping, and attaching documents to `for_my_preparer`.
+
 ## Preparer pages and accountant export
 
 Use Candor's templates when the owner wants a saved page for quarterly pacing

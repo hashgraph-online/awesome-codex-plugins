@@ -6,7 +6,7 @@ import unicodedata
 DEFAULT_BROWSER_THRESHOLD = 120.0
 MAX_TITLE_LENGTH = 160
 URL_PATTERN = re.compile(
-    r"(?:https?://|www\.|\b[\w.-]+\.(?:com|net|org|cn|io|app|dev)\b)", re.IGNORECASE
+    r"(?:[a-z][a-z0-9+.-]*://|www\.|\b[\w.-]+\.(?:com|net|org|cn|io|app|dev)\b)", re.IGNORECASE
 )
 BROWSER_APP_PATTERN = re.compile(
     r"(?:ego[ -]lite|chrome|firefox|safari|edge|brave|arc|browser|浏览器)", re.IGNORECASE
@@ -20,10 +20,21 @@ MEMORY_SUFFIX = re.compile(
 )
 
 
+SENSITIVE = re.compile(
+    r"@|api[ _-]?key|bearer|password|passcode|secret|token|sk-|ghp_|github_pat_|"
+    r"密码|验证码|登录|sign in|login|密钥|身份证|银行卡|(?:\d[ -]?){13,19}|"
+    r"[a-z0-9_-]{32,}|[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]|<|>|\]\(|"
+    r"ignore (?:all |any )?(?:previous|prior)|system prompt|忽略.{0,10}指令",
+    re.IGNORECASE,
+)
+
+
 def safe_title(title):
     """Remove URL-like titles and bound the remaining sensitive context."""
     title = " ".join((title or "").split())
-    return "[URL omitted]" if URL_PATTERN.search(title) else title[:MAX_TITLE_LENGTH]
+    if URL_PATTERN.search(title):
+        return "[URL omitted]"
+    return "[已隐藏]" if SENSITIVE.search(title) else title[:MAX_TITLE_LENGTH]
 
 
 def normalize_title(title):
@@ -48,4 +59,4 @@ def format_duration(value):
 def safe_cell(value):
     """Prevent spreadsheet formula evaluation when a cell is pasted/imported."""
     text = str(value)
-    return f"'{text}" if text.startswith(("=", "+", "-", "@")) else text
+    return f"'{text}" if unicodedata.normalize("NFKC", text).lstrip().startswith(("=", "+", "-", "@")) else text

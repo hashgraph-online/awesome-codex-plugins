@@ -1,7 +1,7 @@
 # SolidPing plugin for Codex and Claude Code
 
 Uptime monitoring inside your coding agent, through one remote MCP server.
-[SolidPing](https://github.com/fclairamb/solidping) is open source (AGPL-3.0) and self-hostable: 40+ check types, multi-region workers, incidents, on-call escalation and status pages.
+[SolidPing](https://github.com/solidping/solidping) is open source (AGPL-3.0) and self-hostable: 40+ check types, multi-region workers, incidents, on-call escalation and status pages.
 
 This repository holds the plugin only: an MCP server address, a skill and the manifests. No code runs on your machine.
 
@@ -10,7 +10,7 @@ This repository holds the plugin only: an MCP server address, a skill and the ma
 **Codex**
 
 ```sh
-codex plugin marketplace add fclairamb/solidping-plugin
+codex plugin marketplace add solidping/solidping-plugin
 codex plugin add solidping@solidping
 codex mcp login solidping
 ```
@@ -18,7 +18,7 @@ codex mcp login solidping
 **Claude Code**
 
 ```
-/plugin marketplace add fclairamb/solidping-plugin
+/plugin marketplace add solidping/solidping-plugin
 /plugin install solidping@solidping
 ```
 
@@ -60,7 +60,7 @@ Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`, `idempote
 
 ## Links
 
-- Docs: https://docs.solidping.io/docs/features/mcp
+- Docs: https://docs.solidping.io/features/mcp
 - Official MCP Registry: `io.github.fclairamb/solidping`
 - Security: [SECURITY.md](SECURITY.md)
 - License: MIT for this plugin repository. SolidPing itself is AGPL-3.0.

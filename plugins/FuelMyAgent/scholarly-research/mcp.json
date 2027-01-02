@@ -1,0 +1,9 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "scholarly-data": {
+      "type": "streamable-http",
+      "url": "https://mcp.apify.com/?tools=muhammadafzal/google-scholar-scraper,muhammadafzal/semantic-scholar-scraper,muhammadafzal/openalex-scholarly-works-scraper,muhammadafzal/open-citations-scraper,muhammadafzal/doab-open-access-books-scraper,muhammadafzal/nasa-technical-reports-scraper,muhammadafzal/open-targets-platform-scraper,muhammadafzal/hgnc-gene-symbols-scraper"
+    }
+  }
+}

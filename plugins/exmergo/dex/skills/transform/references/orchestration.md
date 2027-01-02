@@ -158,7 +158,7 @@ person asks for that exact schedule.
 | `jobs` | the scheduled check jobs, each with its `status` (`added`, `changed`, `unchanged`, `hand_edit_stands`, `hand_removal_stands`, `hand_added`, `left_behind`, `not_compared`) and its next ticks. `not_compared` is Dex's job in a schedule file the payload writes itself while `scheduled_checks_cron` names no day that exists: read as written, with no `settings`, and the setting's error in `notes`. `reached` names the other tests a job's dbt build runs beside its checks (dbt reads a check's name as a prefix, eagerly), as the component recorded them; the derived job's `price` counts them, and reads not `complete` with `price.reach.reason_code` where they were not read |
 | `divergences` | `edited`, `removed`, `added`, `not_derived`, and `outside_window` (a hand-kept `on_cron` whose ticks miss its own policy on some day of the coming year, with the `day` and `detail`) |
 | `orphans` | models no trigger reaches (`no_entry`, `trigger_none`, `no_scheduled_model_below`), each with the declaration that would schedule it |
-| `probe_cost` | the daily price of observing sources in production (below) |
+| `probe_cost` | on a Dagster project, the daily price of observing sources in production (below) |
 | `load`, `graph_check`, `graph_disagreements`, `held_out_check`, `job_reach` | the code-location load (below) |
 
 ### The probe price

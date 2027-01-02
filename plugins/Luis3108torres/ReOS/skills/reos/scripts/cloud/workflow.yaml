@@ -1,0 +1,23 @@
+workflows:
+  reos-verify:
+    name: ReOS • iPhone + Agent Device
+    instance_type: mac_mini_m2
+    max_build_duration: 15
+    environment:
+      xcode: latest
+      node: 24.24.0
+    scripts:
+      - name: Preparar iPhone remoto e compilar
+        script: |
+          set -eu
+          npm install --ignore-scripts --no-audit --no-fund --prefix "$CM_BUILD_DIR/.reos-tools" agent-device@0.22.4
+          bash reos/build.sh
+      - name: Navegar, testar e capturar evidências
+        script: |
+          set -eu
+          export PATH="$CM_BUILD_DIR/.reos-tools/node_modules/.bin:$PATH"
+          python3 reos/runner.py reos/flows.json
+    artifacts:
+      - build/reos-evidence.zip
+      - build/ios/*.ipa
+      - build/*.xcresult.zip

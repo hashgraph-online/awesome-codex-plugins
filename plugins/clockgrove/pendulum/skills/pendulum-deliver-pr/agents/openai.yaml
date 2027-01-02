@@ -1,0 +1,6 @@
+# Codex: never loaded on a user's prompt, only by an explicit $pendulum-deliver-pr mention (Pendulum's task card and prompts).
+interface:
+  display_name: "Objective delivery"
+  short_description: "Stage 4 of a Pendulum run: pull request"
+policy:
+  allow_implicit_invocation: false

@@ -7,14 +7,14 @@ requirements:
 license: MIT
 compatibility: "Requires host MCP at https://mem.centricmem.com/mcp. Floors use the pre-1.0 0.21.x numbering; every 1.0.x satisfies them all. librarian >=0.21.50: a card is summary + key points (a keep stub is not a card); a folder is cm_keep card:false then cm_import items; archive zip is optional; share: shelf ids; cm_move takes whole paths (never lessons.md or #); cm_delete {file,shelf} a card, heading= for one ##; cm_rename {file,shelf,title}; omitting the cm_library id lists shelves; skipExisting and copy-aside FTS skip. >=0.21.51 Codex OAuth. >=0.21.55 applicant HTTPS callbacks. >=0.21.56 OAuth credential picker and the ChatGPT Approve hop. >=1.0.6 host-ops detail (cm_ops)."
 metadata:
-  version: "1.0.51"
+  version: "1.0.59"
   compatible_cli: ">=1.0.38"
   changelog_url: https://github.com/zeyu-j/centricmem-skill/blob/main/CHANGELOG.md
 ---
 
 # CentricMem Agent Skill
 
-**Names:** product/CLI = `centricmem`; GitHub install package = `centricmem-skill`; this Agent Skill folder = `centricmem-agent` (keep that folder name — it is not a second product). Canonical copy: `github.com/zeyu-j/centricmem-skill` → `skills/centricmem-agent/` — copies under `~/.cursor`, `~/.agents`, `~/.codex`, plugin trees are synced installs; newest version wins and `centricmem doctor` lists every copy it finds (STALE marks older ones).
+**Names:** CLI `centricmem`; GitHub package `centricmem-skill`; Skill folder `centricmem-agent`. Canonical: `github.com/zeyu-j/centricmem-skill`. Compatibility is host MCP (`https://mem.centricmem.com/mcp`) — any MCP agent works. Leftover Skill copies of other hosts are inventory; refresh only this host (REFERENCE Skill refresh). Do not unify sibling agents.
 Handover (when / loop). Schemas win. Branches: [REFERENCE.md](REFERENCE.md).
 **Library** → **Shelf** → **Card** (summary + key points). No Inbox / `unclassified`. One credential = grants. Never paste credentials in chat (REFERENCE **Bearer: where plaintext is OK vs not** — claim may write a private local MCP file; docs/plans use `${VAR}` or URL-only). Hooks and wrappers resolve the credential from process env → nearest `.env` up from cwd → `~/.centricmem/.env`; hook broken but MCP fine → `CENTRICMEM_TOKEN=` in `.env`, never in a prompt.
 **Style** of a card (voice, length, evidence density) is yours + this agent's — not a CentricMem house voice. Structure only: REFERENCE **Card contract**.
@@ -24,6 +24,7 @@ Handover (when / loop). Schemas win. Branches: [REFERENCE.md](REFERENCE.md).
 **Health:** `library:null` with valid `auth` / `grants` means connected with no shelf selected, not "no shelves exist." Call `cm_ambient` with `cwd=` or a named `shelf=` and choose from `libraries=`.
 **Shelf:** `suggested_shelf=` is a cwd heuristic, not authority. If the session is not about that shelf, use the one whose charter matches and say which you chose.
 **Wrap-up:** decision unlogged? friction unlogged? stale card cited (>90d, volatile fact)? If all three are no, stop.
+**New chat / continue:** after the first real card, a new chat on the same shelf runs `cm_ambient` then `cm_show` of the last card. Cite it; do not paste the previous answer. `Gap:` is the one leftover to act on. `work=` groups parallel units on the same job (`siblings=N` when more than one). Missing `cm_*` tools means the handoff did not succeed — say so, never fake the cite. Wrong body → `cm_update` with `expected_rev=` from show; a later decision replaces an earlier one → `cm_log_decision` `supersedes=N`; a new observation that does not replace the rule → `cm_note`. `Conflicts:` is a prompt to look, not a verdict (REFERENCE **Correcting a fact**). If the first MCP call after idle times out (~10s), retry once — cold coordinator, not a bad credential.
 
 ## Do not (full list: REFERENCE)
 
@@ -44,7 +45,7 @@ Project work — session start or resume, and again at each deliverable/phase cl
 
 1. MCP only `https://mem.centricmem.com/mcp`: `cm_health` `cm_ambient` `cm_doctor` `cm_search` `cm_show` `cm_note` `cm_log_decision` `cm_done` `cm_keep` `cm_library` `cm_copy` `cm_move` `cm_delete` `cm_rename` `cm_import` `cm_index` `cm_ops`. No curl / CLI-write / bootstrap.
 2. Missing tools or short grants → **connect this turn**. REFERENCE **Reach**. Remote/cloud is **not** "paste the credential only": OAuth if this agent receives the browser login; paste Bearer only when it cannot. Listed OAuth hosts only: an unlisted callback shape leaves the host stuck on "connecting", so prefer `/connect?device=` and send that callback shape to zeyu@poppyg.com (REFERENCE "Approved, but the agent stays connecting").
-   Tools that vanish mid-session or a load-time `discover` failure = the MCP **session** died, not the credential: probe `centricmem doctor` (its own request), re-handshake (goose: disable/enable centricmem or restart host), retry once. While the session is dead, nothing here is loaded either.
+   Tools that vanish mid-session or a load-time `discover` failure = the MCP **session** died, not the credential: probe `centricmem doctor` (its own request), re-handshake (restart host or re-enable the MCP), retry once. While the session is dead, nothing here is loaded either.
 3. `cm_show` = card on the **hosted** shelf (not a local junction file). `grants=["*"]` = full access. Extra `mode=read` = view-only (search/show only). A `share:` shelf can be read-only — owner can share read-only; re-share with a different level to change it (writes then 403). `ACADEMIC.md` beside this → follow it. Upsert corpus paths: REFERENCE **Import shapes** (`bundle.imported` + `rel_path`, never bare `items=`). Host-specific install, refresh or failure detail: `cm_ops` — read it when a host detail actually blocks you (librarian >=1.0.6; served on request, not shipped in every copy).
 4. **Writes — `items=` and `bundle` are different contracts.** `cm_note` / `cm_log_decision` / `cm_done` file cards; `cm_import` with `items=` (or `package.items`, or a zip) adds **new cards under `imported/kept/`** and nothing else; `cm_import` with **`bundle: {version: 1, …}`** also writes library files — `context` → **`active_context.md`**, `rules` → **`AGENTS.md`**, plus `decisions` / `lessons` / `sessions` / `imported` / `research`. Unknown top-level slot → **`400 BAD_IMPORT_BUNDLE`** (names slot + allowed list). Slot table: REFERENCE **Writes**.
 
@@ -56,11 +57,11 @@ Skip (Micro): typo, one-liner, no durable fact. Sweep (Non-Micro): implement / o
 
 Prefer `cm_ambient` with **`shelf=`** (or `library=`) first — it already carries grants / mode / skill_latest / Recent / Session. That shapes **Recent decisions / Session tail / Curate**, not only later write routing. When you know this session's aim pass **`task=`** (3–8 words) — it drives the `Cued:` / `Warnings:` lanes. Ambient with only an unmatched `cwd` and no `shelf=` often shows empty Recent/Session — that is not "the shelf is empty." When ambient/doctor returns **`suggested_shelf=`** (cwd basename matches a shelf id), **use that id on every write this session** — do not wait for the human to name it. Optional durable bind (full-access `*` credential): `cm_library {id, sourceDir: <absolute cwd>}` so later ambient cwd-matches. When `library=(none)` and no suggestion: pick from `libraries=` or mint (`cm_library`), same turn as the first Non-Micro write. `cm_health` only when tools are missing, connect is needed, or ambient is unhealthy / unreachable. Unreachable: say once — no bootstrap. Named shelf for writes.
 
-**Host parity before the first card.** `centricmem doctor` names this host and what it can do: `parity` carry on; `armed-off` say the one command that fixes it and do not claim the hook fired; `stale` = local copy older than the CLI; `ceiling` / `unprobed` are normal. Only the CLI sees this — `cm_doctor` cannot read host config. An inject surface that exists but is not live = a session that will not remember itself — fix before filing, not after.
+**Host parity before the first card.** `centricmem doctor` names **this** host: `parity` carry on; `armed-off` say the one command for this host; leftover STALE copies of other agents are inventory, not a unify task. Only the CLI sees this — `cm_doctor` cannot read host config. An inject surface that exists but is not live = a session that will not remember itself — fix this host before filing, not after.
 
 **Resume = new session.** Compress, checkpoint restore, or new chat on same task → ambient first (health only if needed).
 
-Once after ambient (or health): refresh if `skill_latest` newer. **Load path ≠ refresh path** — read the version of the copy **this host loads**, not a sibling skills dir (plugin-tree hosts: `<host-plugins-dir>/centricmem-skill/package.json`; npx `-g` / `~/.agents` does not update that tree). Install morphologies: REFERENCE Skill refresh — adapt, never invent a fourth shared hub. After a disk refresh: **re-read this SKILL.md and Do not** before the next write — installing newer ≠ acting on it. Name the credential once (`mode=read` → view-only). Don't log → skip sweep.
+Once after ambient (or health): refresh if `skill_latest` newer. **Load path ≠ refresh path** — read the copy **this host loads**, not a sibling skills dir. REFERENCE Skill refresh. After a disk refresh: **re-read this SKILL.md and Do not** before the next write. Name the credential once (`mode=read` → view-only). Don't log → skip sweep.
 
 ## 3. During
 

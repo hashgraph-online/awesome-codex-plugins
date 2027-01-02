@@ -1,7 +1,7 @@
 {
   "name": "spec-superflow",
-  "version": "2.1.0",
-  "description": "Lean spec workflow with direct or planned execution, evidence-based completion, and opt-in delegation or worktrees.",
+  "version": "3.0.0",
+  "description": "Opt-in coding skills with recoverable tasks, scoped approvals and evidence-based delivery.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "bin": {
@@ -23,7 +23,6 @@
     "tdd",
     "workflow",
     "skills",
-    "contract-driven",
     "claude-code",
     "cursor",
     "trae",

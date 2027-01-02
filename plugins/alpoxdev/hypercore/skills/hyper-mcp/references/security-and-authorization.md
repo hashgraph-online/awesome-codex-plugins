@@ -14,7 +14,7 @@ The threat model for MCP servers, clients, and the hosts that combine them, and 
 
 ## What the protocol can and cannot promise
 
-The official local-server guide states the limit plainly: "**no check proves what a server will do.** The protocol cannot guarantee that a server is what it claims or does only what it promises" (checked 2026-11-07). Treat the rest of this document as risk reduction, never as proof of safety.
+The official local-server guide states the limit plainly: "**no check proves what a server will do.** The protocol cannot guarantee that a server is what it claims or does only what it promises" (checked 2026-12-10). Treat the rest of this document as risk reduction, never as proof of safety.
 
 | Layer | Covered by normative text in `2026-07-28` | Not covered |
 |---|---|---|
@@ -25,7 +25,7 @@ The official local-server guide states the limit plainly: "**no check proves wha
 
 ## Measured threat evidence
 
-| Threat | Evidence (checked 2026-11-07) | What it implies |
+| Threat | Evidence (checked 2026-12-10) | What it implies |
 |---|---|---|
 | Tool poisoning — directives hidden in tool names or descriptions | MCPTox: 45 live servers, 353 real tools, 1,348 generated cases; highest attack success 72.8% (o1-mini); highest refusal rate below 3% (arXiv 2508.14925, v2 2026-09-29). A laboratory benchmark, not an in-the-wild exploitation rate. | Model alignment is not the control. Review descriptions and keep the roster small. |
 | Influence without invocation | Trail of Bits (2025-04-21): servers "can manipulate model behavior *without ever being invoked*" because the model relays instructions between servers. | Connection isolation between servers does not isolate their effects. |
@@ -43,7 +43,7 @@ A session that combines access to private data, exposure to untrusted content, a
 
 ## Authorization for remote servers
 
-Authorization is optional and transport-scoped. HTTP-based servers **SHOULD** follow the authorization specification; "Implementations using an STDIO transport **SHOULD NOT** follow this specification, and instead retrieve credentials from the environment" (authorization spec, checked 2026-11-07).
+Authorization is optional and transport-scoped. HTTP-based servers **SHOULD** follow the authorization specification; "Implementations using an STDIO transport **SHOULD NOT** follow this specification, and instead retrieve credentials from the environment" (authorization spec, checked 2026-12-10).
 
 | Step | Requirement |
 |---|---|
@@ -59,13 +59,13 @@ Authorization is optional and transport-scoped. HTTP-based servers **SHOULD** fo
 | No passthrough | Servers **MUST NOT** accept or forward tokens issued for anything else; to call an upstream API the server acts as its own OAuth client. |
 | Scopes | Servers **SHOULD** name the needed `scope` in the `WWW-Authenticate` challenge and answer insufficient scope with `403` and `insufficient_scope`; clients request the challenged scopes first. Avoid omnibus scopes such as `*` or `all`. |
 
-The official authorization tutorial for `2026-07-28` still walks through pre-registration and DCR only and never mentions CIMD. The specification and the client-registration page are authoritative; follow them where the tutorial disagrees. OAuth 2.1 and CIMD are themselves Internet-Drafts, so expect wording to move.
+OAuth 2.1 and CIMD are themselves Internet-Drafts, so expect wording to move.
 
-Machine-to-machine and enterprise single sign-on are opt-in extensions — OAuth Client Credentials and Enterprise-Managed Authorization (ID-JAG). Both "require explicit support from the MCP client — they are never active by default"; client secrets in the former are "long-lived credentials", so prefer JWT assertions where the extension allows (auth extensions page, checked 2026-11-07).
+Machine-to-machine and enterprise single sign-on are opt-in extensions — OAuth Client Credentials and Enterprise-Managed Authorization (ID-JAG). Both "require explicit support from the MCP client — they are never active by default"; client secrets in the former are "long-lived credentials", so prefer JWT assertions where the extension allows (auth extensions page, checked 2026-12-10).
 
 ## Attack-specific mitigations
 
-| Attack | Required control (source: security best practices, checked 2026-11-07) |
+| Attack | Required control (source: security best practices and base protocol, checked 2026-12-10) |
 |---|---|
 | Confused deputy through an OAuth proxy | Proxies with a static upstream client ID **MUST** obtain per-client consent before forwarding, show client name, scopes, and `redirect_uri`, protect the consent page against CSRF and framing, match `redirect_uri` exactly, and set `state` only after consent. |
 | Token passthrough | **MUST NOT** accept tokens not issued for the server. |
@@ -76,10 +76,11 @@ Machine-to-machine and enterprise single sign-on are opt-in extensions — OAuth
 | One-click local install | Clients offering one-click configuration **MUST** show the exact command without truncation, flag it as code execution, and require explicit approval. |
 | DNS rebinding against local HTTP servers | Servers **MUST** validate `Origin` (`403` on mismatch) and **SHOULD** bind to `127.0.0.1`; still require real authentication, because "Binding to 127.0.0.1 is not an authentication boundary" (local-server guide). |
 | Secrets in elicitation | Servers **MUST NOT** request passwords, API keys, tokens, or payment credentials through form-mode elicitation; such input goes through URL mode, and the server **MUST** verify that the user completing the URL flow is the user who started it. |
+| Schema `$ref` SSRF and composition-keyword DoS | Implementations **MUST NOT** automatically dereference `$ref` values resolving to a network URI (opt-in only, rejecting loopback, link-local, and private ranges) and **SHOULD** bound schema depth, subschema count, or validation time against malicious composition keywords. |
 
 ## Running local servers
 
-The local-server guide's principle: "treat a third-party local server as untrusted code with exactly the privileges you hand it — and hand it as few as possible" (checked 2026-11-07).
+The local-server guide's principle: "treat a third-party local server as untrusted code with exactly the privileges you hand it — and hand it as few as possible" (checked 2026-12-10).
 
 1. **Ask whether it must run locally.** A server that only wraps a remote API gains nothing from local execution; prefer its remote Streamable HTTP version.
 2. **Check provenance.** Identify the publisher, verify the exact package name, and pin the version. A launcher pin (`npx`, `uvx`) fixes only the top-level package; a container image pinned by digest fixes the whole dependency tree.
@@ -101,10 +102,11 @@ The local-server guide's principle: "treat a third-party local server as untrust
 
 ## Sources
 
-> All links checked 2026-11-07; specification and documentation pages are the `2026-07-28` revision, and advisory and research dates are as printed on each page.
+> All links checked 2026-12-10; specification and documentation pages are the `2026-07-28` revision, and advisory and research dates are as printed on each page.
 
 | Claim | Source | Published |
 |---|---|---|
+| JSON Schema network-URI `$ref` SSRF prohibition and composition-keyword DoS bounds | <https://modelcontextprotocol.io/specification/2026-07-28/basic> | rev. 2026-07-28, updated 2026-12-25 |
 | Authorization scope, OAuth 2.1, RFC 9728, audience and passthrough rules | <https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization> | rev. 2026-07-28 |
 | Discovery order and issuer equality | <https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/authorization-server-discovery> | rev. 2026-07-28 |
 | Registration priority, CIMD, DCR deprecation | <https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization/client-registration> | rev. 2026-07-28 |
@@ -112,7 +114,7 @@ The local-server guide's principle: "treat a third-party local server as untrust
 | `iss` validation, issuer-bound credentials, DCR deprecated | <https://modelcontextprotocol.io/specification/2026-07-28/changelog> | rev. 2026-07-28 |
 | Attack catalog and mitigations | <https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/security_best_practices> | rev. 2026-07-28 |
 | Local trust domain, "no check proves", rug pulls, isolation | <https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/local-server-security> | rev. 2026-07-28 |
-| Tutorial covers only pre-registration and DCR | <https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/authorization> | rev. 2026-07-28 |
+| Authorization walkthrough with pre-registration, CIMD, and DCR deprecation | <https://modelcontextprotocol.io/docs/2026-07-28/tutorials/security/authorization> | rev. 2026-07-28, updated 2026-12-28 |
 | Annotation trust rule, server security MUSTs | <https://modelcontextprotocol.io/specification/2026-07-28/server/tools> | rev. 2026-07-28 |
 | Form-mode secret prohibition, URL-mode rules | <https://modelcontextprotocol.io/specification/2026-07-28/client/elicitation> | rev. 2026-07-28 |
 | Auth extensions opt-in, long-lived client secrets | <https://modelcontextprotocol.io/extensions/auth/overview> | undated |

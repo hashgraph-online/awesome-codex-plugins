@@ -5,7 +5,7 @@ allowed-tools:
   - tweet_explore
   - tweet_read
   - tweet_action
-version: 0.1.17
+version: 0.1.18
 author: Burak Bayır (@burak-bayir), Xquik
 license: MIT
 compatibility: Requires Hermes Agent plugin support and Xquik API access.
@@ -23,7 +23,7 @@ tags:
   - social-media
   - automation
 metadata:
-  version: 0.1.17
+  version: 0.1.18
   author: Xquik
   tags:
     - hermes-agent
@@ -35,7 +35,7 @@ metadata:
 required_environment_variables:
   - name: XQUIK_API_KEY
     prompt: Xquik API key
-    help: Create an API key at https://dashboard.xquik.com
+    help: Create an API key at https://dashboard.xquik.com/en/api-keys
     required_for: tweet_read, /xstatus, /xtrends, and authenticated Xquik API calls
 capabilities:
   shell:
@@ -63,7 +63,7 @@ capabilities:
     - tweet_action
 ---
 
-# Hermes Tweet
+# `hermes-tweet`
 
 ## Overview
 
@@ -71,16 +71,18 @@ Discover catalog-listed Xquik routes and run authenticated reads without guessed
 Private or state-changing operations require the action gate and user approval.
 Enable `tweet_action` only after the user approves its endpoint, payload, account, and effects.
 
-## When to use Hermes Tweet
+## When to use this plugin
 
-Use this Skill for X/Twitter research, social listening, monitoring, support triage,
-creator research, giveaway audits, community audits, and controlled publishing.
+Use this Hermes Twitter Skill for X/Twitter research, social listening,
+monitoring, and support triage. It also covers tweet search, creator research,
+giveaway audits, community audits, and controlled publishing.
 
-Use `tweet_explore` first when the user asks for a capability, endpoint, route,
-or Xquik API route. Use `tweet_read` only after a read-only endpoint is known.
-Use `tweet_action` only after the user requests a write, private read, monitor,
-webhook, extraction job, giveaway draw, or media operation that requires action
-permissions.
+Use `tweet_explore` first when a user asks for a capability or Xquik API route.
+Use `tweet_read` only after a read-only endpoint is known. Public reads need no
+X developer account and no connected X account. Posting and other writes need a
+connected X account. Use `tweet_action` only when a user requests an
+action-gated operation such as writes, monitors, webhooks, extractions, draws,
+or media actions.
 
 ## Prerequisites
 
@@ -89,8 +91,8 @@ permissions.
 - Review Hermes security-scan warnings. Dangerous plugins are blocked.
 - Configure `XQUIK_API_KEY` on the Hermes runtime host for authenticated reads.
   `tweet_explore` remains available without the key or network access.
-- Leave `HERMES_TWEET_ENABLE_ACTIONS` unset or false unless the workflow needs
-  an approved write-like or private operation.
+- Keep `HERMES_TWEET_ENABLE_ACTIONS` unset or false without an approved write or
+  private operation.
 - For project-local plugins, set `HERMES_ENABLE_PROJECT_PLUGINS=true` only in a
   trusted repository.
 - Restart a gateway after environment changes and start a new session. Active
@@ -104,9 +106,9 @@ permissions.
   tools. Do not create direct HTTP fallbacks.
 - Shell access is not part of normal operation. Use Hermes CLI commands only for
   the install and registry checks listed in Testing.
-- Local file access is not part of normal operation. Do not write reports,
-  credentials, logs, screenshots, or cached API payloads unless the user asks
-  for an explicit export workflow.
+- Local file access is not part of normal operation. Never write reports,
+  credentials, logs, screenshots, or cached API payloads. Only write files when
+  the user asks for an export workflow.
 - Environment access is limited to configuration presence checks for
   `XQUIK_API_KEY`, `HERMES_TWEET_ENABLE_ACTIONS`, and
   `HERMES_ENABLE_PROJECT_PLUGINS`. Never request or echo their values.
@@ -119,8 +121,8 @@ permissions.
 2. Use `tweet_explore` to find the catalog endpoint and method.
 3. Use `tweet_read` for public read-only endpoints after the API key is
    configured.
-4. Before `tweet_action`, state the exact endpoint, payload, account, reason,
-   and expected side effects, then get explicit approval.
+4. Before `tweet_action`, state the endpoint, payload, account, reason, and side
+   effects. Get explicit user approval first.
 5. Verify the tool response. Report policy, authentication, validation, or
    account errors without retrying through alternate routes.
 
@@ -146,7 +148,8 @@ permissions.
 - Use only catalog-listed `/api/v1/...` endpoints.
 - Copied endpoint URLs are accepted only when they resolve to catalog-listed paths.
 - Do not use account connection, re-authentication, API key, billing, credit top-up, or support-ticket endpoints.
-- For posting, deleting, following, DMs, profile changes, monitors, webhooks, extraction jobs, and draws, summarize the action before calling `tweet_action`.
+- Summarize every write, DM, follow, profile edit, monitor, webhook, extraction,
+  or draw first. Only call `tweet_action` after user approval.
 
 ## Known risks and mitigations
 
@@ -173,9 +176,9 @@ Use the narrowest recovery step that preserves the read-first and action-gated
 contract.
 
 - **Missing tool.** Confirm the plugin is enabled. Run `hermes tools list`.
-- **Missing API key.** Configure `XQUIK_API_KEY` on the runtime host without pasting
-  its value into chat, then run `/reload` in an active CLI session or run
-  `hermes gateway restart` and start a new gateway session.
+- **Missing API key.** Set `XQUIK_API_KEY` on the runtime host, never in chat.
+  Run `/reload` in an active CLI session. For a gateway, run
+  `hermes gateway restart` and start a new session.
 - **Unknown endpoint.** Call `tweet_explore` again. Never guess paths or create a
   direct HTTP fallback.
 - **Disabled action.** Keep it blocked unless the user requested it and
@@ -202,8 +205,8 @@ Then call `tweet_read` with this payload.
 
 **Inspect trends.**
 
-Run `/xtrends` in an active Hermes session. Use `tweet_explore` when the task
-needs a catalog endpoint or structured response instead of the slash command.
+Run `/xtrends` in an active Hermes session. Use `tweet_explore` when you need a
+catalog endpoint or structured JSON response.
 
 **Post a tweet.**
 
@@ -242,8 +245,8 @@ same before you call it ready for broad enterprise deployment.
 
 1. Run SkillSpector against the complete skill directory and resolve critical or
    high findings.
-2. Complete `skill-card.md` with owner, license, use case, deployment
-   geography, risks, references, output shape, and release version.
+2. Complete `skill-card.md` with owner, license, use case, geography, and
+   release version. Include risks, references, and output shape.
 3. Include Tier-3 eval data and `BENCHMARK.md` for the reviewed release.
 4. Sign the exact reviewed skill directory and publish `skill.oms.sig`.
 5. Verify the published directory with the expected certificate chain.
@@ -257,3 +260,11 @@ Do not claim NVIDIA verification when those release artifacts are absent.
 - [Hermes Tweet repository](https://github.com/Xquik-dev/hermes-tweet)
 - [Hermes Agent plugin guide](https://github.com/NousResearch/hermes-agent/blob/main/website/docs/user-guide/features/plugins.md)
 - [Xquik Hermes Tweet guide](https://docs.xquik.com/guides/hermes-tweet)
+- [Xquik signup](https://dashboard.xquik.com/en/signup)
+- [Xquik billing](https://docs.xquik.com/guides/billing)
+- [TwitterAPI.io migration](https://docs.xquik.com/alternatives/twitterapi-io)
+- [Xquik Guest Wallets](https://docs.xquik.com/guides/guest-wallets)
+- [Xquik MPP quickstart](https://docs.xquik.com/mpp/quickstart)
+- [Xquik remote MCP](https://docs.xquik.com/mcp/overview)
+- [Xquik llms.txt](https://xquik.com/llms.txt)
+- [Docs llms.txt](https://docs.xquik.com/llms.txt)

@@ -142,6 +142,14 @@ class ProjectAgent(BaseAgent):
 - When the program calls a model, set on `context` what it reports for this
   run: `n_input_tokens`, `n_cache_tokens`, `n_output_tokens`, `cost_usd`.
   Leave unknown ones unset.
+- If a single-step adapter cannot see token counters, its verifier can retain
+  attempt-wide counters at `observed.usage` in `verifier/behavior.json`.
+  Use one numeric pair, either `prompt_tokens` and `completion_tokens` or
+  `input_tokens` and `output_tokens`. If only one response of a longer
+  interaction is known, omit these counters. Never copy keys or response
+  bodies to report usage. These diagnostic figures are read only on a
+  model run without adapter token counters. See
+  [usage](../../run-eval/references/run-records.md#usage).
 - MCP servers in `[[environment.mcp_servers]]` reach only Harbor's built-in
   agents; an adapter reads that configuration itself.
 - `eval check` never runs the adapter, so editing it keeps proofs; it first

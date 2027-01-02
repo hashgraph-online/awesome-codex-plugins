@@ -1,5 +1,5 @@
 // Purpose: v0.4 — the panel of a Claude Code session, served by the engine (v0.11: split from proxy.ts,
-// docs/v0.11/plan.md): the page (the Codex panel with panel-web.js standing in for its host) and its local API.
+// docs/history/v0.11/plan.md): the page (the Codex panel with panel-web.js standing in for its host) and its local API.
 // v0.13: with the plugin's version and its automatic updates (core/update.ts), and the switch for them.
 // Input: requests to /__cam/panel and /__cam/claude/*. Output: the page, JSON answers.
 
@@ -22,6 +22,19 @@ type Json = Record<string, any>;
 // loopback name (no other site rebinding its name to 127.0.0.1), carrying our header, and coming from no other site's
 // page (a browser's Origin, when sent, is the engine's own).
 const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+// Claude's browser is also available to the model. It may request a local
+// confirmation, but neither the session parameter nor these headers prove
+// owner intent. Never accept a path, a management action or a callback URL.
+export function claudeProjectRequest(method: string, url: string, headers: IncomingHttpHeaders, body: string | null) {
+  if (method !== "POST" || !ownRequest(headers) || headers.origin !== "http://" + headers.host ||
+      (headers["sec-fetch-site"] !== undefined && headers["sec-fetch-site"] !== "same-origin") ||
+      headers["x-cam-panel"] !== "1" || headers["content-type"] !== "application/json" || !body || body.length > 128) return;
+  const session = url.slice("/__cam/claude/project?session=".length);
+  if (!SESSION_ID.test(session) || url !== "/__cam/claude/project?session=" + session) return;
+  if (body === '{"action":"open"}') return { session, action: "open" };
+  if (body === '{"action":"status"}') return { session, action: "status" };
+}
 
 // The panel page for a Claude Code session: the same panel.html as in Codex, with panel-web.js before its own script.
 export const claudePanelPage = () => webPanelPage();

@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="generator" content="nicodeen design compare">
+<title>Before and after</title>
+<style>
+:root{color-scheme:light dark;
+  --ground:light-dark(#f4f4f5,#111113);--panel:light-dark(#fff,#18181b);--raised:light-dark(#fff,#2a2a2f);--sunk:light-dark(#e9e9ec,#0b0b0d);--line:light-dark(#e2e2e6,#2a2a30);--edge:light-dark(#d2d2d8,#3a3a42);
+  --ink:light-dark(#18181b,#f1f1f3);--soft:light-dark(#5b5b66,#a3a3ae);--mark:#e8551e;--say:light-dark(#b03a0e,#ff9969);--calm:light-dark(#5b5b66,#a3a3ae);--wash:light-dark(#fdf1ec,#2b1a13);
+  --fade:28px;--code:ui-monospace,"SF Mono","Cascadia Code",Menlo,Consolas,monospace;font:400 14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;font-synthesis:none;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box;margin:0}
+::selection{background:var(--mark);color:#fff}
+[hidden]{display:none!important}
+body{display:grid;grid-template-columns:312px minmax(0,1fr);height:100dvh;background:var(--ground);color:var(--ink);overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;text-align:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--mark);outline-offset:2px}
+svg{display:block;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+aside{display:flex;flex-direction:column;gap:24px;padding:28px 12px 20px;background:var(--panel);border-right:1px solid var(--line);overflow:auto}
+.told{display:grid;gap:8px;padding:0 12px}
+h1{font-size:20px;font-weight:600;line-height:1.3;letter-spacing:-.012em;text-wrap:balance}
+.told p{color:var(--soft);font-size:13px;text-wrap:pretty;overflow-wrap:anywhere}
+h2{padding:0 12px 6px;font-size:13px;font-weight:500;color:var(--soft)}
+ul{list-style:none;padding:0}
+.wrong li>*{display:grid;grid-template-columns:16px 1fr;gap:10px;width:100%;padding:9px 12px;border-radius:8px;font-size:13px;overflow-wrap:anywhere;background:var(--wash)}
+.wrong li+li{margin-top:4px}
+.wrong svg{margin-top:2px;color:var(--say)}
+.screens ul+h2{margin-top:20px}
+.screens button{display:flex;align-items:baseline;gap:10px;width:100%;min-height:36px;padding:6px 12px;border-radius:8px}
+.screens b{flex:1;min-width:0;font-weight:500;overflow-wrap:anywhere}
+.screens i{font-style:normal;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+.screens span{align-self:center;color:var(--say)}
+.wrong button:hover,.screens button:hover{background:light-dark(#f1f1f3,#212125)}
+.wrong button:hover{background:light-dark(#fbe6dd,#38211a)}
+.screens [aria-current]{background:light-dark(#ebebee,#29292e)}
+.rest{display:grid;gap:12px;text-wrap:pretty;padding:0 12px;font-size:13px;color:var(--soft);overflow-wrap:anywhere}
+.keys{margin-top:auto;padding:0 12px;font-size:13px;color:var(--soft)}
+kbd{display:inline-block;min-width:20px;padding:0 5px;border:1px solid var(--edge);border-radius:5px;font:500 12px/18px var(--code);text-align:center;color:var(--ink)}
+
+main{display:flex;flex-direction:column;min-width:0;overflow:auto}
+.bar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 28px;background:var(--ground)}
+.bar h2{flex:1 1 140px;padding:0;font-size:15px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.set{display:flex;padding:2px;border-radius:9px;background:light-dark(#e6e6ea,#1f1f23)}
+.set button{min-height:28px;padding:3px 11px;border-radius:7px;font-size:13px;font-weight:500;color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums}
+.set small{font-size:inherit}
+.set button:hover{color:var(--ink)}
+.set [aria-pressed=true]{background:var(--raised);color:var(--ink);box-shadow:0 1px 2px #0000001f,0 0 0 .5px light-dark(#00000014,#ffffff14)}
+.toggle{display:flex;align-items:center;justify-content:center;gap:7px;min-height:32px;padding:0 11px;border-radius:9px;background:light-dark(#e6e6ea,#1f1f23);font-size:13px;font-weight:500;color:var(--soft)}
+.toggle:hover{color:var(--ink)}
+.toggle[aria-pressed=true]{background:var(--raised);color:var(--ink);box-shadow:0 1px 2px #0000001f,0 0 0 .5px light-dark(#00000014,#ffffff14)}
+.step{display:flex;align-items:center;gap:2px;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+.step button{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:var(--ink)}
+.step button:hover{background:light-dark(#e6e6ea,#29292e)}
+.step button:disabled{color:var(--edge);cursor:default;background:none}
+
+.work{display:grid;gap:28px;padding:6px 28px 40px;align-content:start}
+.stage{display:grid;gap:20px;align-content:start}
+.stage.pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+figure{min-width:0}
+figcaption{display:flex;gap:8px;align-items:baseline;padding-bottom:8px;font-size:13px;font-weight:500}
+figcaption span{color:var(--soft);font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+figcaption .part{margin-left:auto;flex:none}
+.frame{position:relative;overflow:hidden;border-radius:10px;background:var(--sunk);box-shadow:0 0 0 1px var(--edge),0 12px 32px -18px #00000059}
+.layer,.pane{position:absolute;inset:0;overflow:hidden}
+.picture{mask:linear-gradient(90deg,#0000,#000 var(--l,0px),#000 calc(100% - var(--r,0px)),#0000) intersect,linear-gradient(#0000,#000 var(--t,0px),#000 calc(100% - var(--b,0px)),#0000)}
+.view{position:absolute;inset:0 auto auto 0;transform-origin:0 0}
+.glide{transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.view img{display:block;width:100%;height:100%}
+.box{position:absolute;border-radius:calc(4px / var(--z));box-shadow:0 0 0 calc(1.5px / var(--z)) var(--tone),0 0 0 calc(2.5px / var(--z)) #ffffff8c;--tone:var(--mark);opacity:.9;transition:opacity .15s}
+.number{position:absolute;inset:0 auto auto 0;--tone:var(--mark);transform-origin:0 0;scale:calc(1 / var(--z));min-width:18px;padding:0 5px;border-radius:9px;background:color-mix(in srgb,var(--tone),#000 24%);color:#fff;font:600 12px/18px system-ui,sans-serif;text-align:center}
+.calm{--tone:#5b7083}
+.plain .number,.plain .change>span:first-child{display:none}
+.bare .frame{border-radius:0;box-shadow:none}
+.slide .frame+.none{display:none}
+.over{position:absolute;inset:0;clip-path:inset(0 0 0 var(--cut,50%))}
+.grip{position:absolute;inset:0 auto 0 var(--cut,50%);width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 0 1px #0000004d;pointer-events:none}
+.grip::after{content:"";position:absolute;top:50%;left:50%;width:36px;height:36px;margin:-18px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36' fill='none' stroke='%2318181b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m14 13-5 5 5 5M22 13l5 5-5 5'/%3E%3C/svg%3E");box-shadow:0 0 0 1px #00000026,0 4px 12px #00000040}
+.slide input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+.slide input:focus-visible+.grip{background:var(--mark)}
+.tag{position:absolute;top:12px;padding:2px 9px;border-radius:7px;background:#18181be6;color:#fff;font-size:13px;font-weight:500;pointer-events:none}
+.tag.left{left:12px}.tag.right{right:12px}
+
+.list{display:grid;gap:4px;align-content:start}
+.wide .list{grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:4px 16px}
+.change{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;width:100%;padding:12px;border-radius:10px}
+.change:hover{background:light-dark(#ebebee,#1c1c20)}
+.change[aria-pressed=true]{background:var(--panel);box-shadow:0 0 0 1px var(--edge)}
+.change>span:first-child{align-self:start;border-radius:5px;background:color-mix(in srgb,var(--tone,var(--mark)),#000 24%);color:#fff;font:600 12px/20px system-ui,sans-serif;text-align:center}
+.plain .change{grid-template-columns:minmax(0,1fr)}
+.change i{margin-left:8px;font:400 13px/1.5 system-ui,sans-serif;color:var(--soft)}
+.change b{display:block;font:500 13px/1.55 var(--code);overflow-wrap:anywhere}
+.change em{display:block;font-style:normal;color:var(--soft);font-size:13px;overflow-wrap:anywhere}
+.fact{display:block;margin-top:4px;font-size:13px;overflow-wrap:anywhere}
+.fact svg{display:inline-block;margin:0 5px;vertical-align:-2px;color:var(--soft)}
+.fact u{text-decoration:none;color:var(--soft)}
+.chip{display:inline-block;width:11px;height:11px;margin-right:5px;border-radius:3px;vertical-align:-1px;box-shadow:inset 0 0 0 1px light-dark(#00000026,#ffffff33)}
+.then span{display:block}
+.then{padding:12px;font-size:13px;color:var(--soft);display:grid;gap:4px;align-content:start;max-width:70ch}
+.then strong{font-weight:500;color:var(--ink)}
+.blank{display:grid;gap:8px;place-content:center;justify-items:center;min-height:60vh;padding:28px;text-align:center;color:var(--soft)}
+.blank strong{font-size:17px;font-weight:600;color:var(--ink)}
+.pick{display:none}
+
+@media (min-width:901px){
+  .tall .work{grid-template-columns:minmax(0,1fr) minmax(280px,360px)}
+  .tall .stage{justify-content:center;grid-template-columns:minmax(0,var(--fit))}
+  .tall .stage.pair{grid-template-columns:repeat(2,minmax(0,var(--fit)))}
+  .tall .list{padding-top:22px}
+  .wide .stage:not(.pair){grid-template-columns:minmax(0,var(--fit));justify-content:center}
+}
+@media (max-width:900px){
+  body{display:flex;flex-direction:column;height:auto;min-height:100dvh;overflow:visible}
+  aside{display:contents}
+  .told{padding:28px 20px 0}
+  .wrong{padding:18px 12px 0}.wrong li>*{padding:12px}
+  .screens,.keys{display:none}
+  main{order:1;overflow:visible}
+  .rest{order:2;margin:auto 20px 0;padding:20px 0 32px;border-top:1px solid var(--line)}
+  .bar{position:static;gap:10px;padding:22px 20px 14px}.bar h2{display:none}
+  .pick{display:block;flex:1 1 100%}
+  .pick select{appearance:none;width:100%;min-height:44px;padding:0 40px 0 14px;border:1px solid var(--edge);border-radius:10px;font-size:16px;font-weight:500;text-overflow:ellipsis;
+    background:var(--panel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2382828d' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 14px center/16px}
+  .toggle{min-height:44px;padding:0 14px;border-radius:10px}.set small{display:none}
+  .set button{min-height:36px}.step button{width:44px;height:44px}
+  #widths{order:1}#places{order:2}#views{order:3}
+  .work{padding:0 20px 36px;gap:20px}
+  .wide .stage.pair{grid-template-columns:minmax(0,1fr)}
+  .stage.pair{gap:14px}
+  .list{margin:0 -12px}
+  .wide .list{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-color-scheme:dark){:root{--fade:12px}}  /* A white page that fades to black for longer looks burnt. */
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<aside>
+  <div class="told"><h1></h1></div>
+  <ul class="wrong" aria-label="Wrong now, and not before"></ul>
+  <nav class="screens" aria-label="Screens that changed"></nav>
+  <div class="rest"></div>
+  <p class="keys"><kbd>←</kbd> <kbd>→</kbd> other screens<br><kbd>↑</kbd> <kbd>↓</kbd> other changes</p>
+</aside>
+<main>
+  <div class="bar">
+    <label class="pick"><select aria-label="Screen"></select></label>
+    <h2></h2>
+    <div class="step" id="places"></div>
+    <button class="toggle" id="whole" aria-label="Show the whole screen"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg><span>Whole screen</span></button>
+    <button class="toggle" id="marks" aria-label="Mark what changed"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="4.5" width="11" height="7" rx="1.5"/></svg><span>Marks</span></button>
+    <div class="set" id="widths" role="group" aria-label="Width of the screen"></div>
+    <div class="set" id="views" role="group" aria-label="How to compare"></div>
+  </div>
+  <div class="work"><div class="stage"></div><div class="list"></div></div>
+</main>
+<script type="application/json" id="data">{}</script>
+<script>
+const data = JSON.parse(document.getElementById("data").textContent), $ = query => document.querySelector(query);
+const ARROW = '<svg width="12" height="12" viewBox="0 0 12 12" aria-label="to" role="img"><path d="M1.5 6h9M7 2.5 10.5 6 7 9.5"/></svg>', ALERT = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2 14.5 13.5h-13zM8 6.5v3M8 11.6v.1"/></svg>';
+const at = {screen: 0, look: 0, shot: 0, view: "pair", whole: false, marks: true, change: null, cut: 50};
+const el = (tag, set = {}, ...inside) => { const one = document.createElement(tag); for (const [name, value] of Object.entries(set)) name.startsWith("on") ? one.addEventListener(name.slice(2), value) : name === "html" ? one.innerHTML = value : value === true ? one.setAttribute(name, "") : value !== false && value != null && one.setAttribute(name, value); one.append(...inside.filter(part => part != null)); return one; };
+const screen = () => data.screens[at.screen], look = () => screen()?.looks[at.look], shot = () => look()?.shots[at.shot];
+const count = number => number ? `${number} change${number > 1 ? "s" : ""}` : "";
+const go = (to, keep) => { Object.assign(at, to); if (!keep) at.change = null; draw(); };
+
+const inside = box => box && box[0] < look().width && box[1] < look().height && box[0] + box[2] > 0 && box[1] + box[3] > 0;
+// The part of the screen to show: all of it, the chosen change, or whatever changed, with room around it. A phone's screen is small enough to show whole until a change is chosen.
+function part() {
+  const {width: W, height: H} = look(), marks = shot().marks.filter(one => at.change === null || one.row === at.change), all = {x: 0, y: 0, w: W, h: H};
+  const boxes = marks.flatMap(one => [one.before, one.now]).filter(inside);
+  if (at.whole || !boxes.length || W < 600 && at.change === null) return all;
+  const left = Math.min(...boxes.map(b => b[0])), top = Math.min(...boxes.map(b => b[1])), right = Math.max(...boxes.map(b => b[0] + b[2])), low = Math.max(...boxes.map(b => b[1] + b[3])), room = W < 600 ? 28 : 56, least = W < 600 ? .7 : at.view === "pair" ? .42 : .72;  // Closer up, the picture would blur.
+  const w = Math.min(W, Math.max(right - left + room * 2, (low - top + room * 2) * W / H, W * least)), h = w * H / W;
+  if (w > W * .86) return all;
+  return {x: Math.min(W - w, Math.max(0, (left + right - w) / 2)), y: Math.min(H - h, Math.max(0, (top + low - h) / 2)), w, h};
+}
+// Places of one change that lie close together share one mark, so that marks never bury what they show. A change that was chosen shows each of its places, but for those that touch, as the cells of a table do.
+function regions(side) {
+  const found = [], room = at.change === null ? 24 : 2;
+  for (const {row, [side]: box} of shot().marks) {
+    if (!inside(box) || at.change !== null && row !== at.change) continue;
+    let [left, top, right, low] = [box[0], box[1], box[0] + box[2], box[1] + box[3]];
+    const near = one => one.row === row && one.left < right + room && one.right > left - room && one.top < low + room && one.low > top - room;
+    for (let index; (index = found.findIndex(near)) >= 0;) {
+      const [one] = found.splice(index, 1);
+      [left, top, right, low] = [Math.min(left, one.left), Math.min(top, one.top), Math.max(right, one.right), Math.max(low, one.low)];
+    }
+    found.push({row, left, top, right, low});
+  }
+  return found;
+}
+function layer(side) {
+  const {width: W, height: H} = look(), pane = (name, ...inside) => el("div", {class: `pane ${name}`}, el("div", {class: "view", style: `width:${W}px;height:${H}px`}, ...inside));
+  const places = at.marks ? regions(side) : [], mark = (tag, name, one, ...more) => Object.assign(el(tag, {class: `${name}${look().rows[one.row]?.meant ? " calm" : ""}`}, ...more), {place: one});
+  // The marks lie in a pane of their own, so that they do not fade with the picture.
+  return el("div", {class: "layer"}, pane("picture", el("img", {src: shot()[side], alt: `${screen().name} at ${look().at}, ${side === "now" ? "now" : "before"}`, width: W, height: H})),
+    pane("over-it", ...places.map(one => mark("div", "box", one)), ...(at.change === null ? places.map(one => mark("span", "number", one, String(one.row + 1))) : [])));
+}
+function frame(...inside) { const {width: W, height: H} = look(); return el("div", {class: "frame", style: `aspect-ratio:${W}/${H}`}, ...inside); }
+let stood = {};  // Which picture was shown last, and which part of it.
+function fit(glide) {
+  if (!shot()) return;
+  const {width: W, height: H} = look(), show = part(), of = [at.screen, at.look, at.shot, at.view].join(), from = glide && stood.of === of ? stood.to : "";
+  for (const view of document.querySelectorAll(".view")) {
+    const room = view.closest(".frame").clientWidth, z = room / show.w, taken = [];  // Places of the numbers so far, so that the next one stands beside them.
+    view.style.setProperty("--z", z);
+    // It glides from the part that was shown to another one of the same picture. Any other picture is there at once.
+    view.classList.remove("glide");
+    if (from) { view.style.transform = from; view.getBoundingClientRect(); view.classList.add("glide"); }
+    stood = {of, to: view.style.transform = `translate(${-show.x * z}px,${-show.y * z}px) scale(${z})`};
+    // The picture fades where the screen goes on, or words that are cut there would look like a fault of the page.
+    for (const [side, goes] of [["l", show.x > 1], ["r", show.x + show.w < W - 1], ["t", show.y > 1], ["b", show.y + show.h < H - 1]]) view.parentElement.style.setProperty(`--${side}`, goes ? "var(--fade)" : "0px");
+    // A mark keeps a distance, so that it hides no edge and no shadow, and no words beside it, and stays on the screen.
+    const off = Math.min(5 / z, 8), held = (value, most) => Math.min(Math.max(value, 3 / z), most - 3 / z);
+    const around = ({left, top, right, low}) => { const x = held(left - off, W), y = held(top - off, H); return [x, y, held(right + off, W) - x, held(low + off, H) - y]; };
+    for (const box of view.querySelectorAll(".box")) [box.style.left, box.style.top, box.style.width, box.style.height] = around(box.place).map(size => `${size}px`);
+    view.querySelectorAll(".number").forEach(number => {
+      const [x0, y0, w0, h0] = around(number.place), [left, top, wide, tall] = [x0 - show.x, y0 - show.y, w0, h0].map(size => size * z);
+      const small = Math.min(wide, tall) < 26, ahead = left > 24, behind = left + wide + 25 < room;  // Its number would hide it, and goes in front of it, behind it, above it or below, wherever there is room.
+      let x = !small ? Math.max(-9, 2 - left) : ahead ? -23 : behind ? wide + 5 : 0;
+      const y = !small ? Math.max(-9, 2 - top) : ahead || behind ? Math.max(tall / 2 - 9, 2 - top) : top > 22 ? -21 : tall + 3;
+      while (taken.some(([a, b]) => Math.abs(a - left - x) < 21 && Math.abs(b - top - y) < 19)) x += small && x < 0 ? -21 : 21;
+      taken.push([left + x, top + y]);
+      number.style.translate = `${x0 + x / z}px ${y0 + y / z}px`;
+    });
+  }
+}
+function stage() {
+  const now = shot(), box = $(".stage"), close = now && part().w < look().width, named = (name, ...more) => el("figcaption", {}, name, ...more.map(text => el("span", {}, text)), close ? el("span", {class: "part"}, "Close-up") : null);
+  box.className = "stage";
+  if (!now) return box.replaceChildren(el("div", {class: "blank"}, el("strong", {}, screen() ? screen().why ? `${screen().name} ${screen().why}` : "No picture shows this" : data.title), el("p", {}, screen() ? look()?.trouble.join(", ") ?? "" : data.rest.join(" "))));
+  if (!now.before) return box.replaceChildren(el("figure", {}, named("New", "there was none before"), frame(layer("now"))));
+  if (at.view === "pair") { box.classList.add("pair"); return box.replaceChildren(el("figure", {}, named("Before", data.before), frame(layer("before"))), el("figure", {}, named("Now"), frame(layer("now")))); }
+  if (at.view === "flip") return box.replaceChildren(el("figure", {}, named(at.back ? "Before" : "Now", "press the picture to see the other one"), el("button", {class: "frame", style: `display:block;width:100%;aspect-ratio:${look().width}/${look().height}`, "aria-label": at.back ? "Show it as it is now" : "Show it as it was before", onclick: () => { go({back: !at.back}, true); $("button.frame").focus(); }}, layer(at.back ? "before" : "now"))));
+  const cut = value => { at.cut = value; box.style.setProperty("--cut", `${value}%`); };
+  cut(at.cut); box.classList.add("slide");
+  box.replaceChildren(el("figure", {}, named("Before and now", "drag the line"), frame(layer("before"), el("div", {class: "over"}, layer("now")), el("input", {type: "range", min: 0, max: 100, step: .5, value: at.cut, "aria-label": "How much of the screen shows it as it was before", oninput: event => cut(event.target.value)}), el("div", {class: "grip"}), el("span", {class: "tag left"}, "Before"), el("span", {class: "tag right"}, "Now"))));
+}
+// One thing that is different, with its colours shown.
+function fact(text) {
+  const [, name, rest] = /^([a-z-]+) (.+ → .+)$/.exec(text) ?? [, "", text];
+  const parts = rest.split(/( → |#[0-9a-f]{6}\b|(?:ok)?(?:lab|lch)\([^()]*\))/i).map(piece => piece === " → " ? el("span", {html: ARROW}) : /^(#[0-9a-f]{6}|(ok)?(lab|lch)\([^()]*\))$/i.test(piece) ? el("span", {class: "colour"}, el("span", {class: "chip", style: `background:${piece}`}), piece) : piece);
+  return el("span", {class: "fact"}, name ? el("u", {}, `${name} `) : null, ...parts);
+}
+function list() {
+  const now = look(), here = new Set(shot()?.marks.map(one => one.row));
+  const choose = row => { const other = now.shots.findIndex(one => one.marks.some(mark => mark.row === row)); go({change: at.change === row ? null : row, shot: here.has(row) || other < 0 ? at.shot : other, whole: false}, true); $(`.change[aria-pressed=true]`)?.focus(); };
+  $(".list").replaceChildren(...(now?.rows ?? []).map((row, index) => el("button", {class: `change${row.meant ? " calm" : ""}`, "aria-pressed": String(at.change === index), onclick: () => choose(index)},
+    el("span", {}, String(index + 1)), el("span", {}, el("b", {}, row.element, row.meant ? el("i", {}, "meant") : null), row.words ? el("em", {}, row.words) : null, ...row.facts.map(fact)))),
+    ...(now?.then.length ? [el("p", {class: "then"}, el("strong", {}, "As a result"), ...now.then.map(line => el("span", {}, line)))] : []));
+}
+const set = (id, options, chosen, act) => $(id).replaceChildren(...(options.length > 1 ? options.map(([value, ...name]) => el("button", {"aria-pressed": String(value === chosen), onclick: () => act(value)}, ...name)) : [])) ?? ($(id).hidden = options.length < 2);
+function draw() {
+  const now = look(), many = now?.shots.length ?? 0, focus = document.activeElement?.closest(".set, .step")?.id, mark = document.activeElement?.textContent;
+  document.querySelectorAll(".screens button").forEach(one => Number(one.dataset.screen) === at.screen ? one.setAttribute("aria-current", "true") : one.removeAttribute("aria-current"));
+  $(".bar h2").textContent = screen()?.name ?? ""; $("select").value = at.screen;
+  $("main").className = `${now && now.width >= now.height ? "wide" : "tall"}${now?.rows.length > 1 ? "" : " plain"}`;
+  $("main").style.setProperty("--fit", now ? now.width >= now.height ? `${Math.min(now.width, 1200)}px` : `calc((100dvh - 150px) * ${now.width / now.height})` : "none");
+  set("#widths", (screen()?.looks ?? []).map((one, index) => [index, String(one.width), el("small", {}, " px"), one.dark ? " dark" : ""]), at.look, value => go({look: value, shot: 0}));
+  $("#whole").hidden = !many || !at.whole && part().w >= now.width; $("#whole").setAttribute("aria-pressed", String(at.whole));
+  $("#marks").hidden = !shot()?.marks.length; $("#marks").setAttribute("aria-pressed", String(at.marks));
+  set("#views", shot()?.before ? [["pair", "Side by side"], ["slide", "Slide"], ["flip", "Flip"]] : [], at.view, value => go({view: value}, true));
+  const step = (by, name, path) => el("button", {"aria-label": name, disabled: at.shot + by < 0 || at.shot + by >= many, onclick: () => go({shot: at.shot + by}), html: `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="${path}"/></svg>`});
+  $("#places").hidden = many < 2; $("#places").replaceChildren(step(-1, "The place above", "M10 3.5 5.5 8l4.5 4.5"), `Place ${at.shot + 1} of ${many}`, step(1, "The place below", "M6 3.5 10.5 8 6 12.5"));
+  stage(); list(); fit(true);
+  if (focus) [...document.querySelectorAll(`#${focus} button`)].find(one => one.textContent === mark)?.focus();
+}
+document.title = data.site ? `${data.site}: ${data.title}` : data.title; $("h1").textContent = data.title;
+$(".told").append(...data.lines.map(line => el("p", {}, line)));
+$(".wrong").hidden = !data.wrong.length;
+$(".wrong").append(...data.wrong.map(one => {
+  const index = data.screens.findIndex(other => other.name === one.screen), show = () => go({screen: index, look: Math.max(0, data.screens[index].looks.findIndex(other => other.trouble.includes(one.says))), shot: 0});
+  return el("li", {}, el(index < 0 ? "div" : "button", index < 0 ? {} : {onclick: show}, el("span", {html: ALERT}), el("span", {}, one.text)));
+}));
+$(".screens").hidden = !data.screens.length; $(".keys").hidden = data.screens.length < 2; $(".pick").hidden = !data.screens.length;
+for (const group of new Set(data.screens.map(one => one.group))) {
+  const own = data.screens.map((one, index) => [one, index]).filter(([one]) => one.group === group);
+  $(".screens").append(el("h2", {}, group), el("ul", {}, ...own.map(([one, index]) => el("li", {}, el("button", {"data-screen": index, onclick: () => go({screen: index, look: one.first, shot: 0})}, el("b", {}, one.name), one.looks.some(other => other.trouble.length) ? el("span", {html: ALERT}) : null, el("i", {}, count(Math.max(...one.looks.map(other => other.rows.length)))))))));
+  $("select").append(el("optgroup", {label: group}, ...own.map(([one, index]) => el("option", {value: index}, one.name))));
+}
+$("select").addEventListener("change", event => go({screen: Number(event.target.value), look: data.screens[event.target.value].first, shot: 0}));
+$(".rest").append(...data.rest.map(line => el("p", {}, line)));
+addEventListener("keydown", event => {
+  if (event.target.matches("input, select") || event.metaKey || event.ctrlKey || event.altKey || !data.screens.length) return;
+  const way = {ArrowRight: 1, ArrowLeft: -1}[event.key], turn = {ArrowDown: 1, ArrowUp: -1}[event.key], rows = look()?.rows.length ?? 0;
+  if (way) { const next = (at.screen + way + data.screens.length) % data.screens.length; go({screen: next, look: data.screens[next].first, shot: 0}); }
+  else if (turn && rows) document.querySelectorAll(".change")[at.change === null ? turn > 0 ? 0 : rows - 1 : (at.change + turn + rows) % rows].click();
+  else return;
+  event.preventDefault();
+});
+addEventListener("resize", () => fit());
+$("#whole").addEventListener("click", () => go({whole: !at.whole}, true));
+$("#marks").addEventListener("click", () => go({marks: !at.marks}, true));
+at.look = data.screens[0]?.first ?? 0;
+draw();
+</script>
+</body>
+</html>

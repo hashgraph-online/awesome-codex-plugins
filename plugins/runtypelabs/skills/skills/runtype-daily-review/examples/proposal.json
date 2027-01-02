@@ -1,0 +1,16 @@
+{
+  "question": "Can we keep a list of the tools on loan and when they’re due?",
+  "reply": "I drafted a new list. Review it before applying the change.",
+  "actions": {
+    "shown": [
+      {
+        "name": "List draft",
+        "labeled": true,
+        "input": "{\"title\":\"Equipment loans\",\"fields\":[{\"name\":\"Item\",\"type\":\"Text\"},{\"name\":\"Borrower\",\"type\":\"Person\"},{\"name\":\"Due back\",\"type\":\"Date\"}]}",
+        "status": "done",
+        "result": "Status: proposed"
+      }
+    ],
+    "omitted": 0
+  }
+}
