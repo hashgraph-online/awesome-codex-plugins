@@ -267,5 +267,5 @@ solver, use `solver.save()` and `solver.load()`.
 ## Related skills
 
 - `deepchem`: Molecular ML with diverse featurizers and pre-built datasets.
-- `neurokit2`: Use NeuroKit2 to build or audit reproducible research workflows for physiological time-series preprocessing, event/interval analysis, multi…
 - `rowan`: Rowan is a cloud-native molecular modeling and medicinal-chemistry workflow platform with a Python API.
+- `neurokit2`: Use NeuroKit2 to build or audit reproducible research workflows for physiological time-series preprocessing, event/interval analysis, multi…

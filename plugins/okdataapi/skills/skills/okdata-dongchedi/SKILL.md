@@ -1,14 +1,14 @@
 ---
 name: okdata-dongchedi
-description: "Public Dongchedi (懂车帝) data through okdata: posts, accounts. 4 endpoints, $0.028 a call. Use when a task needs Dongchedi (懂车帝) data. 通过 okdata 取懂车帝公开数据：帖子、账号。4 个接口，每次 $0.028。"
+description: "Public Dongchedi (懂车帝) data through okdata: posts, accounts, cars. 6 endpoints, $0.028–$0.095 a call. Use when a task needs Dongchedi (懂车帝) data. 通过 okdata 取懂车帝公开数据：帖子、账号、cars。6 个接口，每次 $0.028–$0.095。"
 license: MIT
 ---
 
 # Dongchedi (懂车帝) data with okdata
 
-> ByteDance's car platform: article and video search, posts with plays and likes, creator search and a creator's posts. (懂车帝：字节跳动旗下汽车平台：作品搜索和详情、创作者搜索和作品。)
+> ByteDance's car platform: article and video search, posts with plays and likes, creator search and a creator's posts, the new-car calendar, and a car model's dealer prices in a city with what owners paid. (懂车帝：字节跳动旗下汽车平台：作品搜索和详情、创作者搜索和作品、新车上市日历，以及车型在某个城市的经销商报价和车主成交价。)
 
-4 endpoints, $0.028 a call. Nothing here needs a Dongchedi (懂车帝) account, cookie or QR login.
+6 endpoints, $0.028–$0.095 a call. Nothing here needs a Dongchedi (懂车帝) account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -18,6 +18,8 @@ license: MIT
 | Dongchedi post (懂车帝作品详情): One Dongchedi article or video by ID: title, description, author, publish time, reads, likes, comments and shares. | `dongchedi.posts.get` | `id` | $0.028 per call |
 | Dongchedi account search (懂车帝账号搜索): Dongchedi accounts for a keyword, about 10 a page: name, avatar, bio and followers. | `dongchedi.users.search` | `query` | $0.028 per call · about 10 accounts per page |
 | Dongchedi account's posts (懂车帝账号作品列表): A Dongchedi account's latest posts by account ID, up to 100 in one page: title, type, publish time, reads, likes, comments, saves and shares; the account's name and avatar ride on each post. | `dongchedi.users.posts.list` | `id` | $0.028 per call · about 100 posts per page |
+| Dongchedi new car launches (懂车帝新车上市): The cars launched in China in one month (this month by default, from 2026-07), or those about to launch, from Dongchedi's new-car calendar, up to 20 a page (a page can hold as few as 10): each car model (series) with its ID, name, link, picture and guide price in yuan (price is the lowest, ext.price_max the highest, ext.price_text as the page writes it, such as 7.19-8.29万); ext has the launch day and what is new (tags such as 新增车型, 小改款 or 全新车系). The ID goes to dongchedi.list.car_prices. | `dongchedi.list.new_cars` | nothing | $0.095 per call · about 20 products per page |
+| Dongchedi car prices by city (懂车帝车型本地报价): Every version of one car model (series) that Dongchedi lists, with its prices in one city (Beijing by default), in one answer: the version's ID and name (such as 2027款 300TSI 尊享版), the guide price (original_price, once announced) and the local dealer price (price) in yuan; ext has how far the dealer price is below the guide price (price_cut), the model year, brand and series, the city and province and, where owners have reported them, the average they paid for the car (owner_paid_price) and all in with tax and insurance (owner_total_price), with the number of reports. The owner figures come from reports across China, not from that city alone: the number of reports is the same in every city and the averages differ only a little, so compare cities by the dealer price. | `dongchedi.list.car_prices` | `id` | $0.06 per call · about 50 results per page |
 
 ## How to call it
 
@@ -71,4 +73,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Dongchedi (懂车帝) endpoint with its full contract: https://okdata.online/apis/dongchedi/?src=skill-okdata-dongchedi
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

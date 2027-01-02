@@ -242,17 +242,19 @@ Because order is not guaranteed, re-read the resource (for example `client.subsc
 
 ## Webhook types
 
-These are the 48 values of `type`. Subscribe only to the ones you handle.
+These are the 60 values of `type`. Subscribe only to the ones you handle. The framework adapters call one handler per type ([framework-adapters.md](framework-adapters.md#webhook-event-handlers)).
 
 | Family | Types | Typical action |
 |---|---|---|
 | Payment | `payment.succeeded`, `payment.failed`, `payment.processing`, `payment.cancelled` | Grant one-time access on `succeeded`; wait on `processing` |
-| Subscription | `subscription.active`, `subscription.updated`, `subscription.renewed`, `subscription.plan_changed`, `subscription.past_due`, `subscription.on_hold`, `subscription.paused`, `subscription.unpaused`, `subscription.update_payment_method`, `subscription.cancelled`, `subscription.failed`, `subscription.expired` | See [subscriptions.md](subscriptions.md) |
+| Subscription | `subscription.active`, `subscription.updated`, `subscription.renewed`, `subscription.plan_changed`, `subscription.past_due`, `subscription.on_hold`, `subscription.paused`, `subscription.unpaused`, `subscription.update_payment_method`, `subscription.payment_method_inactive`, `subscription.cancelled`, `subscription.failed`, `subscription.expired` | See [subscriptions.md](subscriptions.md) |
+| Invoice | `invoice.finalized`, `invoice.sent`, `invoice.paid`, `invoice.payment_failed`, `invoice.past_due`, `invoice.reopened`, `invoice.voided`, `invoice.marked_uncollectable` | Bookkeeping |
 | Refund | `refund.succeeded`, `refund.failed` | See [refunds-disputes.md](refunds-disputes.md) |
 | Dispute | `dispute.opened`, `dispute.challenged`, `dispute.accepted`, `dispute.cancelled`, `dispute.expired`, `dispute.won`, `dispute.lost` | See [refunds-disputes.md](refunds-disputes.md) |
 | Entitlement grant | `entitlement_grant.created`, `entitlement_grant.delivered`, `entitlement_grant.failed`, `entitlement_grant.revoked` | License keys, files, feature access; see [license-keys.md](license-keys.md) |
 | License key | `license_key.created` | Legacy; use `entitlement_grant.created` |
-| Credit | `credit.added`, `credit.deducted`, `credit.expired`, `credit.rolled_over`, `credit.rollover_forfeited`, `credit.overage_charged`, `credit.overage_reset`, `credit.manual_adjustment`, `credit.balance_low` | See [credits.md](credits.md) |
+| Credit | `credit.added`, `credit.deducted`, `credit.expired`, `credit.rolled_over`, `credit.rollover_forfeited`, `credit.overage_charged`, `credit.overage_reset`, `credit.manual_adjustment`, `credit.balance_low`, `credit.auto_top_up.succeeded`, `credit.auto_top_up.failed` | See [credits.md](credits.md) |
+| Checkout session | `checkout_session.blocked` | The session was blocked; do not grant access |
 | Recovery | `abandoned_checkout.detected`, `abandoned_checkout.recovered`, `dunning.started`, `dunning.recovered` | Monitor recovery; reactivate on `dunning.recovered` |
 | Payout | `payout.created`, `payout.in_progress`, `payout.on_hold`, `payout.success`, `payout.failed` | Bookkeeping only, never customer access |
 

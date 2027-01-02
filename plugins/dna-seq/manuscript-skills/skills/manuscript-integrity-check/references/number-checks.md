@@ -18,7 +18,10 @@ batch of questions. Never call a candidate an error, fabrication or misconduct.
 | Number ledger | `number_check.py` | one named quantity (a sample size, a headline metric) across sections |
 | GRIM, percentage of n, Table "n (%)" cells | `number_check.py` | a mean or percentage against the n it claims |
 | GRIMMER | `number_check.py` | an SD against its mean and n |
-| Statcheck | `number_check.py` | a p-value against its test statistic and df |
+| Group counted two ways | `number_check.py` | a small group in words or digits ("the seven donors", "eight selected donors") across sections |
+| Parts of a total | `number_check.py` | "Of these 33, 25 ... and 5 ..." against the total |
+| Estimate outside its interval | `number_check.py` | an estimate against the confidence or credible interval printed beside it |
+| Statcheck | `number_check.py` | a p-value against its test statistic and df, against an R² (one predictor), or against "k of n" per group |
 | Table column totals | `number_check.py` | a "Total" row, or a total stated in a sentence that cites the table, against the column's sum |
 | SEM in a table | `number_check.py` | a "mean ± SEM" column against the row's SD column divided by √n |
 | Statistics reporting (n per analysis, replicates, SD versus CI, every declared test used) | `manuscript-reporting-check` | the Methods and Results against reporting expectations |
@@ -101,6 +104,23 @@ that is not a plain number. A mismatch in the total row is major; one stated onl
 text may count something the table leaves out. For a "mean ± SEM" column beside an SD column and an n column, SD /
 √n (over the SD's rounding interval) must reach the reported SEM. The usual explanation is an n that differs between
 the statistics.
+
+## Groups, parts and p-values without a statistic
+
+A group counted two ways is listed only when the two counts are close and nothing says that one is a part of the other
+or another group. Parts are listed when they miss their total by at most a quarter; a larger gap is a remainder the
+text need not list. Both can be right: a donor excluded later, parts that overlap. Read the sentences.
+
+An R² with its p follows from n when there is one predictor. The check raises it only when the printed values fit r at
+some n and fit R² at none, a possible label error; a model with several predictors is left alone and listed as not
+assessed. One p beside "k of n" in two or more groups is compared with the usual tests on the groups printed, then on
+each pooling of neighbours.
+
+For any other case use the calculators, never a script of your own:
+
+    uv run --script scripts/number_check.py p-r 0.901 --n 10        # p of a correlation; --squared for an R²
+    uv run --script scripts/number_check.py p-r 0.901 --p 0.0004    # which n fits, read as r and as R²
+    uv run --script scripts/number_check.py p-table 1/11 2/26 3/13 --p 0.153
 
 ## Benchmark arithmetic by hand
 

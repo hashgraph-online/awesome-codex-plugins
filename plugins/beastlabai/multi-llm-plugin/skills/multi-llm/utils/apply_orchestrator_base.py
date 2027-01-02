@@ -132,6 +132,7 @@ from . import review_round as _review_round
 from . import write_safety
 from . import write_batch_scheduler
 from . import native_write_lease
+from .state_contract import StateContractError
 from . import fresh_reset
 from . import process_control
 from . import write_phase_bridge
@@ -1009,10 +1010,25 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
         payload.update(note.get("fields") or {})
         return payload
 
+    def _require_reconciled_publication(self, plan_path: str) -> None:
+        if self._fresh_start() or not getattr(self.args, "dry_run", False):
+            # Load publication admission only for a mutating apply, never help.
+            from .state_file import require_reconciled_work
+            require_reconciled_work(Path(find_output_dir(
+                plan_path, guard_double_nesting=self.guard_double_nesting,
+            )) / "state.json")
+
     def _run_lifecycle(self) -> int:
         """The five lifecycle phases, in order; see :meth:`run`."""
+        plan_path = os.path.abspath(self.args.plan_file)
+        try:
+            self._require_reconciled_publication(plan_path)
+        except StateContractError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            record_error(str(exc))
+            self._stop_error = str(exc)
+            return 3
         with _detach.PhaseRun() as ownership:
-            plan_path = os.path.abspath(self.args.plan_file)
             if os.path.isfile(plan_path):
                 directory = find_output_dir(plan_path, guard_double_nesting=self.guard_double_nesting)
                 if not os.path.isdir(directory) and not (
@@ -1090,6 +1106,11 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
         except SystemExit:
             # Allow sys.exit() calls to propagate (used by early-exit paths)
             raise
+        except StateContractError as e:
+            print(f"ERROR: {e}", file=sys.stderr)
+            record_error(str(e))
+            self._stop_error = str(e)
+            return 3
         except ScopedCheckOwedError as e:
             # The state writer refused a completion no gate settled
             # (docs/development/checks.md#scoped-batch-checks): exit 3.
@@ -1224,6 +1245,7 @@ class ApplyOrchestratorBase(Generic[TItem, TBatch]):
 
         # Step 1: Resolve plan path
         self.plan_path = os.path.abspath(self.args.plan_file)
+        self._require_reconciled_publication(self.plan_path)
 
         # Step 2: Handle --skip (if supports_skip_flag)
         if self.supports_skip_flag and getattr(self.args, "skip", False):

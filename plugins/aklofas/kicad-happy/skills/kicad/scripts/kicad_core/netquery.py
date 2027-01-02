@@ -4,7 +4,7 @@ from collections import Counter
 from dataclasses import dataclass
 
 from kicad_core.model import Net, PinNetEntry
-from kicad_core.values import parse_value
+from kicad_core.values import component_value
 
 
 def build_pin_to_net_map(nets: dict[str, Net]) -> dict[tuple[str, str], PinNetEntry]:
@@ -97,7 +97,9 @@ def build_bridge_facts(components: list[dict],
 
     Acceptance stays with each audit: RS accepts two-net jumpers in state
     bridged/open and net ties; PP accepts inductors, ferrite beads, fuses,
-    resistors <= 1 Ω, bridged jumpers and net ties. This function only records facts.
+    resistors <= 1 Ω, bridged jumpers and net ties; a fitted resistor above 1 Ω and up
+    to 1 kΩ whose other end is a rail also feeds a pin, without the walk crossing it.
+    This function only records facts.
     A net tie keeps its nets apart in names, as KiCad does, but is one conductor.
     """
     detections = {}
@@ -127,7 +129,7 @@ def build_bridge_facts(components: list[dict],
             continue
         resistance = None
         if t == "resistor":
-            v = parse_value(c.get("value", ""), component_type="resistor")
+            v = component_value(c, component_type="resistor")
             if v is None:
                 val = (c.get("value") or "").strip().lower().replace(" ", "")
                 resistance = 0.0 if val in _ZERO_OHM_SPELLINGS else None

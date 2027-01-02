@@ -47,6 +47,8 @@ When no test reaches the surface, the lock is an executable reproduction: an exa
 
 The suite is not run between every edit. It runs when the baseline is taken and once when the edits are complete, and any later correction reruns only the checks the correction can affect.
 
+Record executed and skipped test counts with both runs. They may differ only by the ledger's `D` and `C` test rows; any other drop is a failed gate, even when every remaining test passes.
+
 A differing result between the two runs is not noise. Either the edit changed behavior, or the run is not reproducible; both are reported, and the second one is proven by rerunning the same command on the unmodified base.
 
 ## 5. What Counts As Behavior

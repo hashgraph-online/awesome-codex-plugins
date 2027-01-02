@@ -200,6 +200,8 @@ Entries in `../venues.yaml`. Publisher-level background is in `publisher-policie
 
 ### Human Reproduction (`human-reproduction`): VERIFIED (WebFetch); no AI text
 
+- 2026-12-27: the Manuscript Preparation page now has a "Disclosure of AI use" heading that points to OUP's central policy; it adds no rule of its own.
+
 - URLs: https://academic.oup.com/humrep/pages/General_Instructions (hub), https://academic.oup.com/humrep/pages/Manuscript_Preparation, https://academic.oup.com/humrep/pages/Policies. (`/author-guidelines` is a 404.) Home: "2025 Impact Factor of 6.8".
 - WebFetch read all three pages. **None has an AI, LLM, ChatGPT or NLP sentence**, not even the OUP authorship clause. The Authorship and Disclosures subsections were quoted and checked.
 - Hybrid: "_Human Reproduction_ offers the option of publishing under either a standard licence or an open access licence."
@@ -255,15 +257,22 @@ Entries in `../venues.yaml`. Publisher-level background is in `publisher-policie
 
 **Answers:** as J Gerontol A.
 
-### Age and Ageing (`age-ageing`): VERIFIED (WebFetch + Wayback 2026-02-04)
+### Age and Ageing (`age-ageing`): VERIFIED (WebFetch live 2026-12-27); journal-specific, stricter than OUP
 
 - URL: https://academic.oup.com/ageing/pages/General_Instructions. Home: "7.4 Impact Factor (2025)"; British Geriatrics Society.
 - Hybrid: "The journal offers the option of publishing under either a non-open access (standard) licence".
-- AI text: the standard OUP clause under "Publication and research ethics › Authorship". Nothing else.
+- AI text: the standard OUP clause under "Publication and research ethics › Authorship", and since then a section of its own, "Disclosure of AI use" (absent from the 2026-02-04 copy; reported in issue 8 and read on the live page on 2026-12-27):
+> "Authors must follow the central Policy on AI Use & Disclosure for OUP Journals Authors."
+> "Authors must also follow the Journal's specific policy variations."
+> "We require that authors and reviewers declare use of AI in the writing process."
+> "It is permissible to use AI tools to polish text that reviewers or authors have written themselves."
+> "The written product should be the writer's own words and not a product of generative AI."
+> "It is not permitted for a peer reviewer to submit the text of a manuscript into an AI tool."
+  - Basic spelling, grammar and punctuation checks need no declaration; translation into English with an AI tool does. AI in the research method is declared in the Materials and Methods, with the tool and how it was used. Presenting AI-generated content as human-written is treated as misconduct.
 - Screening: "Manuscripts will be screened using tool including iThenticate" (sic) ... "to help detect publication misconduct including plagiarism, duplicate submission, and redundant publication."
 - Limits: Research Papers "Maximum 3,000 words (excluding the abstract), 250-word abstract, 5 tables/figures"; Short Reports 1,500 words.
 
-**Answers:** the OUP default.
+**Answers:** writing help `banned_drafting` (AI only to polish the authors' own text); reviewer AI banned; the rest as the OUP default.
 
 ### JAMIA (`jamia`): VERIFIED (WebFetch + Wayback 2026-01-29)
 

@@ -1,19 +1,24 @@
 {
   "name": "armorcodex",
-  "version": "0.3.11",
+  "version": "0.4.1",
   "private": true,
   "type": "module",
   "description": "ArmorIQ intent-based security enforcement for OpenAI Codex",
   "scripts": {
     "test": "node --test ../../tests/*.test.mjs",
-    "check": "node --test ../../tests/*.test.mjs"
+    "check": "node --test ../../tests/*.test.mjs",
+    "lint": "oxlint -c .oxlintrc.json --deny-warnings scripts && node ../../.github/scripts/network-fence.mjs scripts"
   },
   "engines": {
     "node": ">=20.0.0"
   },
   "dependencies": {
-    "@armoriq/sdk": "^0.8.24",
+    "@armoriq/policy-ir": "^0.1.9",
+    "@armoriq/sdk": "^1.1.1",
     "@modelcontextprotocol/sdk": "^1.27.1",
     "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "oxlint": "1.89.0"
   }
 }

@@ -3,6 +3,7 @@
 ## Contents
 
 - [How license keys work](#how-license-keys-work)
+- [What a license response proves](#what-a-license-response-proves)
 - [Activate, validate and deactivate in your app](#activate-validate-and-deactivate-in-your-app)
 - [Wire it into a CLI](#wire-it-into-a-cli)
 - [Desktop apps](#desktop-apps)
@@ -28,15 +29,31 @@ Validity follows the purchase automatically:
 
 You never disable keys yourself; `validate` reflects the current state.
 
+## What a license response proves
+
+`activate` and `validate` return unsigned JSON over HTTPS. On your server that is enough. In an app on the customer's device it is a deterrent, not proof of purchase: a customer who controls the device can redirect the request and fake the response, or edit the stored license.
+
+- **Check the product.** Both endpoints look a key up by its value only, so a key for another product also activates. Compare `product.product_id` from `activate` with your own product IDs. `validate` returns only `valid`.
+- **Gate anything your server provides on your server**, never on what the app reports.
+- **When a bypass would cost real revenue, put your server in between.** The app sends the key, a device ID and a random nonce. Your server activates or validates with Dodo, checks the product, and returns a short-lived token that holds the nonce, device ID, product ID and expiry, signed with a private key (for example Ed25519) that never leaves the server. The app verifies it with the embedded public key. Do not use HMAC: its secret would ship in the app.
+
+Nothing here stops a customer from patching the app itself. Tell the user which level you built.
+
 ## Activate, validate and deactivate in your app
 
-The license endpoints are public, so the client takes a placeholder token. Never ship a real API key in an app.
+This is the direct, client-side version. The license endpoints are public, so the client takes a placeholder token. Never ship a real API key in an app.
 
 ```typescript
 // src/license.ts
 import DodoPayments from 'dodopayments';
 
-const client = new DodoPayments({ bearerToken: 'public', environment: 'test_mode' }); // 'live_mode' in production
+const client = new DodoPayments({
+  bearerToken: 'public',
+  environment: 'test_mode', // 'live_mode' in production
+  baseURL: null, // ignore DODO_PAYMENTS_BASE_URL, which the customer controls
+});
+
+const PRODUCT_IDS = ['pdt_abc123']; // every product that unlocks this app
 
 export interface StoredLicense {
   key: string;
@@ -44,32 +61,38 @@ export interface StoredLicense {
   lastValidatedAt: string;
 }
 
-const GRACE_DAYS = 30;
+const GRACE_MS = 30 * 86_400_000; // 30 days
 
 export async function activate(key: string, deviceName: string): Promise<StoredLicense> {
-  try {
-    const instance = await client.licenses.activate({ license_key: key, name: deviceName });
-    return { key, instanceId: instance.id, lastValidatedAt: new Date().toISOString() };
-  } catch (error) {
+  const instance = await client.licenses.activate({ license_key: key, name: deviceName }).catch((error) => {
     if (error instanceof DodoPayments.APIError && error.status === 422) {
       throw new Error('Activation limit reached. Deactivate another device first.');
     }
     throw error;
+  });
+  const license = { key, instanceId: instance.id, lastValidatedAt: new Date().toISOString() };
+  if (!PRODUCT_IDS.includes(instance.product.product_id)) {
+    await deactivate(license); // give the activation back
+    throw new Error('This license key is for a different product.');
   }
+  return license;
 }
 
 // Validate on every start. Fail closed, except for a network failure inside the grace period.
-export async function isLicensed(license: StoredLicense): Promise<{ valid: boolean; license: StoredLicense }> {
+// `license` is what to store next; it is undefined when Dodo says the key is no longer valid.
+export async function isLicensed(license: StoredLicense): Promise<{ valid: boolean; license?: StoredLicense }> {
   try {
     const result = await client.licenses.validate({
       license_key: license.key,
       license_key_instance_id: license.instanceId, // also checks this device is still activated
     });
-    return { valid: result.valid, license: { ...license, lastValidatedAt: new Date().toISOString() } };
+    if (!result.valid) return { valid: false };
+    return { valid: true, license: { ...license, lastValidatedAt: new Date().toISOString() } };
   } catch (error) {
     if (!(error instanceof DodoPayments.APIConnectionError)) return { valid: false, license };
-    const days = (Date.now() - new Date(license.lastValidatedAt).getTime()) / 86_400_000;
-    return { valid: days < GRACE_DAYS, license };
+    const age = Date.now() - new Date(license.lastValidatedAt).getTime();
+    // A future or unreadable date means the file or the clock changed: ask for a connection.
+    return { valid: age >= 0 && age < GRACE_MS, license };
   }
 }
 
@@ -81,7 +104,7 @@ export async function deactivate(license: StoredLicense): Promise<void> {
 }
 ```
 
-Store the key and the instance ID together; deactivation needs both. On an explicit `valid: false`, delete the stored license so the grace period cannot apply.
+Store the key and the instance ID together; deactivation needs both. When `isLicensed` returns no license, delete the stored one so the grace period cannot apply. Keep it in every other case, or the customer loses the instance ID and uses up another activation.
 
 ## Wire it into a CLI
 
@@ -109,14 +132,18 @@ program.command('deactivate').action(async () => {
 program
   .command('generate')
   .hook('preAction', async () => {
-    const license = store.get('license');
-    const result = license ? await isLicensed(license) : { valid: false, license };
-    if (!result.valid) {
-      store.delete('license');
+    const stored = store.get('license');
+    if (!stored) {
       console.error('This command needs a license. Run: your-cli activate <key>');
       process.exit(1);
     }
-    store.set('license', result.license);
+    const { valid, license } = await isLicensed(stored);
+    if (license) store.set('license', license);
+    else store.delete('license');
+    if (!valid) {
+      console.error('Could not confirm your license. Check your connection, or activate a valid key.');
+      process.exit(1);
+    }
   })
   .action(() => {
     // licensed feature
@@ -127,7 +154,7 @@ program.parse();
 
 ## Desktop apps
 
-Run the same `license.ts` in the Electron main process (store with `electron-store`) and expose `activate` and `isLicensed` to the renderer over IPC. The renderer only collects the key and shows the result. On a 422, show the customer's active devices (from your server, via `client.licenseKeyInstances.list`) so they can deactivate one.
+Run the same `license.ts` in the Electron main process, with the same limits on [what a response proves](#what-a-license-response-proves) (store with `electron-store`) and expose `activate` and `isLicensed` to the renderer over IPC. The renderer only collects the key and shows the result. On a 422, show the customer's active devices (from your server, via `client.licenseKeyInstances.list`) so they can deactivate one.
 
 ## Merchant side: list, revoke, import
 
@@ -194,6 +221,7 @@ Webhooks can arrive out of order: in `mirrorGrant`, update the row only when the
 
 - Validating once at install and trusting it forever. Validate on each start.
 - Failing open on errors. Only a connection error earns the offline grace period.
+- Treating `valid: true` in a client app as proof of purchase, or skipping the product check on activation.
 - Trusting a client-side "licensed" flag for server features. Validate on your server.
 - Not storing the instance ID, which deactivation needs.
 - Emailing keys or disabling them on cancellation yourself. Dodo does both.

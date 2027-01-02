@@ -15,7 +15,22 @@ def _unavailable_rows(summary):
     )
 
 
-def table_data(summary, table):
+HIDDEN_TITLE = "[已隐藏]"
+
+
+def _without_titles(value):
+    """Redact the entire JSON tree, including unfiltered and per-day rows."""
+    if isinstance(value, dict):
+        return {
+            key: HIDDEN_TITLE if key == "title" else _without_titles(item)
+            for key, item in value.items()
+        }
+    if isinstance(value, (list, tuple)):
+        return [_without_titles(item) for item in value]
+    return value
+
+
+def table_data(summary, table, *, include_titles=False):
     if not summary.get("available", True):
         return _unavailable_rows(summary)
     if table == "summary":
@@ -96,7 +111,7 @@ def table_data(summary, table):
             ["browser", "title", "foreground_sessions", "active_seconds", "active_duration", "first_seen", "last_active", "source", "category", "confidence"],
             [
                 [
-                    item["app"], item["title"], item["foreground_sessions"], item["active_seconds"], format_duration(item["active_seconds"]),
+                    item["app"], item["title"] if include_titles else HIDDEN_TITLE, item["foreground_sessions"], item["active_seconds"], format_duration(item["active_seconds"]),
                     item["first_seen"], item["last_active"], item.get("source", "ActivityWatch foreground window title"),
                     item.get("category", "other"), item.get("confidence", "unknown context"),
                 ]
@@ -107,7 +122,7 @@ def table_data(summary, table):
         ["start", "end", "app", "title", "active_seconds", "active_duration", "source", "category", "confidence"],
         [
             [
-                item["start"], item["end"], item["app"], item["title"], item["active_seconds"], format_duration(item["active_seconds"]),
+                item["start"], item["end"], item["app"], item["title"] if include_titles else HIDDEN_TITLE, item["active_seconds"], format_duration(item["active_seconds"]),
                 item.get("source", "ActivityWatch"),
                 item.get("category", "other"), item.get("confidence", "unknown context"),
             ]
@@ -148,7 +163,7 @@ def _caveats():
     ]
 
 
-def render_report(summary, output_format):
+def render_report(summary, output_format, *, include_titles=False):
     if output_format != "markdown":
         headers, rows = table_data(summary, "daily")
         return render_rows(headers, rows, output_format)
@@ -181,7 +196,7 @@ def render_report(summary, output_format):
         headers, rows = table_data(day, "apps")
         parts.append(render_rows(headers, rows, "markdown"))
         parts.extend(["", "### Browser Foreground Pages", ""])
-        headers, rows = table_data(day, "browser")
+        headers, rows = table_data(day, "browser", include_titles=include_titles)
         parts.append(render_rows(headers, rows, "markdown"))
         short = day.get("browser_short_visits", {})
         parts.extend(
@@ -195,17 +210,18 @@ def render_report(summary, output_format):
             ]
         )
         parts.extend(["", "### Timeline", ""])
-        headers, rows = table_data(day, "timeline")
+        headers, rows = table_data(day, "timeline", include_titles=include_titles)
         parts.append(render_rows(headers, rows, "markdown"))
     parts.extend(["", "## Caveats", ""])
     parts.extend(f"- {item}" for item in _caveats())
     return "\n".join(parts)
 
 
-def render_table(summary, output_format, table):
+def render_table(summary, output_format, table, *, include_titles=False):
+    include_titles = include_titles and table in ("report", "browser", "timeline")
     if output_format == "json":
-        return json.dumps(summary, ensure_ascii=False)
+        return json.dumps(summary if include_titles else _without_titles(summary), ensure_ascii=False)
     if table == "report":
-        return render_report(summary, output_format)
-    headers, rows = table_data(summary, table)
+        return render_report(summary, output_format, include_titles=include_titles)
+    headers, rows = table_data(summary, table, include_titles=include_titles)
     return render_rows(headers, rows, output_format)

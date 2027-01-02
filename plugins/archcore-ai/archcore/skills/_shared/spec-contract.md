@@ -1,7 +1,7 @@
 # Spec Content Contract
 
-Plugin runtime asset. Loaded by skills creating specs: `document` (the describe
-track and the decision track's architecture cascade), `plan` (the contract
+Plugin runtime asset. Loaded by skills creating specs: `plan` and `review` (the describe
+track, the decision track's architecture cascade, and the contract
 instrument at `sdd.design`), and `init` (Phase E hotspot specs). Companion to
 `skills/_shared/precision-rules.md`.
 
@@ -25,7 +25,7 @@ If it answers *"what behavior can consumers rely on right now"*, it is a spec.
 
 - Requirements / what is needed and why → `prd`
 - Task breakdown / execution order → `plan`
-- Rationale / why a choice was made → `adr`
+- Rationale / why a choice was made → `rule`, or `adr` when a rejected alternative is named
 - Non-normative reference (tables, registries, glossaries) → `doc`
 - Team-wide human practice ("always do X") → `rule`
 - A trivial internal helper, or behavior nobody depends on → not a spec
@@ -174,7 +174,7 @@ below that the evidence supports.
 
 1. The skill MUST replace pasted source, schemas, and inventories with
    `@path/to/file` citations (Forbidden section below).
-2. The skill MUST route foreign content to its owning type — rationale to an `adr`,
+2. The skill MUST route foreign content to its owning type — rationale to a `rule` or `adr`,
    stories and metrics to a `prd`, reference material to a `doc`, steps to a `guide`.
 3. WHEN the subject exposes two or more independently consumable sub-surfaces, the
    skill MUST compose one spec per sub-surface, each inside the default cap
@@ -200,8 +200,8 @@ A hotspot `spec` synthesized by `/archcore:init` (Tier-2) is created with
 not authored or reviewed, so the user confirms it before it becomes canon. Same
 rationale, and same default, as a heuristic-derived cross-cutting `rule`
 (`skills/_shared/rule-contract.md`). This status default is specific to init's
-synthesis path; a spec authored via `/archcore:document`
-follows that skill's own status convention. A spec authored **ahead of the
+synthesis path; a spec authored through the describe track
+follows that track's own status convention. A spec authored **ahead of the
 code** (`sdd.design`) also stays `status: draft` until the implementation is
 verified — the closeout track's accept gate performs the draft → accepted
 transition, so the status field is what distinguishes an intended contract
@@ -209,7 +209,7 @@ from a verified one.
 
 ## Forbidden in the body
 
-- Decision rationale ("we chose JWT because…") → belongs in a linked `adr`.
+- Decision rationale ("we chose JWT because…") → belongs in a linked `rule` or `adr`.
 - User stories, priorities, success metrics → belong in a `prd` (routing gate above).
 - General reference material (glossaries of everything, inventories) → belongs in a `doc`.
 - Sequential how-to steps ("first call X, then Y") → belongs in a `guide`.
@@ -331,5 +331,5 @@ As a user, I want reliable webhooks so that I never miss an update.
 ```
 
 (Mixes rationale + how-to + reference + a user story. Split by subject — one subject
-per spec; move the "why" to an `adr`, the steps to a `guide`, the event table to a
+per spec; move the "why" to a `rule` or `adr`, the steps to a `guide`, the event table to a
 `doc`, the story to a `prd`.)

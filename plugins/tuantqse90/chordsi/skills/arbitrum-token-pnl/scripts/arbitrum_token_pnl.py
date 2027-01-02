@@ -303,6 +303,10 @@ def main(argv):
     if screen:
         notes.append("screen = Chord's scam screen, a reading of known scam patterns on the tape: a flag, not proof; no flag does "
                      "not mean safe. For the contract's own risks (tax, owner powers, honeypot) run token-check.")
+    bal = d.get("balances") or {}
+    if num(bal.get("wallets")) and num(bal.get("read")) and bal["read"] < bal["wallets"]:
+        notes.append(f"Balances read on the chain: {bal['read']:,} of the {bal['wallets']:,} wallets with coins left. The others count as bought "
+                     "minus sold, so coins they moved elsewhere are still in the sums.")
     if d.get("walletsCapped"):
         notes.append("The API capped the number of wallets it counted for this token: the totals may not cover every trader.")
     if not num(price):
@@ -337,6 +341,7 @@ def main(argv):
         "concentration": clean({"top10ShareOfWinsPct": t10, "topWinnerSharePct": top1_share, "reading": conc}),
         "leftOut": {"botsLeftOut": d.get("botsLeftOut"), "soldWithoutCost": d.get("soldWithoutCost"),
                     "over1000xLeftOut": d.get("over1000xLeftOut"), "walletsCapped": bool(d.get("walletsCapped"))},
+        "balances": d.get("balances"),
         "topWinners": [r for r in winners if (r.get("pnlUsd") or 0) > 0][:top],
         "topLosers": [r for r in losers if (r.get("pnlUsd") or 0) < 0][:top],
         "sameSizeBuyers": same_size(d.get("sameSizeBuyers"), won),

@@ -1,0 +1,43 @@
+{
+  "name": "quare",
+  "version": "1.0.17",
+  "description": "Annotate UI bugs inside your iOS app on a real iPhone or the Simulator, send them to this session, and review each fix installed on the device. Needs the QUARE Mac app (macOS 15.6+).",
+  "author": {
+    "name": "QUARE",
+    "url": "https://getquare.com"
+  },
+  "homepage": "https://getquare.com",
+  "repository": "https://github.com/miguelangelxramirez/quare-mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "ios",
+    "xcode",
+    "swiftui",
+    "iphone",
+    "simulator"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "QUARE",
+    "shortDescription": "Circle UI bugs on your iPhone, fix them here",
+    "longDescription": "Connects Codex to the QUARE Mac app. You annotate UI bugs inside your iOS app on a real iPhone or the Simulator; $quare brings each annotation into this session, and QUARE builds and installs the fix so you can accept or return it. Requires QUARE.app (macOS 15.6+) in /Applications.",
+    "developerName": "QUARE",
+    "category": "Coding",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://getquare.com",
+    "privacyPolicyURL": "https://getquare.com/privacy/",
+    "termsOfServiceURL": "https://getquare.com/terms/",
+    "defaultPrompt": [
+      "Review my QUARE notes.",
+      "What's pending in QUARE?"
+    ],
+    "brandColor": "#B8302A",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  }
+}

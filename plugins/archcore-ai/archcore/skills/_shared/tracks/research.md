@@ -1,6 +1,6 @@
 # Research Track — Frame, Gather, Conclude
 
-Plugin runtime asset. Executed by `plan` and `document`. Gate execution and
+Plugin runtime asset. Executed by `plan`, and by `review` in callable mode. Gate execution and
 resume rules: `skills/_shared/gate-contract.md`. Interview mechanics:
 `skills/_shared/elicitation-contract.md`. Content voice:
 `skills/_shared/precision-rules.md`. Engine vocabulary gate:
@@ -25,13 +25,16 @@ feed the Stakeholders and Operational Concept sections of a `prd`.
 A proposed technical choice belongs to the decision instrument.
 
 Gate order: `research.frame` → `research.gather` → `research.conclude`.
-`/archcore:plan <topic>` enters frame for a new investigation, and
-`/archcore:document <subject>` enters frame for a supplied report or material;
+`/archcore:plan <topic>` enters frame for a new investigation, and the
+Present-state entry of `skills/_shared/delta-routing.md` enters frame for a
+supplied report or material;
 both select the investigation type by the closing test below. WHEN
-`/archcore:document` supplies one external material and no investigation, frame
-records `artifact_type: evidence`, creates no investigation, and continues at
-gather, which exits there. `research.spike` remains the conductor's separate
-entry for a `feasibility` unknown; its code is throwaway.
+the request or the selection supplies one external material and no
+investigation, frame records `artifact_type: evidence`, creates no
+investigation, and continues at gather, which exits there. For a material the
+selection supplies, the claim's owner is the consumer. `research.spike` remains
+the conductor's separate entry for a `feasibility` unknown; its code is
+throwaway.
 Spike code MUST NOT merge into the mainline.
 
 Gates check recorded content, not the method the executor used. Scope
@@ -50,8 +53,8 @@ Closing-test examples (non-normative):
 | "`research` queue brokers: Kafka, NATS, SQS" | `research` | the leading slug requests the type; the candidates are scope |
 
 Vision exits: a `research` closes when its Synthesis is current and a consumer
-cites it; an `rnd` closes when the decision it informs is recorded as an `adr`
-or the user defers or stops it. The closing report of `research.conclude` names
+cites it; an `rnd` closes when the decision it informs is recorded or the user
+defers or stops it. The closing report of `research.conclude` names
 that exit.
 
 ## Entry and resumption
@@ -61,7 +64,7 @@ that exit.
 3. On a supported engine, include `research`, `evidence`, `rnd`, `idea`, and `prd` in the duplicate check.
 4. On an older engine, use `rnd`, `idea`, and `prd` in the duplicate check.
 5. If a result is global, load `skills/_shared/globals.md`.
-6. If the request is an explicit `evidence` entry, or names `rnd` or `research` as an explicit type request per `skills/_shared/gate-contract.md`, Entry terms, fix the artifact type to that type, subject to the compatibility fallback. A request that leads with the slug `research` requests the type `research`, even when it names candidates or supplies one external material.
+6. If the request is an explicit `evidence` entry, or names `rnd` or `research` as an explicit type request per `skills/_shared/gate-contract.md`, Entry terms, fix the artifact type to that type, subject to the compatibility fallback. Fix `evidence` also when the request or the selection supplies one external material and no investigation, and the request names neither `rnd` nor `research`, and no pending choice. A request that leads with the slug `research` requests the type `research`, even when it names candidates or supplies one external material.
 7. Otherwise, if the request names a pending decision or a set of candidates to choose between, select `rnd`; a supplied report that ends in a recommendation names a pending decision.
 8. Otherwise, select `research`.
 9. Record the artifact type in the artifact's `artifact_type` state field per `skills/_shared/gate-contract.md`.
@@ -82,12 +85,14 @@ and a global document.
 ## Evidence writes
 
 A source is a row first: a `research` keeps sources in Sources; an `rnd` keeps
-sources under Approach → Inputs. Promote a material to `evidence` only when two
-documents rely on it, a contradiction involves it, or a newer material
-supersedes it. An explicit `evidence` request is an exception: record that one
-material even without a consumer. Raw material stays outside `.archcore/`; store
-its locator and extract. After promotion, the source row keeps the external
-locator; it does not name the `evidence` document.
+sources under Approach → Inputs. Promote a material to `evidence` only when a
+claim falls if the material is wrong, when two documents rely on it, when a
+contradiction involves it, or when a newer material supersedes it. Any one is
+enough; otherwise the material stays a source row. An explicit `evidence`
+request is an exception: record that one material even without a consumer. Raw
+material stays outside `.archcore/`; store its locator and extract. After
+promotion, the source row keeps the external locator; it does not name the
+`evidence` document.
 
 **Quote check.** Before any `create_document` with type `evidence`, call `search_documents` with one Extract sentence as `content`, `match="exact"`, `types=["evidence"]`, and `source="local"`. Take the sentence from one line, without Markdown markup: the match is a case-insensitive literal substring, so a line break or changed spacing misses. A search result is a snippet and usually lacks the Locator, so read each hit with `get_document` before comparing. IF the hit's Locator `Address:` names the same material, THEN reuse that document, create none, and still add each requested edge.
 
@@ -131,24 +136,23 @@ unresolved until the disputed document names both materials and its resolution
 in prose. Contradiction edges are removed only by an explicit user request,
 never by the track.
 
-## Gather delegation
+## Gather
 
-1. The read-only `archcore-auditor` agent MAY collect codebase and `.archcore/` material at `research.gather`; the calling skill passes it the current vocabulary probe result and absolute plugin root.
-2. The main thread gathers web material directly with the host's web-fetch capability, composes the draft, conducts any interview, and performs every write.
+The executing skill gathers codebase and `.archcore/` material, gathers web material with the host's web-fetch capability, composes the draft, conducts any interview, and performs every write.
 
 ### gate: research.frame
 
 - Purpose: Fix the investigation's goal and its scope or decision questions.
 - Entry conditions:
-  - skip_when: a matching local artifact already satisfies this gate's exit checks and the request does not ask to redo, refresh, or extend it; reuse it and continue at gather. Also skip when the request supplies one external material and no investigation: record `artifact_type: evidence` and continue at gather.
-  - The request names the subject under investigation, supplies a ready report, or supplies one external material.
+  - skip_when: a matching local artifact already satisfies this gate's exit checks and the request does not ask to redo, refresh, or extend it; reuse it and continue at gather. Also skip when the request or the selection supplies one external material and no investigation: record `artifact_type: evidence` and continue at gather.
+  - The request names the subject under investigation or supplies a ready report, or the request or the selection supplies one external material.
 - Elicitation knobs:
   - trigger: the investigation's goal, closing test, or scope remains unclear after grounding; a ready report can satisfy these inputs.
   - taxonomy: Functional Scope & Behavior, Constraints & Tradeoffs from
     `skills/_shared/coverage-taxonomy.md`.
   - budget: 2
 - Produces:
-  - type: research or rnd; none when the request supplies one external material
+  - type: research or rnd; none when the request or the selection supplies one external material
   - status: draft
   - relations: `related` → an existing local `idea` or `prd` the investigation informs; `rnd depends_on research` when applicable.
 - Exit checks:
@@ -202,7 +206,7 @@ never by the track.
   - blocking: research Coverage accounts for the declared scope; Synthesis follows Findings; Open Gaps names the remainder or states none.
   - blocking: an rnd contains Goal, Questions, Approach, Findings, Recommendation, and Next Action.
   - blocking: rnd Recommendation states proceed, refine, defer, or stop and names supporting findings; do not invent a verdict for fallback completion.
-  - blocking: rnd Next Action names `/archcore:plan`, `/archcore:document`, or states that no follow-up is needed.
+  - blocking: rnd Next Action names `/archcore:plan`, `/archcore:review`, or states that no follow-up is needed.
   - advisory: the report lists candidate local relation targets or states that none match.
 - Next: exit.
 

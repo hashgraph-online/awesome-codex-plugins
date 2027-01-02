@@ -121,7 +121,8 @@ the project edits, migrations and dev builds described below.
    `data.orchestration` each changed entry and its `status` (a
    `hand_edit_stands` row shows what the declarations give, not the person's
    text the file keeps), the `orphans` no trigger reaches, the `divergences`
-   (`edited`, `removed`, `outside_window`), and always `probe_cost.per_day`:
+   (`edited`, `removed`, `outside_window`), and, on Dagster, always
+   `probe_cost.per_day`:
    the price production pays each day to observe sources, which the person
    approves with the plan (`unknown` where it is, never free). A plan whose
    code location does not load is refused with the reason: fix the declaration
@@ -172,9 +173,11 @@ the project edits, migrations and dev builds described below.
    column that came back all NULL, a parent that vanished, or rows that
    multiplied is a defect to fix, not a data issue to report. Each record in
    `join_coverage`, `parent_population` and `temporal_contracts` is `satisfied`,
-   `contradicted` (a finding to fix), `not_applicable` (nothing to judge, such as
-   an empty input, which is not full coverage) or `unchecked` (its `reason_code`
-   says why, and it is not clean). The same holds for
+   `contradicted` (a finding to fix), `acknowledged` (a join finding a person
+   accepted in `.dex/config.yml`; adding one is never your decision),
+   `not_applicable` (nothing to judge, such as an empty input, which is not full
+   coverage) or `unchecked` (its `reason_code` says why, and it is not clean). The
+   same holds for
    `data.completion.obligations`: a `comparison` entry that is not `satisfied`
    (a rewrite applied uncompared, or compared without an `as_expected` or
    `equivalent` verdict) and an `incremental_replay` entry that is not
@@ -213,7 +216,8 @@ the project edits, migrations and dev builds described below.
    `refused` is a history not read, never a clean one. With
    `orchestration.vendor` set, `maintain verify` holds the schedule to the
    project (`deadline_unreachable`, `root_untriggered`,
-   `schedule_entry_dangling`, `orchestration_unloadable`) and `maintain check`
+   `schedule_entry_dangling`, `airflow_dependency_refused`,
+   `airflow_partitions_refused`, `orchestration_unloadable`) and `maintain check`
    adds `orchestration_stale` and `deadline_at_risk`. Their repairs, like a
    diagnosis's schedule steps, are plans for the transform workflow
    (`maintain reconcile orchestration`); Dex never starts a production run.
@@ -479,7 +483,8 @@ fetches the engine's dependencies from PyPI or your configured index.
    runs, `transform graph-check` compares the two edge for edge.
 3. **Author and plan.** Write the content into an edits file and run
    `transform plan "<intent>" --edits-file <path|->`
-   (`--scaffold <table>` drafts a staging model from the `.dex/` cache). The
+   (`--scaffold <table>` drafts a staging model from the `.dex/` cache, and for a
+   source declared a raw log the one its delete rule calls for). The
    payload shape and each `kind`'s rules are in
    `${CLAUDE_SKILL_DIR}/references/edit-kinds.md`. Add a `declarations` entry
    for every model you create or change, beside `edits` in the same payload (shape
@@ -652,7 +657,10 @@ a field, flag, or macro you need is not described here.
 
 - Prefer `--definitions-file` over `--edits-file` for dbt semantic models: send
   only the definitions that change, so every other byte of the shared file
-  survives. Use `--edits-file` to create, move between, or empty files.
+  survives. Use `--edits-file` to move between or empty files. In a project
+  written in dbt's latest YAML spec, author the content in that spec. `model` names
+  the dbt model it goes under; a metric in the top-level `metrics:` takes none
+  (`${CLAUDE_SKILL_DIR}/references/semantic-layer.md`).
 - `semantic define` refuses a name that exists and `update` one that does not;
   use `semantic plan` for a change that mixes both. A removal is
   `{"kind": "metric", "op": "delete", "name": "<metric>"}` (the name, and no
@@ -804,8 +812,10 @@ a field, flag, or macro you need is not described here.
   `orchestration_yml` edit, to schedule a model. An entry a person edited
   stands: relay `data.orchestration.divergences` and never overwrite it.
 - Relay from `data.orchestration`: each changed entry (its `trigger`, cron, zone
-  and policy), the `orphans`, the divergences, and `probe_cost.per_day`, the
-  production price of observing sources, with each `unknown` said as unknown.
+  and policy), the `orphans`, the divergences, and, on a Dagster project,
+  `probe_cost.per_day`, the production price of observing sources, with each
+  `unknown` said as unknown, and `credits`, the Dagster+ materializations a month,
+  with any `estimated_cost` and the note that it leaves ops out.
   A refused load names the file and the line or the component's code: fix that
   and plan again.
 - Build an orchestration plan with

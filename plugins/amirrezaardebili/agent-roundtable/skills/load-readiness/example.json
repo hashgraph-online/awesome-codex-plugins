@@ -1,0 +1,84 @@
+{
+  "mode": "plan",
+  "environment": "synthetic_isolated",
+  "workload": {
+    "total_users": 10000,
+    "peak_concurrent_users": 100,
+    "target_arrivals_per_second": 50,
+    "target_requests_per_second": 100
+  },
+  "targets": {
+    "p95_ms": 250,
+    "p99_ms": 500,
+    "max_error_rate_percent": 1,
+    "min_throughput_rps": 99
+  },
+  "checks": {
+    "environment_authorization": {
+      "status": "planned",
+      "evidence": "Fictional isolated fixture; separately approved execution required."
+    },
+    "traffic_isolation": {
+      "status": "planned",
+      "evidence": "Synthetic accounts and data; no real user traffic."
+    },
+    "transaction_mix": {
+      "status": "planned",
+      "evidence": "Hypothetical 80% reads, 20% updates; one iteration may issue multiple HTTP requests."
+    },
+    "dataset_and_cache_shape": {
+      "status": "planned",
+      "evidence": "Synthetic 10k rows, documented hot/cold cache distributions."
+    },
+    "baseline": {
+      "status": "planned",
+      "evidence": "Record an unchanged build under the identical test shape; no result yet."
+    },
+    "load_generator_capacity": {
+      "status": "planned",
+      "evidence": "Monitor dropped iterations, client CPU and network."
+    },
+    "saturation_metrics": {
+      "status": "planned",
+      "evidence": "Observe CPU, memory, I/O, network, pools, queue lag, locks."
+    },
+    "observability": {
+      "status": "planned",
+      "evidence": "Collect per-stage p95/p99, successful throughput and error counters."
+    },
+    "stop_conditions": {
+      "status": "planned",
+      "evidence": "Stop if sustained error rate exceeds 1%, or resource limits are exceeded."
+    },
+    "recovery_and_rollback": {
+      "status": "planned",
+      "evidence": "Record recovery to baseline after ramp-down; preserve original environment."
+    },
+    "repeatability": {
+      "status": "planned",
+      "evidence": "Pin version and resources; repeat trials with equal conditions."
+    },
+    "data_integrity": {
+      "status": "planned",
+      "evidence": "Validate synthetic updates and no loss/duplication after each run."
+    }
+  },
+  "test_types": {
+    "smoke": {
+      "status": "planned",
+      "evidence": "Small single-user check before scaling."
+    },
+    "load": {
+      "status": "planned",
+      "evidence": "Progressively model fictional peak."
+    },
+    "stress": {
+      "status": "planned",
+      "evidence": "Bounded ramp beyond expected load; abort stop thresholds."
+    },
+    "soak": {
+      "status": "planned",
+      "evidence": "Sustained fictional target and compare drift."
+    }
+  }
+}

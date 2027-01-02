@@ -37,7 +37,7 @@ Each surviving candidate is surfaced as a `rule`
 On `confirm`, init composes and creates it as a `rule` — concern-slug filename,
 `status='draft'` (heuristic-derived; the user confirms before it becomes canon) —
 under `_shared/rule-contract.md` in Phase E. It does NOT use the y/n prompt below or
-route to `/archcore:document`. In large mode, scan **repo-wide** — cross-cutting
+route to `/archcore:plan`. In large mode, scan **repo-wide** — cross-cutting
 patterns are inherently global, not limited to the selected domains.
 
 **Deduplicate against authored conversion targets (Phase B).** Before a candidate reaches the preview, compare its constraint — the specific library, module, guard, or log symbol it mandates or forbids — against every authored conversion target of type `rule` that the assessment gate planned (`init/lib/sources.md`, `skills/_shared/tracks/import.md`). If an authored rule already governs the same constraint (same symbol or module named in the mandate/prohibition), **drop the synthesized candidate** and note it in the preview under the covering target: `"↳ authored rule <source> covers this — synthesis skipped."` Prefer the human-authored, human-confirmed rule over a heuristic paraphrase; never create both. If the authored source has the verdict `skip` or `reference`, do NOT dedup — no rule document comes from it, so the synthesized candidate stands.
@@ -48,4 +48,4 @@ patterns are inherently global, not limited to the selected domains.
 >
 > Codify as a rule? (y/n)
 
-On `y`, direct user to `/archcore:document` (passes a draft rule as context). Do NOT auto-invoke — the user should confirm the exact phrasing through the standard flow. On `n` or no trigger, skip silently.
+On `y`, direct user to `/archcore:plan` (passes a draft rule as context). Do NOT auto-invoke — the user should confirm the exact phrasing through the standard flow. On `n` or no trigger, skip silently.

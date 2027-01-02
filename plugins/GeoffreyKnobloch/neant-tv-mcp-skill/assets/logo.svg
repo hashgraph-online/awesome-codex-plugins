@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 76 76" width="128" height="128" role="img" aria-label="NEANT TV emblem">
+  <defs>
+    <linearGradient id="ntvGoldRim" x1="12%" y1="6%" x2="88%" y2="94%">
+      <stop offset="0%" stop-color="#fff8cc"/>
+      <stop offset="28%" stop-color="#ffe14d"/>
+      <stop offset="56%" stop-color="#ffd700"/>
+      <stop offset="82%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#c97a08"/>
+    </linearGradient>
+    <linearGradient id="ntvGoldSheen" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.48"/>
+      <stop offset="45%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#070709" stop-opacity="0.22"/>
+    </linearGradient>
+    <mask id="ntvSmashCut">
+      <rect x="-6" y="-6" width="76" height="76" fill="#ffffff"/>
+      <rect x="17.5" y="0" width="9.4" height="64" fill="#000000"/>
+      <rect x="0" y="38.2" width="64" height="6.8" fill="#000000"/>
+    </mask>
+  </defs>
+  <circle cx="32" cy="32" r="31.2" fill="url(#ntvGoldRim)"/>
+  <circle cx="32" cy="32" r="31.2" fill="url(#ntvGoldSheen)"/>
+  <circle cx="32" cy="32" r="26.0" fill="#070709"/>
+  <circle cx="32" cy="32" r="24.0" fill="#ffffff" mask="url(#ntvSmashCut)"/>
+</svg>

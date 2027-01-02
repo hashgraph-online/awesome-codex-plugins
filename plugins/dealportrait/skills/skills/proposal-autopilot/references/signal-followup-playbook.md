@@ -11,18 +11,24 @@ Use whichever transport is available in the user's environment (always obtain ex
 | Stage | DealPortrait CLI (`npm install -g dealportrait`) | DealPortrait MCP (`https://mcp.dealportrait.com/mcp`) | Write? |
 | :--- | :--- | :--- | :---: |
 | Verify auth & scopes | `dealportrait doctor --json` / `dealportrait whoami --json` | `get_session()` | No |
-| Load Seller Playbook | `dealportrait playbook get --json` | `get_seller_playbook()` | No |
+| Load Seller Playbook | `dealportrait playbook get [--offer <slug>] --json` | `get_seller_playbook(offer_id=...)` | No |
+| Upload Offer Vault doc/image | `dealportrait documents upload --scope offer --offer <slug> --file ./proof.pdf --json` | `upload_document(scope="offer", offer_id=..., ...)` | Yes |
 | List prospects | `dealportrait prospects list --json` | `list_prospects()` | No |
 | Create + extract Brand Kit | `dealportrait prospects create --name "<Name>" --website "<URL>" --wait --json` | `upsert_prospect(auto_enrich=true, wait_for_completion=true)` | Yes |
+| Override blocked Brand Kit | `dealportrait prospects update <cid> --logo-file ./logo.png --accent-hex "#5E6AD2" --json` | `upload_document(scope="company", ...)` + `upsert_prospect(company_id=..., logo_url=..., accent_hex=..., auto_enrich=false)` | Yes |
 | List decks & Blueprints | `dealportrait decks list --json` / `dealportrait blueprints list --json` | `list_decks()` | No |
+| Enable Blueprint mode | `dealportrait blueprints enable <id> --schema-file slots.json --json` | `edit_deck(action="metadata", is_blueprint=true, blueprint_schema={...})` | Yes |
 | Starter JSON schema | `dealportrait decks create --example swiss_editorial_proposal` | `create_deck` schema | No |
 | Create draft from template | `cat offer.json \| dealportrait decks create --file - --json` | `create_deck(..., auto_publish=false)` | Yes |
 | 70/30 clone Master Offer | `dealportrait decks clone <id> --company-name "<Name>" --title "<Title>" --company-id <cid> --json` | `clone_deck(..., auto_publish=false)` | Yes |
-| Batch ABM (1-25 rooms) | `dealportrait blueprints render <bp_id> --file batch.json --json` | `batch_render_blueprint(...)` | Yes |
+| Batch ABM (1-25 rooms) | `dealportrait blueprints render <bp_id> --file batch.json --json` | `batch_render_blueprint(action="render", ...)` | Yes |
+| Inspect / publish / export batch | `dealportrait batches get <bid> --json` / `batches publish <bid> --json` / `batches export <bid> --out out.csv` | `batch_render_blueprint(action="get"\|"publish", batch_id=...)` | Mixed |
 | Lint copy, WCAG & leaks | `dealportrait decks lint <id> --json` | `lint_deck(project_id=<id>)` | No |
 | Desktop & mobile QA | `dealportrait decks screenshot <id> --out ./captures --viewports desktop,mobile --json` | `preview_deck_screenshot(...)` | No |
 | Publish (after approval) | `dealportrait decks publish <id> --json` | `publish_deck(project_id=<id>)` | Yes |
 | Read buyer signals | `dealportrait decks signals <id> --json` | `get_deck_signals(project_id=<id>)` | No |
+
+For full multi-account vertical cohort campaigns (Offer Playbook isolation, shortlist approval, blocked-site Brand Kit fallback, Master Blueprint sign-off, Contact Sheet batch QA, and sequencer CSV export), use the companion `abm-proposal-campaign` skill and return here once rooms are live.
 
 ---
 

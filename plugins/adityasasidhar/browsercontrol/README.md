@@ -34,7 +34,7 @@
 
 <p align="center">
   <b>BrowserControl is an <a href="https://modelcontextprotocol.io">MCP</a> server that lets Claude, Codex, Cursor, VS Code, or any other MCP client drive a real Chromium or Firefox browser on your machine.</b>
-  After every action, the agent gets back a screenshot with a <b>numbered box on every button, link, and field</b>, plus the same list as text.
+  After acting on a page, the agent gets back a screenshot with a <b>numbered box on every button, link, and field</b>, plus the same list as text.
   To press the button marked 5, it calls <code>click(5)</code>. No CSS selectors, no guessing coordinates.
 </p>
 
@@ -45,6 +45,17 @@
 <p align="center">
   <img alt="Real recording on nationalrail.co.uk: the agent rejects the cookie banner, opens the journey planner, types Kings Cross and Edinburgh into numbered fields and picks each station from the suggestions, unticks a Booking.com box, and gets times and prices, while a transcript beside the browser shows each BrowserControl tool call" src="https://raw.githubusercontent.com/adityasasidhar/browsercontrol/main/assets/demo.webp" width="100%">
 </p>
+
+## Benchmark
+
+The same agent and model on two public benchmarks, with only the browser server changed. [REAL](https://github.com/agi-inc/agisdk) has everyday tasks on working copies of popular sites, such as booking a table or answering email. [MiniWoB++](https://miniwob.farama.org/) has small tasks, such as filling in forms, picking dates and dragging items.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/adityasasidhar/browsercontrol/main/assets/benchmark-dark.png">
+  <img alt="Bar charts comparing BrowserControl, Playwright MCP and Chrome DevTools MCP, in that order. REAL, 100 tasks. Tasks passed: 71%, 64%, 59%. Steps per task: 21.7, 28.2, 29.4. Input tokens per task: 470K, 796K, 1.09M. Cost per task: $0.0073, $0.0101, $0.0127. Median time: 72, 68, 77 seconds. MiniWoB++, 34 tasks, three rounds. Tasks passed: 98%, 95%, 91%. Steps per task: 6.7, 10.5, 11.0. Input tokens per task: 69K, 91K, 153K. Cost per task: $0.0023, $0.0024, $0.0036. Median time: 14.4, 21.0, 23.2 seconds." src="https://raw.githubusercontent.com/adityasasidhar/browsercontrol/main/assets/benchmark-light.png" width="100%">
+</picture>
+
+<sub>Per task, with cost at list price: OpenCode with DeepSeek V4.1 Flash, `@playwright/mcp` 0.0.88, `chrome-devtools-mcp` 1.17.0, and OpenCode's own on-demand tool loading turned off, December 2026 to January 2027. **REAL:** one round on 100 of its 121 tasks (10 were offline, and 11 had scoring we couldn't rely on). BrowserControl's lead over Playwright in tasks passed could be chance, and its mean time was the longest: 85s, against 74s and 73s. Six of the tasks could not be passed by any server. **MiniWoB++:** BrowserControl was improved using these same tasks and ran later than the other two, so times are approximate, and the differences in tasks passed could be chance. To run it yourself, see [`evals/`](https://github.com/adityasasidhar/browsercontrol/tree/main/evals).</sub>
 
 ## Install
 
@@ -89,35 +100,6 @@ opencode plugin add github:adityasasidhar/browsercontrol
 ```
 
 Restart your client and you're done. Setup for Claude Desktop, Gemini CLI, Zed, OpenCode, and others is in the [client guide](https://adityasasidhar.github.io/browsercontrol/guide/clients).
-
-## Try it
-
-Ask your agent something that needs a browser:
-
-> Open Hacker News and tell me the top three stories.
-
-> Go to my app on localhost:3000, sign up with a test account, and tell me if anything breaks.
-
-> Find the cheapest flight from Berlin to Lisbon next Friday and show me the options.
-
-## How it works
-
-Each time the agent does something, BrowserControl waits for the page to settle, takes a screenshot, numbers everything you can interact with, and sends back both:
-
-```text
-Clicked element 5
-
-Found 23 interactive elements:
-  [1] a - Home
-  [2] input[search] - Search products
-  [3] button - Search
-  [4] a - Sign in
-  ...
-```
-
-The agent reads the picture to understand the page, then picks a number for its next action. Numbers are rebuilt after every step, so they always match what's on screen right now. If something has moved or gone, the tool says so instead of clicking the wrong thing.
-
-This is called [Set of Marks](https://adityasasidhar.github.io/browsercontrol/concepts/set-of-marks). It works on any site, including ones with messy markup, iframes, and shadow DOM.
 
 ## What your agent can do
 
@@ -194,11 +176,15 @@ Isolation needs a token per client: clients on the current MCP protocol are told
 BROWSER_AUTH_TOKEN="$(openssl rand -hex 32)" uvx browsercontrol --transport http
 ```
 
-**Spend fewer tokens.** Screenshots are most of an agent's token bill. Send smaller ones, offer only the everyday tools, or have the agent call `set_response_mode("diff")` to get a screenshot only when the page changes:
+**Spend fewer tokens.** Screenshots are most of an agent's token bill, so they're sent 1024 pixels wide, as WebP, by default. To spend less, offer only the everyday tools, or have the agent call `set_response_mode("diff")` to get a screenshot only when the page changes:
 
 ```json
-"env": { "BROWSER_IMAGE_MAX_WIDTH": "960", "BROWSER_IMAGE_FORMAT": "webp", "BROWSER_TOOLSETS": "core" }
+"env": { "BROWSER_TOOLSETS": "core" }
 ```
+
+To keep every tool but list only the everyday ones, set `BROWSER_TOOL_LOADING` to `on-demand`: the agent searches for the others when it needs them.
+
+For full-size, lossless screenshots instead, set `BROWSER_IMAGE_MAX_WIDTH` to `0` and `BROWSER_IMAGE_FORMAT` to `png`.
 
 Every setting is listed in [Configuration](https://adityasasidhar.github.io/browsercontrol/reference/configuration).
 
@@ -206,7 +192,7 @@ Every setting is listed in [Configuration](https://adityasasidhar.github.io/brow
 
 - **It runs locally.** The browser runs on your machine. Nothing goes through a BrowserControl server.
 - **Logins are kept.** Profiles in `~/.browsercontrol` keep you signed in between runs.
-- **It's built for vision models.** Every action returns an image. That gives the agent the full picture, but uses more tokens than text-only tools. See [how it compares](https://adityasasidhar.github.io/browsercontrol/concepts/comparison) to other approaches.
+- **It's built for vision models.** By default, actions return an image. That gives the agent the full picture, but uses more tokens than text-only tools; `set_response_mode` turns images down or off. See [how it compares](https://adityasasidhar.github.io/browsercontrol/concepts/comparison) to other approaches.
 - **The HTTP mode has no authentication unless you set `BROWSER_AUTH_TOKEN`.** Keep it on `127.0.0.1` unless you set a token or put something in front of it.
 - **Something not working?** Check [Troubleshooting](https://adityasasidhar.github.io/browsercontrol/help/troubleshooting), or [open an issue](https://github.com/adityasasidhar/browsercontrol/issues).
 

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+_bench/
+dev/
+site/dist/
+*.db
+*.db-shm
+*.db-wal
+.env
+.env.*

@@ -23,6 +23,7 @@ Pick the tool by the shape of the question.
 | "Find minimal law-firm sites" | `search_websites` |
 | "How does Stripe design its pricing page?" | `get_website_pages` |
 | "Compare pricing pages across sites" | `search_pages` |
+| "Show me good share images for fintech" | `search_og_images` |
 
 ## Aggregates before examples
 

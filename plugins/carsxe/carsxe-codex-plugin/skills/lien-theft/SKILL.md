@@ -1,12 +1,12 @@
 ---
 name: lien-theft
-description: Check for active liens and theft records on a vehicle by VIN using the CarsXE API. Use this when a user asks whether a car has a lien, is stolen, or wants to verify ownership is clean before buying.
+description: Check for active liens and theft records on a vehicle by VIN using the CarsXE API. Use this when a user asks whether a car has a lien or is stolen, or wants to check this before buying.
 license: MIT
 version: 1.0.0
 author: CarsXE
 ---
 
-When the user asks about liens, theft status, or ownership encumbrances on a vehicle:
+When the user asks about liens or theft status on a vehicle:
 
 1. Make an HTTP GET request to the CarsXE Lien & Theft API:
    ```

@@ -107,7 +107,7 @@ Check the real output against the requirements above first. The filter checks st
 |---|---|
 | Direction before code, visitor modes, numeric craft floor, slop co-occurrence, and separated review | `rules/design-direction.md`, `rules/craft-floor.md`, `rules/slop-taxonomy.md`, `rules/independent-review.md` |
 | Purpose test, liveliness dials, delivery gate, and UI/copy/contrast/performance playbooks | `rules/delivery-gate.md` and `references/*.md`, citing <https://github.com/miqdadbadjuber/anti-slop> (`9504989`, MIT) |
-| `[Hyper]` trigger-first contract and canonical skill layout | `instructions/skill/SKILL_AUTHORING.md` |
+| Trigger-first contract and canonical skill layout (checked 2026-12-10) | `instructions/skill/SKILL_AUTHORING.md` |
 
 ### Evidence grade
 

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "lab-ops-dashboard": {
+      "command": "python",
+      "args": [
+        "mcp/lab_ops_mcp.py"
+      ],
+      "cwd": "."
+    }
+  }
+}

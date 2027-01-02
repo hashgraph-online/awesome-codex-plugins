@@ -1,4 +1,4 @@
-// Purpose: v0.11 — what the core keeps of a session on a platform that shows no panel (docs/v0.11/plan.md 3.8): an id
+// Purpose: v0.11 — what the core keeps of a session on a platform that shows no panel (docs/history/v0.11/plan.md 3.8): an id
 // for each image its requests carried, in the order they first appeared, and the image itself, so the model can fetch
 // it back by id (cam_view_image). The platform's own records are never read: everything comes from its requests, which
 // send their conversation in requests. Keep the only retrievable copy for as long as its index exists. Ids go by
@@ -7,7 +7,7 @@
 // { "id": "IMG-001", "mime": "image/png", "turn": 1, "kind": "upload", "width": 640, "height": 480 } } }; images/<content
 // id>, the image as it was sent; refs/<ref>.json, the exact session and original for a model-visible reference.
 
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { closeSync, lstatSync, mkdirSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CONTENT_DIGEST } from "./disk-cache.ts";
@@ -50,6 +50,41 @@ const writeWhole = (file: string, text: string | Iterable<string>) => {
 
 const imagesDir = (root: string, platform: string) => join(platformDirOf(root, platform), "images");
 const refsDir = (root: string, platform: string) => join(platformDirOf(root, platform), "refs");
+
+// Keep only evidence about a file, never the bytes. The caller supplies
+// the index for this session and must still check the published reference.
+const verified = new Map<string, string>();
+function matchesStored(path: string, contentId: string, length: number): boolean {
+  const fingerprint = () => {
+    const s = lstatSync(path, { bigint: true });
+    return s.isFile() && s.size === BigInt(length)
+      ? [s.dev, s.ino, s.size, s.mtimeNs, s.ctimeNs].join("/") : undefined;
+  };
+  const version = fingerprint();
+  if (!version) return false;
+  if (verified.get(path) === version) return true;
+  if (createHash("sha256").update(readFileSync(path)).digest("hex") !== contentId || fingerprint() !== version) return false;
+  if (verified.size >= 2048) verified.delete(verified.keys().next().value!);
+  verified.set(path, version);
+  return true;
+}
+
+// Reuse the already opened index when rechecking a batch. The independent
+// reference lookup prevents stale or cross-session numbers authorizing it.
+export function verifiedRequestImage(index: RequestIndex, contentId: string, length: number, root: string): string | null {
+  const seen = index.images.get(contentId);
+  if (!seen?.ref || !CORE_IMAGE_REF.test(seen.ref) || !/^IMG-\d{3,}$/.test(seen.id) ||
+      !CONTENT_DIGEST.test(contentId) || !Number.isSafeInteger(length) || length <= 0) return null;
+  try {
+    const file = join(refsDir(root, index.platform), seen.ref + ".json");
+    const stat = lstatSync(file);
+    if (!stat.isFile() || stat.size > 4096) return null;
+    const ref = JSON.parse(readFileSync(file, "utf8")) as ImageReference;
+    if (ref.session !== index.key || ref.id !== seen.id || ref.contentId !== contentId ||
+        !matchesStored(join(imagesDir(root, index.platform), contentId), contentId, length)) return null;
+    return seen.id + "-" + seen.ref;
+  } catch { return null; }
+}
 
 export function hasStoredImage(root: string, platform: string, contentId: string): boolean {
   if (!CONTENT_DIGEST.test(contentId)) return false;
@@ -109,7 +144,10 @@ export function saveRequestIndex(index: RequestIndex, root: string): void {
 function storedImage(index: RequestIndex, contentId: string, seen: Seen, root: string): StoredImage {
   let data: string | null = null;
   try {
-    if (hasStoredImage(root, index.platform, contentId)) data = readFileSync(join(imagesDir(root, index.platform), contentId), "utf8");
+    if (hasStoredImage(root, index.platform, contentId)) {
+      const bytes = readFileSync(join(imagesDir(root, index.platform), contentId));
+      if (createHash("sha256").update(bytes).digest("hex") === contentId) data = bytes.toString("utf8");
+    }
   } catch { /* gone */ }
   return { seen, data };
 }

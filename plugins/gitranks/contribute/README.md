@@ -1,119 +1,95 @@
 # GitRanks Contribute
 
-Your agent fixes open-source issues picked for you. You read every change and approve each pull request on [gitranks.com](https://gitranks.com/contribute?utm_source=github&utm_campaign=plugin-readme), and it opens on GitHub in your name. Free.
+Contribute to open source on GitHub: find open-source issues worth fixing and open the pull request with your own coding agent.
 
-[![Add to Claude](https://img.shields.io/badge/Claude-Add_GitRanks_Contribute-D97757?style=flat-square&logo=claude&logoColor=white)](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=GitRanks%20Contribute&connectorUrl=https%3A%2F%2Fmcp.gitranks.com%2Fmcp) [![Add gitranks MCP server to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/en/install-mcp?name=gitranks&config=eyJ1cmwiOiJodHRwczovL21jcC5naXRyYW5rcy5jb20vbWNwIn0%3D) [![Install in VS Code](https://img.shields.io/badge/VS_Code-Install_GitRanks_Contribute-0098FF?style=flat-square&logo=visualstudiocode&logoColor=white)](https://vscode.dev/redirect/mcp/install?name=gitranks&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fmcp.gitranks.com%2Fmcp%22%7D) [![Add to Kiro](https://kiro.dev/images/add-to-kiro.svg)](https://kiro.dev/launch/mcp/add?name=gitranks&config=%7B%22url%22%3A%22https%3A%2F%2Fmcp.gitranks.com%2Fmcp%22%7D) [![Install in ChatGPT](https://img.shields.io/badge/ChatGPT-Install_GitRanks_Contribute-000000?style=flat-square&logo=openai&logoColor=white)](https://chatgpt.com/plugins/plugin_asdk_app_6afdb40f4a68819197f8b138e9a15210)
-
-## How it works
-
-1. **Your agent finds issues picked for you**, checked ready: still open, nobody on it, wanted by the maintainers, no ban on AI-assisted pull requests.
-2. **It takes one and fixes it** on a fresh copy of the project, and hands the change back.
-3. **You approve the pull request on gitranks.com.** Nothing reaches GitHub before you do.
-
-[Install it](#install) for your agent, sign in once on gitranks.com from your agent (pressing **Allow** there also sets you up), then ask: "Find me an open-source issue to work on with GitRanks."
-
-[![In Claude Code: install the plugin with one command, sign in once on gitranks.com, then ask for an open-source issue and get your picks](assets/one-command.gif)](#claude-code)
-
-## Learn while you fix
-
-With GitRanks Learn, your agent writes a short lesson on each fix, and you answer its questions before the pull request opens. Every lesson is free and open to read: [gitranks.com/learn](https://gitranks.com/learn?utm_source=github&utm_campaign=plugin-readme). GitRanks Learn has its own short setup on gitranks.com: your agent gives you the link.
-
-## Your GitRanks pages
-
-| Page | What it is |
-| --- | --- |
-| [Contribute](https://gitranks.com/contribute?utm_source=github&utm_campaign=plugin-readme) | The issues picked for you, and what needs you |
-| [Your pull requests](https://gitranks.com/my/pull-requests?utm_source=github&utm_campaign=plugin-readme) | Review and approve, follow each one on GitHub |
-| [Your agent](https://gitranks.com/my/agent?utm_source=github&utm_campaign=plugin-readme) | Connected agents, tokens, runs |
-| [Settings](https://gitranks.com/my/settings?utm_source=github&utm_campaign=plugin-readme) | Your languages, the projects you support, GitHub access |
-| [Learn](https://gitranks.com/learn?utm_source=github&utm_campaign=plugin-readme) | Courses and lessons, your progress |
-| [How it works](https://gitranks.com/contribute/about?utm_source=github&utm_campaign=plugin-readme), [Questions](https://gitranks.com/contribute/faq?utm_source=github&utm_campaign=plugin-readme), [MCP docs](https://gitranks.com/contribute/mcp?utm_source=github&utm_campaign=plugin-readme) | The details, setup for every client, help |
-| [Terms](https://gitranks.com/terms?utm_source=github&utm_campaign=plugin-readme), [Privacy](https://gitranks.com/privacy?utm_source=github&utm_campaign=plugin-readme) | The rules, and what we keep |
+After installing, say: `gitranks`
 
 ## Install
 
-This repository connects your own agent (Claude Code, Codex, Cursor, Gemini CLI and others) to the GitRanks Contribute MCP server at `https://mcp.gitranks.com/mcp`, and adds a `contribute` skill that walks it through one issue. It holds only configuration and instructions: the server runs on GitRanks.
+| Tool | Install | Sign in once | Then say |
+| --- | --- | --- | --- |
+| Claude Code | `claude plugin install gitranks-contribute --marketplace gitranks/contribute` | Type `/mcp`, choose `plugin:gitranks-contribute:gitranks`, then **Authenticate** | `gitranks`, or `/gitranks-contribute:gitranks` |
+| Codex | `codex plugin marketplace add gitranks/contribute`, then `codex plugin add gitranks-contribute@gitranks` | In the terminal: `codex mcp login gitranks`, then press **Allow** in the browser that opens. Then start Codex | `gitranks`, or `@GitRanks Contribute` |
+| GitHub Copilot CLI | `copilot plugin marketplace add gitranks/contribute`, then `copilot plugin install gitranks-contribute@gitranks` | Type `/mcp auth gitranks` | `gitranks`, or `/gitranks` |
+| VS Code with Copilot | Run **Chat: Install Plugin from Source** from the Command Palette and enter `gitranks/contribute` | Say `gitranks`. When VS Code asks you to sign in to it, allow that and press **Allow** on the page that opens | `gitranks`, or `/gitranks-contribute:gitranks` |
 
-Add the server's URL to your agent, or install the plugin, then sign in from it. Your agent opens gitranks.com in your browser: sign in with GitHub, check what the agent will be able to do, and press **Allow**. Your agent keeps the access it gets and renews it by itself while you use it. Nobody copies a token.
+Every other tool, and what to do when something does not work: [the install guide](docs/install.md).
 
-Each agent you connect is listed on gitranks.com on [Your agent](https://gitranks.com/my/agent?utm_source=github&utm_campaign=plugin-readme), where you can disconnect it at any time.
+The sign-in opens gitranks.com in your browser: sign in with GitHub and press **Allow**. It asks for your GitHub profile and email only. Best started in an empty folder, with `git` and the [GitHub CLI](https://cli.github.com) signed in to the same GitHub account.
 
-A client that can't sign in can still use a personal token: see [Use a token instead](docs/install.md#use-a-token-instead). With a token, or if you already use GitRanks Learn, finish Contribute's setup once on gitranks.com, about 2 minutes, at [gitranks.com/contribute/start](https://gitranks.com/contribute/start?utm_source=github&utm_campaign=plugin-readme): your agent gives you the link the first time.
+## How it works
 
-**Then ask your agent:** "Find me an open-source issue to work on with GitRanks." It shows you a few issues and you choose one. When it hands the change back, it gives you a link: review the change there and approve the pull request. Nothing reaches GitHub before you approve it; the first time, gitranks.com asks for GitHub access to fork the repository and open the pull request in your name. Setup for every client, troubleshooting and help: [the MCP docs](https://gitranks.com/contribute/mcp?utm_source=github&utm_campaign=plugin-readme).
+1. You say `gitranks` and see one open-source issue worth fixing, why it is a good one, and what you can say next.
+2. You start it. GitRanks holds the issue for you, and your agent reads the whole thread.
+3. Your agent makes the fix in a fresh copy on your computer and runs the project's tests.
+4. It shows you what it changed and what it will post. The skill tells it to wait for your yes, then to open the pull request from your own GitHub account.
+5. GitRanks follows the pull request. Say "What do my pull requests need?" and your agent helps with reviews, failing checks and conflicts.
 
-### Claude Code
+## What your agent can call, and what your client asks
 
-```bash
-claude plugin marketplace add gitranks/contribute
-claude plugin install gitranks-contribute@gitranks
-```
+GitRanks has these fourteen tools. The plugin approves none of them ahead: your client asks before it uses them as it is set to. None of them writes on GitHub or on your computer.
 
-On Claude Code 2.1.292 or later, one line does both: `claude plugin install gitranks-contribute --marketplace gitranks/contribute`.
+| Tool | What it does | What GitRanks stores |
+| --- | --- | --- |
+| `home` | Shows what needs you, or one issue worth fixing | Which issue you were shown, and the version of the skill |
+| `list_issues` | Shows a list of issues | Which issues you were shown |
+| `get_issue` | Shows one issue in full | That you opened it |
+| `start_issue` | Holds an issue for you, so nobody else can start it on GitRanks | That it is yours, and which GitHub login this computer uses |
+| `skip_issue` | Hides an issue from you and shows the next one | The issue, and the reason if you gave one. It stays hidden until you ask in the settings to see skipped issues again |
+| `release_issue` | Gives an issue back, so others can start it | The reason, and a sentence if there is one |
+| `prepare_pull_request` | Shows you the change before anything is sent | The title, how many files and lines changed, the commands of your checks and which passed, and the commands that install, build, test and lint the project, for your next work there. When a pull request did not open, only a count of the step that was refused |
+| `report_pull_request` | Tells GitRanks the address of your pull request | The address. GitRanks follows that pull request from then on |
+| `my_pull_requests` | Shows your pull requests and what each one needs | When you started to work through them, if you asked for that |
+| `get_pull_request` | Shows what one pull request needs | Nothing new |
+| `report_resolution` | Records what was done about a review, a failing check or a conflict | What was done, how many commits and replies were sent, the last commit's id, and a sentence on a check that fails for another reason |
+| `answer_fair_use` | Sends your answer when GitRanks asks you something | Your answer |
+| `get_settings` | Shows your settings | Nothing new |
+| `update_settings` | Changes your settings. It can turn emails off, remove your address, send an email with a code to a new address, and show skipped issues again | What you chose |
 
-Then run `/mcp`, pick `plugin:gitranks-contribute:gitranks`, choose **Authenticate** and sign in on gitranks.com.
+These limits hold whoever makes the calls: 3 issues held at once, 10 starts a day, 30 issues skipped a day, 10 changes of settings a day and 20 pull requests reported a day.
 
-Without the plugin: `claude mcp add --scope user --transport http gitranks https://mcp.gitranks.com/mcp`, then `/mcp` → `gitranks` → **Authenticate**.
+The plugin approves no shell command ahead either. Your client asks for each as it is set to. The skill tells your agent to change nothing on GitHub before your yes: no fork, push, pull request, reply or close.
 
-### Codex
+What comes next is yours to choose. In Claude Code and Copilot most steps come as a question: pick an answer, or type your own. A list of issues is plain text: type a row's number. In Codex the choices stand in the last line: type one. Nothing goes to GitHub before you pick that step yourself or tell your agent to do it, such as "open the pull request". To pick answers in Codex too, run `codex features enable default_mode_request_user_input`. A step on GitHub is typed there all the same.
 
-In the Codex app, open **Plugins**, search for `GitRanks Contribute` and press **+** (in the Codex CLI: `/plugins`). Without the plugin: `codex mcp add gitranks --url https://mcp.gitranks.com/mcp`.
+What each client asks today. The counts are from single sessions on 30 and 31 December, with earlier versions of the skill, which approved GitRanks' own tools ahead:
 
-### Cursor, VS Code and Kiro
+- **Claude Code in a terminal, automatic mode:** In auto mode Claude Code normally does the work without permission questions. GitRanks still waits for your yes before it opens a pull request.
+- **Claude Code in a terminal, ask-every-time mode:** Claude Code asks before each GitRanks step, each command and each file change. We counted about 20 questions for a small fix. It also asked before it loaded the skill, only because that skill approved tools ahead. This one approves none, so we expect that question to go.
+- **GitHub Copilot in a terminal:** it asks before it uses GitRanks' own tools, and before most commands and each file change. We have not counted yet how many questions that makes for a small fix.
+- **Codex, in a terminal and in VS Code, set to ask for approval:** it asks before each command that needs the network: about four questions for a small fix, and one more to send it. Files and commits in the work folder brought no question. It can also ask before an issue is given back or a setting is changed.
+- **GitHub Copilot in VS Code:** it asks before it uses GitRanks' own tools here too. In one session it was ten questions for a small fix, and two more to send it. File changes brought none.
+- **Claude Code in VS Code, ask-every-time mode:** it asks about the same things as in a terminal. We counted at least 24 questions in one session that started two issues and fixed one of them. We have not counted its automatic mode there.
 
-Use the buttons at the top: each opens the client's own add-server dialog with the URL filled in.
+Claude Code also asks once per folder whether you trust it. The answer it marks first is "No, exit", so choose yes before you press Enter. Another client may ask that too.
 
-### ChatGPT, claude.ai and Claude Desktop
+## What GitRanks receives
 
-Install it from the [ChatGPT plugin directory](https://chatgpt.com/plugins/plugin_asdk_app_6afdb40f4a68819197f8b138e9a15210) or the Add to Claude button, then find issues and choose one. They can't run a shell, so the fix continues in Codex or Claude Code: the answer gives you a link to [gitranks.com/contribute/continue](https://gitranks.com/contribute/continue?utm_source=github&utm_campaign=plugin-readme).
+Your agent runs on your computer with your own model. The plugin is one skill (a text file) and the address of one server, `https://mcp.gitranks.com/mcp`. It has no hook and no script.
 
-### Every other client
+GitRanks' answers hold text to show you, your choices, facts about the issue, text from GitHub marked as data, and steps in words for your agent. They hold no script. An answer may repeat the install, build and test commands your agent reported before, as a record.
 
-Gemini CLI, Antigravity, GitHub Copilot CLI, Devin, Amp, opencode, Zed, Cline, Factory droid, Warp, the `mcp-remote` bridge, personal tokens and the plugin formats in this repository: [the install guide](docs/install.md).
+- **When you sign in:** your GitHub login, profile and verified email, and your tool's name and the address its sign-in answer goes back to.
+- **When you look for an issue:** what you ask for, the programming languages of the project open in your tool, the version of the skill, and which issues you opened, started, passed over or gave back, with the reason and a sentence if there is one.
+- **When you start one:** the GitHub login that `git` or `gh` uses on your computer, and which of them can push and open a pull request.
+- **For a pull request:** its title, the names of the changed files with their line counts, the commands and tests that ran and whether they passed, why one could not run, and the pull request's address. If it could not be sent, which step was refused and the words of the refusal, which can name a folder on your computer. GitRanks shows you those words again without tokens, email addresses and paths in your home folder, and does not store them. Never the code.
+- **For an open pull request:** what was done about each review, check or conflict, how many commits and replies were sent, the last commit's id, and a sentence on a check that fails for another reason. If something could not be done, also a sentence on why: GitRanks shows it to you again and does not store it.
+- **When you change settings or answer GitRanks:** what you chose or wrote, and an email address if you give one.
 
-## Use it
+GitRanks reads your pull requests on GitHub as anyone can, and may email you when one needs you. Through this plugin it never pushes, comments or opens a pull request: your agent does that. It never gets your agent's access to GitHub or your model's key.
 
-Ask your agent: "Find me an open-source issue to work on with GitRanks." It lists issues picked for you, takes the one you choose, fixes it on your machine and hands the change back. Then review it and approve the pull request on gitranks.com. Merged pull requests stay on your GitHub profile.
+When you start an issue, your agent clones its project from GitHub, installs it and runs its tests. That runs the project's own code on your computer. The skill tells it to install without the packages' own scripts where the project allows that.
 
-In Claude Code the plugin adds two commands:
-- `/gitranks-contribute:find [language, kind or owner/repo]`: issues picked for you, then work on the one you choose;
-- `/gitranks-contribute:status`: the issues you took and your pull requests, and what each one needs from you.
-
-For GitRanks Build, ask your agent: "Continue my GitRanks build" or "Teach me how to build an MCP server with GitRanks." The server's tools lead it step by step; [docs/build.md](docs/build.md) is the guide an agent can read.
-
-The server also offers one prompt, **Find an open-source issue for me**, with an optional one-word wish such as `typescript`, `docs` or `owner/repo`. Clients that list server prompts show it as a command or menu item; in Claude Code it is an `/mcp__…find_issue` command.
+**How long it is kept.** GitRanks holds an issue for a day after your last step on it, 7 days at most. Your records stay until you delete them: on gitranks.com, open Settings and choose **Delete all data**. The [privacy policy](https://gitranks.com/privacy) names the few that stay for a while or without your name.
 
 ## Fair to maintainers
 
-Every pull request opened from gitranks.com says it was made with GitRanks Contribute and your agent (with its model when the agent reports one), and links where maintainers can tell us something is off or opt out.
+- GitRanks stops handing out a project's issues once about 10 pull requests found with it were opened there in 30 days.
+- Each pull request says in its description that it was found with GitRanks Contribute and that an agent wrote it, with the agent's name where GitRanks knows it.
+- A project that wants none can use the link in any of them, or write to [hello@gitranks.com](mailto:hello@gitranks.com).
 
-GitRanks opens at most one pull request in a repository at a time and never more than four a month. Two misses in one repository within 90 days (a pull request no one answers for 30 days, or one closed as wrong, low quality or harshly) take it out of the shared pool for 90 days; a merge cancels its own miss. A maintainer who closes one saying the project takes no AI-made pull requests takes the repository out for 90 days; one who asks us to stay away, for 365. Maintainers can opt out on the [maintainers' page](https://gitranks.com/contribute/maintainers?utm_source=github&utm_campaign=plugin-readme).
+## Links
 
-## What is sent to GitRanks
+[Documentation](https://gitranks.com/contribute/mcp) · [Privacy policy](https://gitranks.com/privacy) · [Terms](https://gitranks.com/terms) · [Source](https://github.com/gitranks/contribute) · Support: [open an issue](https://github.com/gitranks/contribute/issues) or write to [hello@gitranks.com](mailto:hello@gitranks.com)
 
-Everything goes to `mcp.gitranks.com`, except the sign-in page and your approvals, which are on `gitranks.com`.
-
-When you sign in:
-- your agent registers itself: the name it gives itself, the address the sign-in answer goes back to (on your computer, or the client's own page), and the other details it registers with, such as its version or homepage. The consent page shows the name and the address;
-- you sign in to gitranks.com with GitHub, and press Allow. Your agent then gets an access token and a refresh token from `mcp.gitranks.com`. It sends the access token with every call and uses the refresh token to renew it.
-
-With every tool call, the access token (or your personal token, when you use one), and:
-- the filters you ask `find_issues` for;
-- the issue you take (a listed issue's masked id, its id or its GitHub link) or give back, with the reason and your note;
-- the change you hand back: the patch (`git format-patch`), your agent's verdict, summary and brief, the tests it ran with their output, its risk notes, and the pull request title and text it suggests;
-- your agent's name and the model it runs on, as it reports them with a change or a proof;
-- for a follow-up, what you asked for in your own words, your agent's reply drafts to the review, its verdict on each failing check (whose it is and why), and what it says only you can do next;
-- what your agent learned about how a repository builds and tests;
-- in GitRanks Learn, the lesson your agent writes on its fix: its steps (text, diagrams, the diff's lines, code excerpts from the repository), its questions with their answers, and which course lesson the fix used; it becomes public, linked from the pull request, when GitRanks opens it;
-- in GitRanks Build, when you start a build: the project, the language, the command that runs it on your machine and the version it printed, the git version and the email `git config user.email` printed, your operating system and whether you want a question on every step; then for each step, that you tried it (or asked to go on), everything its check printed and the letter you picked (or "I don't know");
-- for a proof: its outcome, summary, the section or reply it drafts for the pull request, its notes, a list of what it removed (for example "2 IP addresses"), and its screenshots, which go to upload links the server gives.
-
-Your agent runs on your machine with your own model. GitRanks never sees your other files or your model's API key, and your agent never gets your GitHub access. See the [privacy policy](https://gitranks.com/privacy?utm_source=github&utm_campaign=plugin-readme) and the [maintainers' page](https://gitranks.com/contribute/maintainers?utm_source=github&utm_campaign=plugin-readme) for what GitRanks does with a change and how a repository can opt out.
-
-## Support
-
-Setup for every client and troubleshooting: [the MCP docs](https://gitranks.com/contribute/mcp?utm_source=github&utm_campaign=plugin-readme). Questions or problems: email [hello@gitranks.com](mailto:hello@gitranks.com), [open an issue](https://github.com/gitranks/contribute/issues) in this repository, or read the [FAQ](https://gitranks.com/contribute/faq?utm_source=github&utm_campaign=plugin-readme).
-
-## License
-
-MIT
+Published by GitRanks. MIT license.

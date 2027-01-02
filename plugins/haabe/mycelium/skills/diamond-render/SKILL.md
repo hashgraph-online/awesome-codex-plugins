@@ -36,12 +36,14 @@ since v0.306.0, and the picture is now drawn from them by code.
 
 | Canvas file | Identifier-bearing fields | Frequency |
 |---|---|---|
-| `.claude/diamonds/active.yml` | none in current schema (v1) | n/a |
+| `.claude/diamonds/active.yml` | `exposures[].audience` and `consent`, `dod_verdict.verified_by`; the script draws none of them | n/a |
 
 ### Rationale
 
-`diamonds/active.yml` holds decisions, dates, gate statuses, scale and confidence. No contributor
-names, no participant fields, no identifier-bearing prose. Zero identifier exposure as of v0.40.0.
+The render draws each diamond's id, name, scale, position, decisions, dates, gate statuses and
+confidence. `diamonds/active.yml` also holds fields that can name people (an exposure record's
+`audience` and `consent`, a completed diamond's `dod_verdict.verified_by`); the script does not draw
+them, so the output carries no identifier unless a diamond's own `name` does.
 
 **Future-schema-change caveat**: if a future schema adds an identifier field (e.g., per-team diamond
 ownership for multi-team Mycelium per the deferred Team Topologies adoption), this declaration

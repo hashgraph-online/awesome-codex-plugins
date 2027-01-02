@@ -348,5 +348,4 @@ This skill (as part of research-agent-skills) is distributed under the MIT Licen
 
 ## Related skills
 
-- `literature-review`: Runs systematic literature reviews by searching PubMed, arXiv, bioRxiv, and Semantic Scholar (plus web search via parallel-cli), screening…
 - `academic-plotting`: Generates publication-quality figures for ML papers from research context.

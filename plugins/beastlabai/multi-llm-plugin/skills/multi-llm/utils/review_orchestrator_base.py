@@ -34,6 +34,11 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, ClassVar, Collection, Dict, FrozenSet, List, Mapping, NamedTuple, Optional, Sequence, Tuple, Union
 
+from . import review_reports as _review_reports
+from .review_reports import (
+    VALIDATION_COUNT_KEYS as VALIDATION_COUNT_KEYS, validation_counts as validation_counts, validation_counts_line as validation_counts_line, format_group as format_group, format_suggestion_in_group as format_suggestion_in_group
+)
+
 from . import concurrency as _concurrency
 from . import detach as _detach
 from . import run_record as _run_record
@@ -41,7 +46,6 @@ from .atomic_io import read_back_text
 from .clock import parse_iso
 from . import cascade_provenance as _cascade
 from . import status_file as _status_file
-from . import validation_context as _validation_context
 from . import cli_common
 from . import progress_tracker as _progress
 from . import readonly_audit as _readonly_audit
@@ -155,11 +159,8 @@ from .concurrency import (  # noqa: F401 - re-exported
 )
 from .git_utils import get_project_root, git_argv
 from .html_report_generator import (
-    failed_models_line,
     generate_html_report,
     write_html_report,
-    model_label,
-    sort_raw_groups_by_priority,
     compute_max_importance,
 )
 from . import importance as _importance
@@ -209,7 +210,6 @@ from . import failure_capture
 from . import task_file_runner
 from . import probe_state as _probe_state
 from . import sandbox_walk
-from . import report_markdown as _rm
 from . import scope_report as _scope_report
 from .task_batch import _recorded_provenance, _recorded_runners
 from .runner_selection import _REASON_EXPLANATION
@@ -430,16 +430,6 @@ def read_plan(plan_path: str) -> str:
     """Read and return the plan file content."""
     with open(plan_path, 'r', encoding='utf-8') as f:
         return f.read()
-
-
-def _batch_self_reported_model(batch_file: str) -> Optional[str]:
-    """A batch file's own ``metadata.model`` (its subagent's self-report), or ``None``."""
-    try:
-        with open(batch_file, 'r', encoding='utf-8') as f:
-            data = json.load(f)
-    except (OSError, ValueError):
-        return None
-    return _self_reported_model_of(data)
 
 
 def _self_reported_model_of(data: Any) -> Optional[str]:
@@ -723,8 +713,7 @@ def reopen_phase_for_validation(
     plan = Path(plan_path)
     with metrics.state_file_lock(output_dir_path(plan.resolve()) / "state.json"):
         reopened = get_or_create_state(plan)
-        phases = reopened.state.get("phases_completed")
-        if isinstance(phases, dict) and phases.pop(phase_name, None):
+        if reopened.reopen_phase(phase_name):
             reopened.save()
     update_status(str(phase_dir), {"state": "validation_pending"})
 
@@ -1080,43 +1069,10 @@ def record_high_priority_groups(
 #: there is no ``error`` verdict: a model may return only the first three, and
 #: ``validation_failed`` is what a group carries when its batch failed every
 #: attempt, or its result failed schema validation, and so has no verdict.
-VALIDATION_COUNT_KEYS: Dict[str, str] = {
-    "valid": "valid",
-    "invalid": "invalid",
-    "needs-human-decision": "needs_human_decision",
-    "validation_failed": "validation_failed",
-}
 
 
-def validation_counts(
-    groups: Optional[List[Dict[str, Any]]],
-) -> Optional[Dict[str, int]]:
-    """Count ``groups`` by exact ``validation_status``, or ``None`` if none has one.
-
-    The one set of predicates behind both the report's ``**Validation:**``
-    header line and the recorded ``validation_counts``, so the two cannot
-    disagree. ``None`` means no validation ran over these groups (skipped, or
-    nothing to validate) — not four zeros.
-    """
-    counts = {key: 0 for key in VALIDATION_COUNT_KEYS.values()}
-    for g in groups or []:
-        if not isinstance(g, dict):
-            continue
-        key = VALIDATION_COUNT_KEYS.get(g.get("validation_status"))
-        if key:
-            counts[key] += 1
-    return counts if any(counts.values()) else None
 
 
-def validation_counts_line(counts: Optional[Dict[str, int]]) -> Optional[str]:
-    """The report's ``**Validation:**`` header line for ``counts``, or ``None``."""
-    if not counts:
-        return None
-    return (
-        f"**Validation:** {counts['valid']} valid, {counts['invalid']} invalid, "
-        f"{counts['needs_human_decision']} needs human review, "
-        f"{counts['validation_failed']} validation failed"
-    )
 
 
 def record_validation_counts(
@@ -7023,139 +6979,23 @@ def aggregate_results(
                 print(f"Warning: Could not read {grouped_path}: {e}")
                 groups_to_display = []
 
-    # Count suggestions by importance
-    high_count = medium_count = low_count = total_suggestions = 0
-    if groups_to_display:
-        for group in groups_to_display:
-            for s in group.get("suggestions", []):
-                total_suggestions += 1
-                importance = _importance.normalize(s.get("importance"), "LOW")
-                if importance == "HIGH":
-                    high_count += 1
-                elif importance == "MEDIUM":
-                    medium_count += 1
-                else:
-                    low_count += 1
-
-    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    successful_models = [m for m in models if m not in failed_models]
-
-    phase_labels = {
-        "review-plan": "Plan Review",
-        "review-tasks": "Task Review",
-        "code-review": "Code Review",
-    }
-    phase_label = phase_labels.get(phase_name, "Plan Review")
-
-    report_lines = [
-        # Model text below is escaped; the parser un-escapes descriptions
-        # only under this first line (`report_markdown.has_escaped_text`).
-        # The round line goes under it at publication (`publish_report`).
-        _rm.ESCAPED_TEXT_MARKER,
-        f"# {phase_label} Report: {prefix}",
-        "",
-        f"**Original plan:** {prefix}.md",
-        f"**Generated:** {timestamp}",
-        # `model_label`, not `served_model_label`: this line names each model
-        # once, which is the one place a cost belongs. (The per-issue
-        # `**Model:**` field in the code-review report repeats per finding and
-        # keeps the bare attribution label.)
-        f"**Models:** {', '.join(model_label(m, served_models, usage) for m in successful_models)}",
-    ]
-    # The models that produced nothing, directly under the ones that did — the
-    # bottom `## Models Failed` section alone left a lost reviewer below the
-    # fold, and a reaggregate never wrote it. The same salvage answer goes to
-    # the HTML notice below, so the two surfaces render one string.
     salvage_requested = salvage_requested_models(phase_dir, list(failed_models or {}))
-    # A jail-denied slot's `models_served` entry makes the line say "denied by
-    # the plugin's jail: <path>".
-    failure_line = failed_models_line(
-        failed_models, requested_models, salvage_requested,
-        served_models=served_models,
-    )
-    if failure_line:
-        report_lines.append(failure_line)
-    # A result file read from under the wrong name, or set aside as no
-    # recorded model's (`utils/result_files.py`); absent when neither happened.
-    result_files_line = _result_files.result_notes_line(phase_dir)
-    if result_files_line:
-        report_lines.append(result_files_line)
-    report_lines += [
-        # `G<n>` below counts from 1; `group_index` in grouped.json,
-        # validation.json and validation_tasks.json counts from 0 (G12 is
-        # group_index 11). A host reading both reported "group 11" beside a
-        # report that says G12; the bracketed
-        # hash is the number-free key.
-        f"**Groups:** {len(groups_to_display) if groups_to_display else 0} "
-        "(`G<n>` counts from 1; `group_index` in the JSON files counts from 0)",
-        f"**Suggestions:** {high_count} HIGH, {medium_count} MEDIUM, {low_count} LOW ({total_suggestions} total)",
-    ]
-
-    #  T6.1: the same four counts `record_validation_counts` puts on the
-    # result line below, from the same helper, so a `validation_failed` group
-    # shows in the report summary too and the header and payload agree.
-    validation_line = validation_counts_line(validation_counts(groups_to_display))
-    if validation_line:
-        report_lines.append(validation_line)
-    # Read the published `validation_context`, never recomputed;
-    # absent (every source inline) adds nothing, so the report is unchanged.
-    report_lines.extend(
-        _validation_context.report_header_lines(
-            _status_file.read_status(phase_dir).get("validation_context")
-        )
-    )
-    # Scope tags: the round's
-    # effective policy and the distinct-group tag counts, from `state.json`'s
-    # record of this review round (a legacy round reads `expand`).
     if scope_state is None:
         scope_state = _scope_report.read_state(phase_dir)
-    scope_round = _scope_report.round_info(scope_state, phase_name, groups_to_display or [])
-    report_lines.extend(_scope_report.md_header_lines(
-        scope_round,
-        _scope_report.count_entries(
-            (str(g.get("group_hash") or ""), _scope_report.group_scope(g, scope_round))
-            for g in groups_to_display or []
-        ),
-    ))
-
-    # NOTE: All phases (including review-tasks) use interactive reports with
-    # skip/approve checkboxes.  The original code suppressed these controls for
-    # review-tasks (readOnly=True), but the task-review workflow now supports
-    # skip/override actions, so interactivity is intentionally enabled for every
-    # phase.  See also html_report_generator.py where readOnly is set to False.
-    report_lines.append("")
-    report_lines.append("> **Note:** An interactive HTML report is also available at `report.html`.")
-    report_lines.append("> If you export selections from the HTML report (`user_selections.json`),")
-    report_lines.append("> those selections will take precedence over checkboxes in this file.")
-    report_lines.append(_scope_report.md_legend_line())
-    report_lines.append("")
-
-    if groups_to_display:
-        groups_to_display = sort_raw_groups_by_priority(groups_to_display)
-        for group_idx, group in enumerate(groups_to_display, 1):
-            report_lines.extend(format_group(group, group_idx, scope_round=scope_round))
-    else:
-        report_lines.append("_No suggestions found._")
-        report_lines.append("")
-
-    if failed_models:
-        # After the last group: a failure message can carry model text
-        # (`report_markdown`).
-        report_lines.append("## Models Failed")
-        report_lines.append("")
-        for model, reason in failed_models.items():
-            report_lines.append(
-                f"- **{_rm.inline_text(model)}**: {_rm.neutralize_model_text(reason)}"
-            )
-        report_lines.append("")
-
+    rendered = _review_reports.build_group_report(
+        prefix, groups_to_display, phase_name, models, failed_models, served_models, usage,
+        requested_models, scope_state, salvage_requested,
+        _result_files.result_notes_line(phase_dir),
+        _status_file.read_status(phase_dir).get("validation_context"),
+    )
+    groups_to_display, successful_models = rendered.groups, rendered.models
     # Published whole (temp file + rename) and, under a claim, only while the
     # checkpoint records its round; sealed with the claim's round line, which
     # binds the report to *verdicts*, the validation.json bytes its verdicts
     # came from (utils/review_round.py, "the report's seal").
     report_path = os.path.join(phase_dir, "report.md")
     _review_round.publish_report(
-        report_path, '\n'.join(report_lines), claim=claim, verdicts=verdicts,
+        report_path, rendered.text, claim=claim, verdicts=verdicts,
     )
 
     # Generate HTML report
@@ -7211,159 +7051,8 @@ def aggregate_results(
 # Report formatting helpers
 # ---------------------------------------------------------------------------
 
-def format_group(
-    group: Dict[str, Any],
-    group_idx: int,
-    scope_round: Optional[Dict[str, Any]] = None,
-) -> List[str]:
-    """Format a suggestion group for the markdown report.
-
-    Args:
-        group: Group dict with theme, suggestions, validation info, etc.
-        group_idx: 1-based group index for display.
-        scope_round: The review round's scope record
-            (``scope_report.round_info``); ``None`` reads ``expand`` with no
-            baseline. The group's validated scope tag and, under ``preserve``,
-            its policy outcome sit between the checkboxes and the
-            ``**Validation:**`` line.
-    """
-    theme = group.get("theme", "Untitled Group")
-    category = group.get("category", "unknown")
-    validation_status = group.get("validation_status")
-    validation_reason = group.get("validation_reason")
-    priority_score = group.get("priority_score", 0)
-    models = group.get("models", [])
-    suggestions = group.get("suggestions", [])
-
-    validation_display = {
-        "valid": "Valid",
-        "invalid": "Invalid",
-        "needs-human-decision": "? Needs Review",
-        "validation_failed": "? Validation Failed",
-    }
-    validation_str = validation_display.get(validation_status, "? Unknown") if validation_status else "? Unknown"
-    # A cascade stage's validator named the earlier-round entry this group
-    # repeats; absent everywhere else, so the line keeps its bytes.
-    reraise = group.get("validation_reraise_of")
-    if reraise:
-        validation_str += f" (re-raises {_rm.inline_text(reraise)})"
-
-    highest_importance = compute_max_importance(suggestions) or "LOW"
-
-    display_label = group.get("display_label", f"G{group_idx}")
-    display_hash = group.get("display_hash", "")
-    # Theme, metadata fields and the validation reason are model text: one
-    # line each, or escaped line by line (`report_markdown`), so none of it
-    # can pass for a header or a box the apply phase would read.
-    lines = [
-        _rm.group_header(display_label, display_hash, theme),
-        "",
-    ]
-
-    lines.append(_rm.checkbox_line(_rm.SKIP_GROUP))
-    if validation_status in ("needs-human-decision", "validation_failed"):
-        lines.append(_rm.checkbox_line(_rm.MARK_VALID))
-        lines.append(_rm.checkbox_line(_rm.MARK_INVALID))
-    # "Let the agent decide" routes this item to the per-item judge at apply time.
-    # Scoped to needs-human-decision only (validation_failed stays valid/invalid
-    # or --revalidate).
-    if validation_status == "needs-human-decision":
-        lines.append(_rm.checkbox_line(_rm.LET_AGENT_DECIDE))
-
-    lines.extend(_scope_report.md_group_lines(
-        _scope_report.group_scope(group, scope_round or _scope_report.round_info({}, ""))
-    ))
-
-    lines.extend([
-        f"**Validation:** {validation_str} | "
-        f"**Category:** {_rm.inline_text(category)} | "
-        f"**Priority:** {priority_score} | "
-        f"**Highest Importance:** {_rm.inline_text(highest_importance)} | "
-        f"**Models:** {_rm.inline_text(', '.join(models))}",
-        "",
-    ])
-
-    if validation_reason and validation_status in ("invalid", "needs-human-decision", "validation_failed"):
-        lines.append(
-            f"> **Validation Reason:** {_rm.neutralize_model_text(validation_reason)}"
-        )
-        lines.append("")
-
-    sorted_suggestions = sorted(
-        suggestions,
-        key=lambda s: _importance.rank(s.get("importance"), "LOW")
-    )
-
-    for suggestion_idx, suggestion in enumerate(sorted_suggestions, 1):
-        lines.extend(format_suggestion_in_group(
-            suggestion, group_idx, suggestion_idx,
-            group_validation_status=validation_status or "",
-            group_suggestion_count=len(suggestions),
-        ))
-
-    lines.append("---")
-    lines.append("")
-
-    return lines
 
 
-def format_suggestion_in_group(
-    suggestion: dict,
-    group_idx: int,
-    suggestion_idx: int,
-    group_validation_status: str = "",
-    group_suggestion_count: int = 1,
-) -> List[str]:
-    """Format a single suggestion within a group for the markdown report.
-
-    Args:
-        suggestion: Suggestion dict.
-        group_idx: 1-based group index.
-        suggestion_idx: 1-based suggestion index within group.
-        group_validation_status: Validation status of the parent group.
-        group_suggestion_count: Number of suggestions in the parent group.
-    """
-    suggestion_id = f"G{group_idx}S{suggestion_idx}"
-    title = suggestion.get("title", "Untitled")
-    desc = suggestion.get("desc", "")
-    stype = suggestion.get("type", "unknown")
-    reference = suggestion.get("reference", "")
-    importance = _importance.normalize(suggestion.get("importance"), "LOW")
-    model = suggestion.get("model", suggestion.get("source_model", "unknown"))
-
-    display_label = suggestion.get("display_label", suggestion_id)
-    display_hash = suggestion.get("display_hash", "")
-
-    # The title on the header line and the box right under it: the parser
-    # reads the Skip tick off that line. Title, metadata fields and the
-    # description are model text (`report_markdown`).
-    lines = [
-        _rm.suggestion_header(display_label, display_hash, title),
-    ]
-    lines.append(_rm.checkbox_line(_rm.SKIP))
-    if group_validation_status in ("needs-human-decision", "validation_failed") and group_suggestion_count > 1:
-        lines.append(_rm.checkbox_line(_rm.MARK_VALID))
-        lines.append(_rm.checkbox_line(_rm.MARK_INVALID))
-        # "Let the agent decide" — needs-human-decision only. Single-suggestion
-        # groups use the group-level checkbox (no per-suggestion select here).
-        if group_validation_status == "needs-human-decision":
-            lines.append(_rm.checkbox_line(_rm.LET_AGENT_DECIDE))
-    # The reviewer's own (provisional) scope tag, above the `**Importance:**`
-    # line: `report_parser.parse_suggestion_descriptions` reads everything
-    # after that line as the editable description, so an unchanged report
-    # shows no edit.
-    lines.append(_scope_report.md_member_line(suggestion))
-    lines.extend([
-        f"**Importance:** {_rm.inline_text(importance)} | "
-        f"**Type:** {_rm.inline_text(stype)} | "
-        f"**Section:** {_rm.inline_text(reference)} | "
-        f"**Model:** {_rm.inline_text(model)}",
-        "",
-        _rm.neutralize_model_text(desc),
-        "",
-    ])
-
-    return lines
 
 
 # ---------------------------------------------------------------------------
@@ -8173,7 +7862,7 @@ async def _review_orchestration(
     if state_guard.is_phase_completed(phase_name) and not args.force:
         sys.exit(report_already_completed(phase_name, phase_dir))
     elif args.force and state_guard.is_phase_completed(phase_name):
-        state_guard.state.get("phases_completed", {}).pop(phase_name, None)
+        state_guard.reopen_phase(phase_name)
         if not (detach_launcher or dry_run):
             state_guard.save()
         if dry_run:

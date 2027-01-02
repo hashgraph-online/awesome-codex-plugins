@@ -15,7 +15,7 @@ Do not funnel everything through `rhost exec`. Choose by what the work actually 
 
 | What you need | Use this (CLI / MCP) | Why (and what NOT to do) | Guide |
 | --- | --- | --- | --- |
-| Read, search, create, or edit remote files | `rhost fs read\|write\|patch\|find\|search` (`rhost_read`, `rhost_edit`, `rhost_find`) | **Do not use `exec` + `cat`/`sed`/`grep`/heredocs for file edits.** `fs` gives bounded reads, whole-file hashes, symlink refusal, and atomic CAS with zero boilerplate. | [FILES.md](references/FILES.md) |
+| Read, search, create, or edit remote files | `rhost fs read\|read-many\|write\|patch\|find\|search` (`rhost_read`, `rhost_edit`, `rhost_find`) | **Do not use `exec` + `cat`/`ls`/`sed`/`grep`/heredocs for file inspection or edits.** `fs` gives bounded reads, whole-file hashes, atomic CAS, and multi-file `read-many` with zero boilerplate. | [FILES.md](references/FILES.md) |
 | Long-running, build, test, install, or disconnect-sensitive work | `rhost run start` + `rhost run wait` (`rhost_run`) | **Do not hold foreground `exec` for slow or fragile jobs.** Runs survive CLI/MCP exit and SSH drops with separate retained stdout/stderr logs. | [RUNS.md](references/RUNS.md) |
 | Short one-off commands, system probes, pipes/stdin, streaming | `rhost exec` (`rhost_exec`) | Best for quick probes and OS commands; leaves remote hosts untouched when the helper is not needed. | [CLI.md](references/CLI.md#foreground-execution) |
 | Stateful shell, REPL, debugger, or retained `cwd`/env | `rhost session` (`rhost_term`) | Backed by remote `tmux`; keeps interactive state across invocations. | [SESSIONS.md](references/SESSIONS.md) |
@@ -30,8 +30,11 @@ The local caller ledger automatically supplies omitted Run identities, file hash
 # 1. Inspect host facts, capabilities, active Runs/sessions, and remote instructions
 rhost brief gpu --json
 
-# 2. Read, create, and safely patch remote files (stdin heredocs; no temp files needed)
+# 2. Read, find, search, and safely edit remote files (stdin heredocs; no temp files needed)
 rhost fs read gpu '~/work/app.toml' --json
+printf '{"root":"~/work"}\n' | rhost fs find gpu --from - --json
+printf '{"root":"~/work","pattern":"TODO"}\n' | rhost fs search gpu --from - --json
+printf '{"paths":["~/work/a.toml","~/work/b.toml"]}\n' | rhost fs read-many gpu --from - --json
 rhost fs patch gpu '~/work/app.toml' --json << 'EOF'
 {"edits":[{"old":"debug = true","new":"debug = false"}]}
 EOF
@@ -48,17 +51,19 @@ rhost run wait gpu '<run-id>' --timeout 10m --stream
 # 4. Short foreground probe (keep the whole shell program inside --command)
 rhost exec gpu --command 'uname -a && df -h' --json
 
-# 5. Device Mode: push local directory, run across hosts, pull artifacts
+# 5. File sync / copy (`<host>` first) & Device Mode (`rhost push` is the only `<local>`-first subcommand)
+rhost fs sync gpu ./local-dir '~/remote-dir' --json
+rhost fs get gpu '~/remote-dir/out.json' ./out.json --json
 rhost push ./project gpu --name app --json
 rhost run --at app --hosts gpu,staging --command 'make check' --json
 rhost pull gpu build/report.txt ./report.txt --at app --json
 ```
 
-Quote a leading `~` in CLI commands so your local shell does not expand it before `rhost` sees it.
+Argument order rule: **every CLI subcommand takes `<host>` first, except `rhost push <local> <host>`**. Quote a leading `~` in CLI commands so your local shell does not expand it before `rhost` sees it.
 
 ## Operating rules
 
-- **Branch on structured evidence, not English text.** Pass `--json` on CLI (MCP returns the same schema-v9 envelope in `structuredContent`). Inspect `error.code`, `error.recovery`, and completion/mutation fields before retrying anything.
+- **Branch on structured evidence, not English text.** Pass `--json` on CLI (MCP returns the same schema-v10 envelope in `structuredContent`). Inspect `error.code`, `error.recovery`, and completion/mutation fields before retrying anything.
 - **Read before editing existing files.** `fs write` (without `--create`) and `fs patch` enforce compare-and-swap via the last observed hash in the caller ledger or an explicit `--if-hash`. On `FILE_CONFLICT`, re-read and merge.
 - **Observation ends separately from execution.** Timing out or canceling `run wait` stops watching—it never kills the remote Run. `session exec` timeout, however, may interrupt the pane. Never guess after an uncertain failure; inspect state first.
 - **Trust returned byte cursors.** Stream and file cursors count raw source bytes, not rendered text length. Always advance using the returned `next` cursor and check truncation/gap flags.

@@ -54,7 +54,7 @@ git worktree add -b hyper/<slug>/w<N> <repo-root>/.hyper/worktree/<slug>-w<N> <w
 
 Land once, when every row in the wave is `[x]` or `[~]`, every verdict is `confirmed` or the row is `[~]`, and every cleanup receipt exists.
 
-1. Revert each `[~]` row's unverified changes inside the wave worktree: restore tracked files and remove files that row created. Record the revert in that row's `Unmet:` line.
+1. Revert each `[~]` row's unverified changes inside the wave worktree: return only its own hunks to their state before the row started, not to `HEAD`, which would also drop earlier verified rows of the wave, and remove files it created. Record the revert in that row's `Unmet:` line.
 2. Commit the remaining changes in the worktree, staging only the declared `Write scope` paths, with one commit per plan `Commit:` line where the rows are separable.
 3. Under `local`, check the main checkout is clean and on `integration_base`. If it is dirty, stop and report the dirty paths; do not stash and do not merge.
 4. Under `local`, land by the landing policy: `merge` uses the repository's merge policy, defaulting to `--no-ff`; `cherry-pick` applies the wave's commits in order onto `integration_base`. Record the landed sha, or shas, in the ledger against the wave's base.

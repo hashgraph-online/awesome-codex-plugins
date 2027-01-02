@@ -1,8 +1,7 @@
 # Journey Content Contract
 
-Plugin runtime asset. Loaded by skills creating journeys: `plan` (the intent
-instrument at `sdd.require`) and `document` when the subject names `journey`
-(its Named type path); no `document` mode produces a journey. Companion to `skills/_shared/scenario-contract.md`,
+Plugin runtime asset. Loaded by skills creating journeys: `plan` (the path
+instrument of `skills/_shared/delta-routing.md`, and its Named type path when the subject names `journey`). A `journey` needs no `prd`. Companion to `skills/_shared/scenario-contract.md`,
 `skills/_shared/prd-contract.md`, and `skills/_shared/precision-rules.md`. Engine
 gate: `skills/_shared/actor-subject-compatibility.md`.
 
@@ -76,8 +75,10 @@ evidence supports:
 
 ## Status
 
-Created with `status: draft`. `accepted` means the team agreed this is the wanted
-interaction. `rejected` means the interaction was abandoned. WHEN a `scenario` takes
+`accepted` means the team agreed this is the wanted interaction: created so when the
+user said the team agreed, otherwise created with `status: draft`
+(`skills/_shared/gate-contract.md`, Execution rule 3a). Open Questions do not block
+`accepted`; `sdd.design` takes them as input. `rejected` means the interaction was abandoned. WHEN a `scenario` takes
 over a journey's flow, the composing skill edits the journey down to intent in the
 same gate close (ownership rule 2 in `skills/_shared/prd-contract.md`).
 
@@ -85,6 +86,7 @@ same gate close (ownership rule 2 in `skills/_shared/prd-contract.md`).
 
 - `journey related prd`, `journey related idea` — peers on vision.
 - `scenario implements journey` — added by the scenario, never by the journey.
+- `spec implements journey` — added at `sdd.design` by the `spec` that covers the path.
 - Tags: `actor:<type>`, `component:<name>`, `nfr:<concern>`.
 
 ## Forbidden in the body
@@ -99,8 +101,8 @@ same gate close (ownership rule 2 in `skills/_shared/prd-contract.md`).
 The Archcore CLI reports the mechanical part in the post-tool-use hook: the
 mandatory sections, a step over 20 words, a modal in a step, a step opening with
 neither an Actors-table actor nor an observation keyword, a foreign heading, and
-the body cap. Whether the interaction is the wanted one is the team's judgement at
-`closeout.accept`.
+the body cap. Whether the interaction is the wanted one is the team's judgement: the
+user states it in the request, or confirms it at `closeout.accept`.
 
 ## Rationale
 

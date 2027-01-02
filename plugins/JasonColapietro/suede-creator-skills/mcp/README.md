@@ -38,6 +38,17 @@ Profiles:
 - Specialty profiles `ship`, `craft`, `found`, `demand`, `revenue`, and
   `position` narrow the server to one catalog specialty.
 
+Specialty and lane counts include only the skills visible in the selected
+profile. Empty lanes are omitted. The marketing profile includes
+`suede-clip-to-guide` under Craft.
+
+`suede_install_options` returns copyable instructions and a structured
+`commands` object for the requested surface. `codex` and `plugin` install the
+full pack in Codex and Claude Code respectively. On a narrower profile,
+`profileCodex` installs only the listed skill folders with the Codex skill
+installer. The `mcp` command starts a standalone server with the same profile.
+Use one installation method per agent. The server never runs these commands.
+
 The server is dependency-free and speaks newline-delimited JSON-RPC over stdio,
 protocol versions 2025-11-25, 2025-06-18, 2025-03-26 and 2024-11-05. It supports
 `initialize`, `ping`, `tools/list`, `tools/call`, `resources/list`,

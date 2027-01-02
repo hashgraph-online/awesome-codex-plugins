@@ -1,0 +1,34 @@
+{
+  "name": "maraca",
+  "version": "0.1.35",
+  "description": "Zero-Bazel package manager, formal proof verifier, and MCP server for Rattle + AnTT — backed by 3,533+ verified packages on maraca.dev.",
+  "author": {
+    "name": "Akul Penugonda",
+    "url": "https://github.com/apenugon"
+  },
+  "homepage": "https://maraca.dev",
+  "repository": "https://github.com/apenugon/maraca",
+  "license": "Apache-2.0",
+  "keywords": [
+    "rattle",
+    "rattle-lang",
+    "antt",
+    "formal-verification",
+    "package-manager",
+    "mcp"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Maraca",
+    "composerIcon": "./docs/icon.svg",
+    "logo": "./docs/icon.svg",
+    "shortDescription": "Verified Rattle + AnTT package registry and proof-audit MCP server",
+    "longDescription": "Search, inspect contracts and capabilities, diff versions, check OSV security advisories, and audit Couplet proof strength across 3,533+ formally verified Rattle + AnTT packages through maraca.dev's zero-auth hosted Streamable HTTP MCP server (13 tools) or local stdio server (16 tools).",
+    "developerName": "Akul Penugonda",
+    "category": "Developer Tools",
+    "websiteURL": "https://maraca.dev",
+    "defaultPrompt": "Search maraca.dev for verified Rattle packages and audit their contracts and capabilities before adding them.",
+    "brandColor": "#1d3c27"
+  }
+}

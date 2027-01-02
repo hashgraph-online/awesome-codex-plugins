@@ -66,11 +66,11 @@ Environment: `JK_CONTEXT` overrides active context.
 
 ## Search Commands
 
-Cross-job discovery across folders:
+Search runs across jobs and folders. The result lists runs, newest first, not jobs: a job without runs does not appear, and one busy job can fill `--limit`. `jk job ls [folder]` lists the jobs in one folder.
 
 ```bash
-# Search by job name pattern
-jk search --job-glob '*deploy*'
+# Find job paths by name, from the newest run of each job
+jk search --job-glob '*deploy*' --max-scan 1 --limit 100
 
 # Search in specific folder
 jk search --folder team/services --job-glob '*api*'
@@ -97,7 +97,7 @@ Options:
 - `--filter key[op]value` — Filter runs (repeatable)
 - `--since <duration>` — Time bound (e.g., `72h`, `7d`)
 - `--limit <n>` — Max results (default: 10)
-- `--max-scan <n>` — Max runs to inspect per job (default: 500)
+- `--max-scan <n>` — Max runs to inspect per job (default: 500). `scanStoppedAfter` in JSON means this bound stopped the search: "none found" then covers only the searched builds. Raise `--max-scan` to search older ones.
 - `--select field1,field2` — Project additional fields
 - `--regex` — Enable regex matching for filters
 
@@ -230,6 +230,8 @@ Options:
 - `--include-queued` — Include queued builds
 - `--with-meta` — Include metadata in JSON output
 - `--regex` — Enable regex matching for filters
+
+`--filter` and `--group-by` search up to 5000 builds per command. `scanStoppedAfter` in JSON means that bound stopped the search: "none found" and group counts then cover only the searched builds. Continue with `--cursor <nextCursor>`.
 
 ### Search
 
@@ -513,6 +515,7 @@ All commands support:
 - `JK_QUIET` — Equivalent to `--quiet` (any value enables)
 - `JK_ALLOW_INSECURE_STORE=1` — Equivalent to `--allow-insecure-store` (encrypted file backend instead of the OS keyring)
 - `JK_KEYRING_PASSPHRASE` — Passphrase for the encrypted file backend, for noninteractive use (`KEYRING_FILE_PASSWORD`/`KEYRING_PASSWORD` also accepted)
+- `JK_KEYRING_TIMEOUT` — Longest wait for the OS keyring (Go duration; default `60s`, or `3s` when nobody can answer a prompt)
 - `KEYRING_BACKEND` — Explicit keyring backend override (advanced)
 
 ## Exit Codes
@@ -541,3 +544,4 @@ All commands support:
 | 12 | ABORTED |
 | 13 | NOT_BUILT |
 | 14 | RUNNING |
+| 1 | UNKNOWN (finished without a result) or any other result |

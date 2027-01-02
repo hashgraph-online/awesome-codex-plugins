@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "taskflow": {
+      "type": "stdio",
+      "command": "@PYTHON@",
+      "args": [
+        "-I",
+        "-B",
+        "-X",
+        "utf8",
+        "${PLUGIN_ROOT}/src/server.py",
+        "--harness",
+        "@HARNESS@",
+        "--root",
+        "@WORKSPACE@"
+      ]
+    }
+  }
+}

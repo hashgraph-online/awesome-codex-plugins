@@ -1,0 +1,5 @@
+Package {
+    name: "b2m_bloodshot"
+    version: "1.0.0"
+    entry: "b2m_bloodshot.main"
+}

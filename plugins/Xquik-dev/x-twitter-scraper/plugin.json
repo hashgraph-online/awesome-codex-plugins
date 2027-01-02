@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "x-twitter-scraper",
-  "version": "2.8.1",
-  "description": "Skill for Xquik, the world's fastest and cheapest X Twitter scraper service with the most complete X data. Covers REST, MCP, webhooks, exports, and connected X account actions. Not affiliated with X Corp.",
+  "version": "2.8.2",
+  "description": "Skill for Xquik, the world's fastest and cheapest X (Twitter) data API & Twitter scraper service from $0.00015 per result. Covers REST, MCP, Guest Wallets, MPP, webhooks, exports, and connected X account actions. Not affiliated with X Corp.",
   "author": {
     "name": "Xquik",
     "url": "https://github.com/Xquik-dev"
@@ -14,8 +14,14 @@
     "twitter",
     "x-api",
     "twitter-api-alternative",
+    "twitterapi-io-alternative",
     "twitter-scraper-api",
+    "x-data-api",
+    "twitter-data-api",
     "mcp-server",
+    "guest-wallets",
+    "mpp",
+    "pay-per-use",
     "social-listening",
     "ai-agent"
   ]

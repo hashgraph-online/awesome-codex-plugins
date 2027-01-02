@@ -19,7 +19,7 @@ A claim is `high` risk when it is any of: a number, a legal or regulatory statem
 
 ## 3. The Claim Gate
 
-A `normal` claim needs one opened source that supports it.
+A `normal` claim needs one opened source that supports it. A grade `C` source is a search lead and is never the sole support for a key claim.
 
 A `high` claim clears the gate into the `## verified-claims` list only when all of these hold:
 
@@ -74,6 +74,8 @@ Every number in the report carries one label:
 | Official docs vs observed repository or execution behavior | Report both, with the execution check as the tiebreaker when one exists |
 | Different numbers for the same quantity | Compare methodology, subject, reference date, and sample; present a range rather than an average |
 | Only secondary sources exist | Lower the confidence and caveat "no official evidence" |
+| A vendor overview page vs its own technical documentation or system card | The technical document wins for behavior claims; the overview claim is recorded as `rejected` |
+| A standard or framework announced as under revision | Cite the current edition with its date and note the announced revision separately; never present an announced direction as published content |
 
 Never average a conflict away. Every unresolved conflict appears in the report's contradictions section.
 
@@ -100,6 +102,7 @@ Normal-risk claims keep the current skeptic-lane behavior: the skeptic attacks t
 |---|---|
 | The leader-owned claim table, the `## CLAIMS` marker, the high-risk gate (two domains, a primary source, a counter-search, explicit dates), the unresolved and refuted annexes, execution checks with a `CONFIRMED`/`REFUTED`/`PARTIAL` verdict, and `MEASURED`/`ASSUMED`/`DERIVED` lineage, adapted from the `ulw-research` skill | <https://github.com/code-yeongyu/oh-my-openagent/tree/0d80470e4201925727e88afbafcdf24d7801a588> |
 | Conflict resolution by date, authority, scope, and methodology, and never averaging a conflict | `instructions/sourcing/reliable-search.md` |
+| Grade `C` as a lead only, the vendor-overview conflict, and the under-revision framework rule (checked 2026-12-10) | `instructions/sourcing/reliable-search.md` §5, §8 |
 | A primary source is opened, not quoted secondhand; agent-gathered rows stay unverified until the parent opens the artifact | `instructions/sourcing/references/source-ledger.md` |
 | Retrieved code is never copy-run; execution happens with least privilege and no credentials | `instructions/sourcing/references/retrieval-safety.md` |
 | The two-attack debate for high-risk claims, the `debate.md` journal rows, and the `unverified` shortfall rule | `dbc-hbin/omp-ulw` at commit `74df40f` (2026-11-09); the source repository has no license, so the mechanism was re-authored in this package's own words and no text or code was copied |

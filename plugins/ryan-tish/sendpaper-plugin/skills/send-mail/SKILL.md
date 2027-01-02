@@ -10,14 +10,14 @@ The user's explicit instructions take priority over these guidelines, except the
 ## What you need before creating an order
 
 - **Recipient**: name, street address (plus apartment or unit), city, two-letter state, ZIP. US addresses only, including Puerto Rico, US territories and APO/FPO/DPO.
-- **Return address**: the sender's name and full address. Required, because it is printed on the piece. It can be in any country: for a sender outside the US, set the return address's `country` to the two-letter code (such as `GB`) and put the region in `state` and the postcode in `zip` (both optional). Never invent a US state or ZIP for a foreign address. Mention that returned mail may not reach an address abroad, so a US return address is safer if getting it back matters.
+- **Return address**: the sender's name and full address. Required, because it is printed on the piece. It can be in any country: for a sender outside the US, set the return address's `country` to the two-letter code (such as `GB`) and put the region in `state` and the postcode in `zip` (both optional). Never invent a US state or ZIP for a foreign address. Mention that returned mail may not reach an address abroad, so a US return address is safer if getting it back matters. Certified Mail and express need a return address in the US; with a sender abroad, offer a regular letter or postcard.
 - **Product**:
   - `create_postcard` with `size` `4x6`: the default for short notes.
   - `create_postcard` with `size` `6x9` or `6x11`: bigger cards, for photos or when the user wants something that stands out.
   - `create_letter`: up to about 3 printed pages, or the user's own PDF (see Content).
-  - `create_letter` with `certified` set to `certified` (USPS tracking and proof of mailing and delivery) or `certified_return_receipt` (adds the recipient's signature): for notices that need proof, such as lease notices, legal or tax replies and disputes.
+  - `create_letter` with `certified` set to `certified` (a USPS tracking number and a record of delivery) or `certified_return_receipt` (adds the recipient's signature): for notices that need proof, such as lease notices, legal or tax replies and disputes.
   - Same postcard or letter to several people (holiday cards, announcements, the same notice to several parties): pass `recipients`, a list of 2 to 25 addresses, instead of `to`. Each person gets their own order and tracking, and one payment covers the group. Get every address the same way you would for one recipient.
-  - `express: true` (postcards or letters): USPS Priority Mail, usually 2 to 3 days with tracking, for an extra charge. It can't be combined with `certified`; if the user needs both proof and speed, explain that Certified already includes tracking.
+  - `express: true` (postcards or letters): USPS Priority Mail, usually 1 to 3 days with tracking, for an extra charge. It can't be combined with `certified`; if the user needs both proof and speed, explain that Certified already includes tracking.
   - Prices change, so call `get_pricing` and quote the price from the order you create rather than from memory. When a first-order discount is running, it's taken off automatically; the order's `discount` field shows it and `get_pricing` describes it.
 - **Content**:
   These all go inside `content`.

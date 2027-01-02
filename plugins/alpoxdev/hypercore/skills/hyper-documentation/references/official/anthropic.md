@@ -26,7 +26,7 @@
   - canonical docs-mode rules need a new Anthropic-specific exception
   - a concrete model string or capability note becomes stale
   - a reviewer cannot map a canonical provider-sensitive claim to a source below
-- maintenance_note: Keep concrete model strings and migration-specific examples here, not in canonical core rules.
+- maintenance_note: Keep concrete model strings and migration-specific examples here, not in canonical core rules. A fact marked "instruction base" was synced from `instructions/**` on its stated date without re-opening the vendor page; it does not move the entry's `last_verified_at`.
 
 ## Prompting Best Practices
 - source_url: https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices
@@ -81,7 +81,8 @@
 - last_verified_at: 2026-11-03
 - applies_to: reusable prompt prefixes, cost and latency
 - refresh_when: caching mechanics, TTLs, or pricing change
-- summary: Two ways to enable caching: a single top-level `cache_control` that moves the breakpoint forward automatically, or explicit breakpoints on individual content blocks. Cache entries have a short and a long lifetime, and cache reads and writes appear in usage.
+- summary: Two ways to enable caching: a single top-level `cache_control` that moves the breakpoint forward automatically, or explicit breakpoints on individual content blocks (up to 4 per request). Cache entries have a short and a long lifetime, and cache reads and writes appear in usage.
+- numbers (instruction base, `instructions/cache/references/provider-cache-facts.md`, checked 2026-12-10; Claude Opus and Sonnet 5.6 rates 2026-12-28): TTL 5 minutes by default or 1 hour; writes 1.25× or 2× base input; reads 0.1×, but 0.05× on Claude Opus and Sonnet 5.5 and 5.6 and 0.025× on Claude Fable and Mythos 5.1 and 5.2; minimum cacheable prefix 512 to 4,096 tokens by model.
 - implication_for_hyper_docs: Keep the stable prefix genuinely identical and place the breakpoint at the end of the stable part; a date or a per-request value in the head defeats the design.
 
 ## Agent Skills Best Practices

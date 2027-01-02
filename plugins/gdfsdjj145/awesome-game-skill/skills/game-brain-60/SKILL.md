@@ -1,12 +1,12 @@
 ---
 name: game-brain-60
 description: "AAA Game Design & Engineering Brain (60 Invisible Game Design Tricks). Progressive-disclosure skill that routes AI coding agents by game genre to exact studio numeric constants, state-machine implementations, anti-AI-slop guardrails, and an executable repo audit CLI (Build Mode + Audit Mode) across Web/TS, Godot 4, and Unity."
-license: Commercial / GameSkill Pro (Free 10-Trick Starter + Audit CLI included)
+license: "MIT"
 metadata:
-  author: GameSkill (gameskill.dev)
+  author: "GameSkill (gameskill.dev)"
   version: "1.0.0"
-  tricks_count: 60
-  modules: 5
+  tricks_count: "60"
+  modules: "5"
   engines: "Web/TS, Godot 4, Unity C#, Unreal/C++"
   homepage: "https://gameskill.dev/game-brain"
 ---

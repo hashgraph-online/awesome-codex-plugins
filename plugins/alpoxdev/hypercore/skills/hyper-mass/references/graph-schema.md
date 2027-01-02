@@ -79,6 +79,7 @@ When `solutionSpace` is present, the node prompt lists it under a `SOLUTION SPAC
 Validation rules:
 
 - Every field is a non-empty string.
+- `ceiling_removed` names context exhaustion, serialized latency, missing isolation, or self-grading.
 - `approval` is either the approval answer for each irreversible node or the literal `not required`.
 - `rollback` names the concrete undo: branch, commit range, paths to revert, or "no files changed".
 - `bounds` repeats the caps in force, including user overrides.
@@ -162,7 +163,7 @@ Rules:
 | `node.cancelled` | any | cancelled; retry only when the goal is re-opened |
 | no event | any | pending |
 
-A resumed run journals `run.resumed` before dispatching anything.
+A resumed run journals `run.resumed` before dispatching anything. "Dispatch again" replays the whole node, so the side-effect rule in `rules/run-and-recovery.md` §4 applies first.
 
 ## Worked Example
 
