@@ -487,6 +487,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Telbox AI](https://github.com/TelboxAI/telbox-ai-plugins) - Send Codex check-ins and approval requests to the Telbox mobile app and reply to the coding session from your phone.
 - [Telegram Bot UI](https://github.com/hlibsuslov/telegram-bot-ui) - Design, build and audit Telegram bot interfaces (texts, keyboards, colored buttons, streaming AI replies, Rich Messages, channel posts) with a skill updated for every Bot API release.
 - [Test Gap](./plugins/mturac/test-gap) - Find lines in your diff lacking test coverage (Cobertura, lcov, coverage.json).
+- [ThinkShift](https://github.com/zh683/thinkshift) - Adaptive reasoning-effort routing, context-isolated review, and targeted ID repairs across native Codex subagents.
 - [Tigang Reminder](https://github.com/TardisBooo/tigang-plugin) - Displays a Kegel break reminder after successful Git commits and pushes, with local counts.
 - [TMCRA Local Memory](https://github.com/reshuibuduo/tmcra-plugin-codex) - Owner-local memory for Codex that recalls user and project evidence before each answer and carries source-attributed project context across sessions and supported agent tools.
 - [TNT House Risk-Data API](https://github.com/menantonio83-hue/codex-plugin-tnt-risk-api) - Solana token risk scoring for AI trading agents via MCP: safety score, insider wallet cluster detection, mint/freeze authority, honeypot risk, and LP-lock status in one call.
