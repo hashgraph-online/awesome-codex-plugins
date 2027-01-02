@@ -469,6 +469,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Standup](https://github.com/wcgwhq/standup) - Writes your standup update for a day, a week or a month from git commits and coding agents' session files, with token counts and an estimated cost.
 - [Standup Generator](./plugins/mturac/standup-gen) - Daily standup notes from git activity across repos.
 - [Stark](https://github.com/f0d010c/stark) - UI/UX design plugin for AI coding agents with product-flow routing, platform-native interface guidance, asset planning, and shipped-reference analysis before code.
+- [StarVeil AI](https://github.com/gdfsdjj145/starveil-comic-skill) - 6 MIT comic, webtoon, and changelog-strip Agent Skills paired with the StarVeil Streamable HTTP MCP (`https://starveilai.com/api/mcp`) for 0-credit OC wardrobe locking, surgical box-edit, and 6-language translation.
 - [SteinWall](https://github.com/maxxstm/steinwall) - Cost brake, action guard, loop rescue and extension scanner that run locally as Codex hooks.
 - [stickypane](https://github.com/LeeSwallow/stickypane) - A terminal board Codex writes to and you read, with kanban, checklists, charts, forms and live logs kept as plain Markdown files.
 - [Stop That Shit](https://github.com/lennney/stop-that-shit) - Local-first scope guard for Codex with explicit task modes, before-action checks, and bounded dependency, hash, and subagent decisions.
