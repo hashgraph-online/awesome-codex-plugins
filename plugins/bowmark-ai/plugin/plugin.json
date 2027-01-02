@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "bowmark",
-  "version": "5.3.0",
+  "version": "5.6.1",
   "description": "Find LinkedIn jobs and profiles, compare Amazon prices, get YouTube transcripts, search Reddit threads and X posts, and compare live flights and hotels.",
   "author": {
     "name": "Bowmark AI",
@@ -18,6 +18,10 @@
     "youtube",
     "transcripts",
     "reddit",
+    "airbnb",
+    "mcp",
+    "mcp-server",
+    "web-scraping",
     "x",
     "flights",
     "hotels"

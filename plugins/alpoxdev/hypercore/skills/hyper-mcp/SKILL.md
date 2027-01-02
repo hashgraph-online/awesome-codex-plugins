@@ -1,7 +1,7 @@
 ---
 name: hyper-mcp
 description: "Use this skill when asked to build, connect, audit or migrate a Model Context Protocol server or client, tools or registry metadata. Do not use it for API, CLI, or plugin work that has no MCP surface, for documents that only explain MCP, or for creating a reusable skill folder."
-compatibility: "Needs file read, search, and edit over the target repository and write access for `.hyper/mcp/`. Building and verifying need the target language toolchain (Node.js 22.19+ for MCP Inspector, or the project runtime). Publishing, OAuth logins, and running unvetted third-party servers stay gated."
+compatibility: "Needs file read, search, and edit over the target repository and write access for `.hyper/mcp/`. Building and verifying need the target language toolchain (Node.js 22.23.4+, 24.22.1+, or 26.12.1+ for MCP Inspector, or the project runtime). Publishing, OAuth logins, and running unvetted third-party servers stay gated."
 ---
 
 # Hyper MCP

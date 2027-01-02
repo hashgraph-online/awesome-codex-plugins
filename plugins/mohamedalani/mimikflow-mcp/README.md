@@ -4,7 +4,7 @@
 
 Homepage: https://mimikflow.com/features/mcp (EN) - https://mimikflow.com/fonctionnalites/mcp (FR)
 
-MimikFlow is an AI SDR that finds hot leads (dated buying signals such as fundraising, hiring or a new role, people engaging with your posts or your competitors' posts, profile visitors) and works them across LinkedIn, email and WhatsApp, finds their phone numbers for a call list, and books the meetings. An AI setter answers replies, handles objections and books meetings into your calendar.
+MimikFlow is an AI SDR that finds hot leads (dated buying signals such as fundraising, hiring or a new role, people engaging with your posts or your competitors' posts, profile visitors) and works them across LinkedIn and email, finds their phone numbers for a call list, and books the meetings. An AI setter answers replies, handles objections and books meetings into your calendar.
 
 This repository is the public distribution package for the **MimikFlow remote MCP server**: connector manifests, a plugin for Claude, Claude Code, Codex and Copilot, and three Agent Skills. It contains no application code.
 
@@ -30,7 +30,7 @@ Add the bare URL as a custom connector in any MCP client (Claude, ChatGPT, Curso
 ## What the connector does
 
 - **Hot leads**: who is hot right now and why (buying signal, post engagement, profile visit, with dates), and who to call first.
-- **Multichannel**: follow a prospect across LinkedIn, email and WhatsApp from one thread, with a call list of phone numbers found for the user to call; add hot leads to the email sequence, look up a phone number.
+- **Multichannel**: follow a prospect across LinkedIn and email from one thread, with a call list of phone numbers found for the user to call; add hot leads to the email sequence, look up a phone number.
 - **Decide**: drafts waiting for approval, conversations handed to a human, replies to send.
 - **Monitor**: account overview, pipeline stats, campaigns, meetings booked.
 - **Configure and feed**: targeting, campaign profile, pipeline settings; search prospects and add them to a campaign.
@@ -45,9 +45,9 @@ Three skills in [`skills/`](skills/), in the [Agent Skills](https://agentskills.
 
 | Skill | What it does |
 |---|---|
-| [`mimikflow`](skills/mimikflow/SKILL.md) | Sets up and improves a MimikFlow campaign: the identity and offer interview, a target that finds buyers, tone and tu/vous, the first message, reminders and the AI that answers, each wish written in the one field that controls it; diagnoses a campaign that finds nobody, gets no replies or books no meetings; points to the plan or credits that unblock a real need. |
+| [`mimikflow`](skills/mimikflow/SKILL.md) | Runs MimikFlow day to day: who to answer, call or write to, the drafts waiting and the calls to record; finds and adds people; sets up, rewrites or repairs a campaign (identity, offer, target, tone, first message, reminders, the AI that answers), each wish written in the one field that controls it; email, LinkedIn posts and custom agents; points to the plan or credits that unblock a real need. |
 | [`hot-leads-daily-rundown`](skills/hot-leads-daily-rundown/SKILL.md) | Morning brief: hot leads and why, who to call, drafts to approve, conversations waiting for you, today's meetings. Read-only. |
-| [`multichannel-follow-up`](skills/multichannel-follow-up/SKILL.md) | Work the approval inbox and replies on LinkedIn, email and WhatsApp, log call outcomes. Asks for explicit confirmation before anything is sent or any credit is spent. |
+| [`multichannel-follow-up`](skills/multichannel-follow-up/SKILL.md) | Work the approval inbox and replies on LinkedIn and email, log call outcomes. Asks for explicit confirmation before anything is sent or any credit is spent. |
 
 They ship inside the Claude Code, Codex and GitHub Copilot CLI plugins below. To install only the skills in any agent that supports them:
 

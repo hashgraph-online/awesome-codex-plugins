@@ -1,4 +1,4 @@
-// Purpose: what the core knows of an image whatever the platform (v0.11: split from images.ts, docs/v0.11/plan.md):
+// Purpose: what the core knows of an image whatever the platform (v0.11: split from images.ts, docs/history/v0.11/plan.md):
 // its kind and source, a content digest (sha256 of its base64, size from the header), the state our fetch tool writes
 // before each image it returns, and a file's base name. Finding images in a request is the request format's business
 // (adapters/protocols).
@@ -59,12 +59,31 @@ export const rememberImageDigest = (owner: object, digest: ImageDigest) => { dig
 export const knownImageDigest = (owner: object) => digests.get(owner);
 const digests = new WeakMap<object, ImageDigest>();
 
+// The decoder accepts whitespace, URL-safe spelling and truncated input.
+// Validate the original standard alphabet, including optional padding,
+// before trusting an on-disk image. Avoid a regex branch per random byte.
+const alphabet = new Uint8Array(128);
+for (const c of "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/") alphabet[c.charCodeAt(0)] = 1;
+export function validImageBase64(data: string) {
+  let end = data.length;
+  if (!end || end % 4 === 1) return false;
+  if (data.endsWith("=")) {
+    if (end % 4) return false;
+    end -= data.endsWith("==") ? 2 : 1;
+  }
+  for (let i = 0; i < end; i++) if (!alphabet[data.charCodeAt(i)]) return false;
+  return true;
+}
+
 // Keyed by the object holding the image (a request part, a record's block), so re-reading the same cached records does
 // not hash the same images again. `value` is raw base64, not a data URL.
-export function imageDigest(owner: object, value: string, mime: string | null): ImageDigest {
+export function imageDigest(owner: object, value: string | Buffer, mime: string | null): ImageDigest {
   const known = digests.get(owner);
   if (known) return known;
-  const header = Buffer.from(value.slice(0, 96 * 1024), "base64");
+  // A byte view supplied by the JSONL reader is the original ASCII spelling.
+  // Decode only the prefix needed to identify dimensions.
+  const prefix = typeof value === "string" ? value.slice(0, 96 * 1024) : value.subarray(0, 96 * 1024).toString("latin1");
+  const header = Buffer.from(prefix, "base64");
   const size = imageSize(header);
   const result = { contentId: createHash("sha256").update(value).digest("hex"), mime, base64Chars: value.length, width: size?.width ?? null, height: size?.height ?? null };
   digests.set(owner, result);

@@ -88,8 +88,10 @@ findings by hand, or record why it has none. A missing file never means the skil
 
 Read the draft against the reports. Collect never decides what is the same problem or what holds;
 write those decisions in `RUN/manuscript-dashboard/merges.json`. Collect proposes merges for findings of different
-stages that quote one passage, in this file's shape, in `merge-candidates.json` beside the draft: copy the groups
-you agree with into `merge` and change only the exceptions.
+stages that quote one passage, in this file's shape, beside the draft and named after it
+(`merge-candidates.draft.json` for `findings.draft.json`, `merge-candidates.2.json` for `findings.2.json`): copy the
+groups you agree with into `merge` and change only the exceptions. A later collection says how many groups are new
+since the merge file it was given (`merge_candidates.new`); extend the adjudication before using that inventory.
 
 ```json
 {
@@ -97,11 +99,20 @@ you agree with into `merge` and change only the exceptions.
   "update": [{"id": "RP-4", "assessment": "confirmed", "evidence": [{"path": "../manuscript-integrity-check/stage-report.md", "quote": "..."}]}],
   "dismiss": [{"id": "DS-7", "why": "A module name, not hype."}],
   "decisions": [{"id": "D1", "summary": "Narrow the speed claim or rerun the benchmark", "finding_ids": ["IC-3"],
-                 "options": ["Narrow the speed claim to the tested machine", "Rerun the benchmark on the three machines"]}],
+                 "options": ["Narrow the speed claim to the tested machine", "Rerun the benchmark on the three machines"],
+                 "option_texts": [
+                   {"option": 1, "section": "Abstract", "before": "It is the fastest annotator.", "after": "It was the fastest of three annotators on one laptop."},
+                   {"option": 2, "section": "Results", "now": "run times on one laptop", "instead": "run times on three machines, from a new run"}]}],
   "change_links": [{"change": "prose-edit.C1", "finding_ids": ["IC-2"]}],
-  "addressed": ["IC-2"]
+  "addressed": ["IC-2"],
+  "keep_apart": [{"ids": ["IC-1", "FG-1"], "why": "Two problems that share a sentence."}]
 }
 ```
+
+`keep_apart` names a candidate group you decided not to merge, so a later collection does not count it as new.
+collect checks the whole file before applying it and lists every problem at once (an id that is no finding, an
+id in two groups, an update or dismissal of a record merged away, a dismissal without its why); fix them in one
+pass, never with a builder of your own.
 
 - **Merge** records that describe one underlying problem, keeping every skill and source ID. Do not
   merge two problems that share a sentence, and do not split one problem into its symptoms. The merged
@@ -109,6 +120,9 @@ you agree with into `merge` and change only the exceptions.
 - **Confirm** a candidate only on evidence you add to it (a recomputation, the code, the source). A
   simulated reader's concern stays reader feedback; a style hit never becomes a scientific error.
 - **Dismiss** with a reason; dismissed flags stay listed and are never counted as problems.
+- **A number the authors say lags the analysis** (collect's `lagging`, from `STEM.lagging.yaml`; [below](#numbers-known-to-lag-the-analysis)): dismiss each problem it names that rests on that number alone (the count
+  disagrees with a table, a rerun or another section), with the authors' `why` as the reason. A problem that only
+  quotes the same sentence for another point (a claim, a missing interval) stays.
 - A finding is **addressed** only when an applied edit is linked to it and you checked the revision.
   A proposal does not address anything. Once the corrected version has its independent re-check
   (`recheck.json` beside the revision folder, from manuscript-improve's `recheck.py`), the page shows that
@@ -126,6 +140,8 @@ you agree with into `merge` and change only the exceptions.
   links, so writing one decision never hides the others. A decision that offers a choice lists it in `options`,
   two to six alternatives each saying the whole change ([stage findings](references/stage-findings.md#rules));
   give the decision its own when it joins findings whose options differ, since the authors answer by naming one.
+  Options you write here carry their `option_texts` too, the passage as it stands and as it would read for each;
+  collect refuses them without.
 - **What the authors marked redundant stays dismissed.** For each mark collect lists in `todo.restated`, and each
   problem or decision you recognise in `todo.marks` reworded, dismiss this run's record when the mark is
   `redundant`, with their reason as the why ("Marked redundant by the authors in run R1: the code changed."), and
@@ -387,7 +403,10 @@ words, or any decision of the run they settle while talking), record it once the
 --mark approved --reason "Chose: <the option, or their words>"`, or `--mark redundant` when they leave the text as it
 is. It finds the item by the ID the pane and the tab show (D1, JA-8) in the run's adjudicated inventory, writes the
 mark beside the manuscript with what the item said, keeps every other mark, and refuses an ID the run does not list
-or a marks file that does not read. A decision recorded only in the project's own notes still shows as waiting.
+or a marks file that does not read. Before the dashboard stage it takes the decisions of the stages' own
+`findings.json` by their stages' IDs (ST-7); the adjudicated decision that links or merges that finding then counts as
+answered. When you put a decision to the authors in a chat, show under each option the section, the text as it stands
+and the text as it would read, whole (its `option_texts`), or the passage it leaves. A decision recorded only in the project's own notes still shows as waiting.
 
 The Decisions pane in Claude Code answers the same decisions while a session watches the run, under the same IDs,
 and sends the answers to Claude as a message. It shares the marks file: an option chosen there (one button per
@@ -395,6 +414,25 @@ alternative the decision's action lists) and **Leave the text as it is** mark a 
 `STEM.todo.json` at once, as the tab would, an option's words in front of the mark's reason (`Chose: ... — `), and a decision marked there
 counts as answered in the pane. The corrected version's questions show their mark in the pane but are marked in
 the tab.
+
+### Numbers known to lag the analysis
+
+A paper is often written while its analysis still runs, and the authors know a count in the text is last week's.
+They list such numbers in `STEM.lagging.yaml` beside the manuscript, each with the passage that holds it, word for
+word, and why it lags, so the run does not mark the paper down for them:
+
+```bash
+uv run --script scripts/lagging.py add PAPER --quote "12,431 genes passed the filter" --why "the rerun of 20 December moved it"
+uv run --script scripts/lagging.py list PAPER     # whether the manuscript still holds each passage
+uv run --script scripts/lagging.py remove PAPER --quote "12,431 genes passed the filter"
+```
+
+`add` refuses a passage the manuscript does not hold exactly once, or one with no digit. The referee seats never
+see the file, since they read the paper alone. Collect reads it: its output's `lagging` names, for each listed
+number, the problems that quote it (by its passage, or by every number the passage gives) for the adjudication to
+dismiss with the authors' reason, and each number the text still holds is shown as a limitation of the run. A passage
+the text no longer holds was refreshed: collect warns, and `remove` takes it out. When the authors mention in
+conversation that a number lags, add it before collecting.
 
 ## 5. Check and deliver
 

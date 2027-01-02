@@ -1,6 +1,6 @@
 {
   "name": "promptbill",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "100% local-first AI coding cost attribution, MCP server & client billing invoice studio for Claude Code, OpenAI Codex CLI, Gemini CLI, Cline, Roo Code, Cursor, Anthropic, OpenAI & OpenRouter.",
   "keywords": [
     "mcp",

@@ -40,6 +40,6 @@ xcodebuild test -workspace Shop.xcworkspace -scheme Shop \
   -only-testing:ShopTests/CartTests/testTotal
 ```
 
-If the user wants a remote rerun, review `macbox build --dry-run` for sensitive files before upload. [macbox](https://macbox.ai/guide/) requires authentication and uses Mac minutes. For the iOS example, use `macbox test --scheme Shop --only-testing ShopTests/CartTests/testTotal` when the environment is suitable. Record differences from CI. A successful isolated rerun does not erase the original failure.
+If the user wants a remote rerun, review `macbox build --dry-run` for sensitive files before upload. [macbox](https://api.macbox.ai/guide/) requires authentication and uses Mac minutes. For the iOS example, use `macbox test --scheme Shop --only-testing ShopTests/CartTests/testTotal` when the environment is suitable. Record differences from CI. A successful isolated rerun does not erase the original failure.
 
 End with the failure, evidence, likely cause with uncertainty, next check and actual rerun outcome if attempted. If no tests ran, say so explicitly.

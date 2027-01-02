@@ -1,0 +1,56 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "getapi",
+  "version": "0.2.1",
+  "description": "Official GetAPI MCP server for live USD pricing, cost estimation, chat/Responses/Messages, image generation and editing, async video jobs, TTS/ASR, and /v1/generation billing receipts.",
+  "author": {
+    "name": "GetAPI",
+    "email": "support@getapi.pro",
+    "url": "https://getapi.pro"
+  },
+  "homepage": "https://getapi.pro/docs/quickstart",
+  "repository": "https://github.com/getapi-pro/getapi-mcp-server",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "ai-gateway",
+    "llm-gateway",
+    "claude-code",
+    "codex",
+    "cursor",
+    "openai-responses",
+    "anthropic-api",
+    "prompt-caching",
+    "nano-banana",
+    "seedance",
+    "ai-video",
+    "billing-audit"
+  ],
+  "mcpServers": "./mcp.json",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "GetAPI",
+        "shortDescription": "Unified USD AI gateway for chat, media & billing receipts",
+        "longDescription": "Connect Codex and MCP-compatible agents to GetAPI's native Anthropic Messages, OpenAI Responses and Chat Completions, Gemini REST, image generation, async video, TTS/ASR, live USD pricing catalog, and /v1/generation billing receipt audit tools. Catalog and pricing queries work without an API key; inference tools use GETAPI_API_KEY.",
+        "developerName": "GetAPI",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "websiteURL": "https://getapi.pro",
+        "supportURL": "https://github.com/getapi-pro/getapi-mcp-server/issues",
+        "privacyPolicyURL": "https://getapi.pro/privacy",
+        "termsOfServiceURL": "https://getapi.pro/terms",
+        "logo": "./assets/logo.svg",
+        "composerIcon": "./assets/logo.svg",
+        "defaultPrompt": [
+          "List the latest Claude and GPT models on GetAPI with live USD input, output, and prompt caching prices.",
+          "Estimate the USD cost of a 50K-input, 2K-output request on Claude Sonnet 5.6 with cache read enabled.",
+          "Audit generation ID gen_example using GetAPI /v1/generation receipt lookup and explain the token breakdown."
+        ]
+      }
+    }
+  }
+}

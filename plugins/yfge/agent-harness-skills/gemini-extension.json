@@ -1,6 +1,6 @@
 {
   "name": "agent-harness-skills",
   "description": "Reusable skills for building agent-ready repository harnesses.",
-  "version": "0.2.1",
+  "version": "0.6.0",
   "contextFileName": "GEMINI.md"
 }

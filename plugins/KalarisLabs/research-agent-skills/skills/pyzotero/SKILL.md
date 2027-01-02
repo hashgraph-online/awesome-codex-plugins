@@ -122,10 +122,16 @@ zot.create_items([template])
 
 ### Export as BibTeX
 ```python
-zot.add_parameters(format='bibtex')
-bibtex = zot.top(limit=50)
-# bibtex is a bibtexparser BibDatabase object
-print(bibtex.entries)
+# Put limit in add_parameters: a keyword on top()/items() replaces the parameters set before it
+zot.add_parameters(format='bibtex', limit=50)
+bibtex = zot.top()
+print(len(bibtex.entries))
+with open('library.bib', 'w', encoding='utf-8') as f:
+    if hasattr(bibtex, 'text'):  # pyzotero 1.18+: the BibTeX as Zotero sent it
+        f.write(bibtex.text)
+    else:  # older pyzotero (1.13): a bibtexparser 1.x BibDatabase
+        import bibtexparser
+        bibtexparser.dump(bibtex, f)
 ```
 
 ### Local mode (read-only, no API key needed)
@@ -163,6 +169,6 @@ For searching a locally running Zotero desktop app (including full-text PDF sear
 
 ## Related skills
 
-- `reference-manager-interop`: Move and sync reference libraries between Zotero, Mendeley, EndNote, JabRef, Paperpile and writing tools (LaTeX/BibTeX, Word, Google Docs,…
+- `reference-manager-interop`: Convert a reference library between BibTeX/BibLaTeX (.bib), RIS (.ris) and CSL-JSON (.json) and check that nothing was lost, with a round-t…
 - `citation-management`: Searches OpenAlex, PubMed, and Google Scholar, extracts metadata from DOIs, PMIDs, PMCIDs, arXiv IDs, and URLs via CrossRef, PubMed, and ar…
-- `literature-review`: Runs systematic literature reviews by searching PubMed, arXiv, bioRxiv, and Semantic Scholar (plus web search via parallel-cli), screening…
+- `protocolsio-integration`: Reads, validates, and exports protocols.io data using the documented REST v3/v4 endpoints and the official MCP endpoint, and builds non-exe…

@@ -1,8 +1,8 @@
 # codex-feedmcp — FeedMCP OpenAI Codex 插件
 
-**在 OpenAI Codex 中一键接入小红书、抖音、微信公众号/视频号、微博、B站、知乎、快手以及 TikTok、YouTube、X、Instagram、Reddit 等 21 个平台 193 个公开数据接口。**
+**在 OpenAI Codex 中一键接入小红书、抖音、微信公众号/视频号、微博、B站、知乎、快手以及 TikTok、YouTube、X、Instagram、Reddit 等 21 个平台 190+ 个公开数据接口。**
 
-> [English README](./README.en.md) · [官网中文文档](https://feedmcp.com/zh/?utm_source=codex_plugin) · [获取 API Key（送 $0.10 试用额度）](https://feedmcp.com/console/keys/?utm_source=codex_plugin) · [FeedMCP 主仓库](https://github.com/FeedMCP/feedmcp)
+> [English README](./README.en.md) · [官网中文文档](https://feedmcp.com/zh/?utm_source=codex_plugin) · [获取 API Key（送 $0.10 试用额度）](https://feedmcp.com/go/codex) · [FeedMCP 主仓库](https://github.com/FeedMCP/feedmcp)
 
 ---
 
@@ -29,7 +29,7 @@
 
 - **只读公开数据**：不碰用户私有账号，不发帖、不点赞、不写入任何平台。
 - **探索免费**：`find` / `describe` 免鉴权免费调用。
-- **按次付费，失败免费**：单次调用低至 **$0.0003**，支持 `max_price` 预算限制，报错不扣费。
+- **按次付费，失败免费**：单次调用低至 **$0.003**，支持 `max_price` 预算限制，报错不扣费。
 
 ---
 

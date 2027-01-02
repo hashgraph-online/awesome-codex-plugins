@@ -17,17 +17,31 @@ const HEX = /^#[0-9a-f]{6}$/i;
 // `source: google` from Google, so a family not on the list would load
 // nothing.
 let googleFonts = null;
+const lettersOf = (name) => name.replace(/[\s._-]+/g, "");
 function googleFamily(name) {
   if (!googleFonts) {
     const lines = fs.readFileSync(path.join(__dirname, "google-fonts.txt"), "utf8").split("\n").map((line) => line.trim());
-    googleFonts = new Map(lines.filter((line) => line && !line.startsWith("#")).map((family) => [family.toLowerCase(), family]));
+    googleFonts = new Map();
+    for (const family of lines.filter((line) => line && !line.startsWith("#")).sort()) {
+      const key = family.toLowerCase();
+      googleFonts.set(key, family);
+      if (!googleFonts.has(lettersOf(key))) googleFonts.set(lettersOf(key), family);
+    }
+    // As the package Geist comes in names it.
+    googleFonts.set("geistsans", googleFonts.get("geist") || "");
   }
   const key = String(name || "").trim().toLowerCase();
   if (!key) return "";
-  // A site that serves a Google font itself often names it after its
-  // variable build: "Inter Variable", "InterVariable" and "Inter var" are
-  // all Inter.
-  return googleFonts.get(key) || googleFonts.get(key.replace(/[\s._-]*(variable|var|vf)$/, "")) || "";
+  // A site that serves a Google font itself names it its own way: after its
+  // variable build ("Inter Variable", "InterVariable" and "Inter var" are all
+  // Inter), with a mark of the build behind it ("Inter-5486e50ce5a4efdf",
+  // "__Inter_d65c78") or in one word ("calSans").
+  const plain = key.replace(/^__(.+?)(?:_fallback)?_[0-9a-f]{5,}$/, "$1").replace(/-[0-9a-f]{8,}$/, "");
+  for (const one of [key, plain, plain.replace(/[\s._-]*(variable|var|vf)$/, "")]) {
+    const family = googleFonts.get(one) || googleFonts.get(lettersOf(one));
+    if (family) return family;
+  }
+  return "";
 }
 
 // A generic CSS family or the system's own interface font names no font
@@ -187,4 +201,4 @@ function brandYml(kit, { background = "", site = kit.url } = {}) {
   return lines.join("\n") + "\n";
 }
 
-module.exports = { brandYml, googleFamily };
+module.exports = { isDark, brandYml, googleFamily };

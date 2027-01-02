@@ -7,7 +7,8 @@ refuses a finished stage without it. `scripts/collect.py` merges these into one 
 problem two skills found is counted once and nothing a skill recorded is dropped. The report stays the
 authors' document; this file is the same findings in a form a script can count. Six skills write none:
 manuscript-dashboard (it reads them), manuscript-improve (its findings are the dashboard's adjudicated
-inventory), manuscript-other-models (its seats report into the panel that ran them, whose `not_checked` lists
+inventory, save the outside reader's on the passages the run wrote, which `comprehension.py check --findings`
+writes to `RUN/manuscript-improve/findings.json` for collect to read), manuscript-other-models (its seats report into the panel that ran them, whose `not_checked` lists
 a seat that failed) manuscript-mark-people (it writes a people list) and manuscript-write (it writes a claim plan, before
 there is a draft to review) and manuscript-retro (it judges a run of the plugin, not the paper).
 
@@ -29,6 +30,9 @@ there is a draft to review) and manuscript-retro (it judges a run of the plugin,
       "confidence": "confirmed | candidate",
       "decision": false,
       "options": ["only on a decision: each alternative the authors choose between, as an instruction that stands alone"],
+      "option_texts": [
+        {"option": 1, "section": "Abstract", "before": "the passage as it stands, verbatim and whole", "unchanged": true},
+        {"option": 2, "section": "Abstract", "before": "the same passage", "after": "the passage as it would read, whole"}],
       "evidence": [{"path": "stage-report.md", "quote": "a verbatim sentence from that file that states this finding"}]
     }
   ],
@@ -49,7 +53,8 @@ numbers matching the text) is no dismissed flag: say it in the stage report's ac
 collect needs (a change's `kind` and its evidence as a list of `{path, quote}`), the prefix, each evidence
 quote in its file, each finding's `quote` in the manuscript (a revision mark inside it is named), and each
 proposal's before-text once in its file. Run it yourself before finishing:
-`uv run --script ../manuscript-dashboard/scripts/stage_check.py RUN --skill SKILL`. Fix a refused record in
+`uv run --script ../manuscript-dashboard/scripts/stage_check.py RUN --skill SKILL`. For the quotations in a report's own
+prose, `stage_check.py quotes REPORT.md --run RUN [--source FILE]` lists each one no source holds. Fix a refused record in
 the next attempt (`findings.2.json`), never in a registered file.
 
 Write each finding once: `uv run --script ../manuscript-dashboard/scripts/stage_findings.py ITEMS.yaml --run RUN
@@ -60,9 +65,11 @@ the drafted records and report, the ones `runs.py finish` would raise (a quote t
 three words, a finding handed to this stage with no answer, a comprehension finding below minor, ...), and names each;
 never write a generator of your own for this. Build the items file one finding at a time with `stage_findings.py add
 ITEMS.yaml --skill SKILL --paper PAPER.md --id ... --summary ... --detail ... --action ... --quote ... --severity ...
---stage ...` (`--looked-in` for an absence, `--decision --option ...`, `--merge`, `--owner`, `--category`,
+--stage ...` (`--looked-in` for an absence, `--decision --option ... --option-texts FILE`, `--merge`, `--owner`, `--category`,
 `--section`): each finding is checked as it is added and refused on the spot, so a long list is many short commands.
-Several items files written whole (`items-1.yaml items-2.yaml ...`, read in order) work too. The report's other prose goes in the head
+Several items files written whole (`items-1.yaml items-2.yaml ...`, read in order) work too; `stage_findings.py
+check` with the same arguments runs every refusal on them (proposals, dismissed and unchecked items included) and
+writes nothing, so a file written whole is checked as often as needed before the one write. The report's other prose goes in the head
 and the tail. A finding about a supplement quotes the supplement: the run's text inputs are all quotable (`add` reads
 them with `--run RUN`, or name the file with `--supplement SUPP.md`), so `quote: null` is only for an absence. A
 proposal's evidence that cites `stage-report.md` cites the report this call writes, whichever attempt it is.
@@ -116,7 +123,8 @@ proposal's evidence that cites `stage-report.md` cites the report this call writ
   unanswered one in the run. "Left to the story stage" in a report's prose, with no `owner`, is a hand-off nobody
   receives. A stage still writing puts the answers in its items file (`answers:`); a stage already written answers
   with `stage_findings.py answer --run RUN --skill SKILL --id PE-3 --answer done --record ST-4` (or an items file's
-  `answers:`), which writes its next findings.json with the answers added and its findings as they stand.
+  `answers:`), which writes its next findings.json with the answers added and its findings as they stand. A
+  `--record` names the stage's finding or its proposal (`ST-C4`) that carries the answer.
 - `stage` follows [Order the work by when it can be done](../../manuscript-integrity-check/references/author-priorities.md#order-the-work-by-when-it-can-be-done):
   `now` (the science and the evidence), `writing`, `journal` (depends on the chosen journal), `final`
   (archives, declarations, versions: before submission only).
@@ -133,7 +141,23 @@ proposal's evidence that cites `stage-report.md` cites the report this call writ
   the option you recommend. A decision with one way forward has no `options`; its `action` is that way. Without
   `options` the pane reads the alternatives from the `action`'s "Choose: a, b, or c" or "Either a, or b", which
   fails on alternatives that hold commas of their own. `stage_check.py` refuses `options` on a finding that is no
-  decision, a single option, more than six, or the same one twice.
+  decision, a single option, more than six, or the same one twice, and an `action` that offers alternatives
+  ("Choose: a, or b") with no `options`.
+- `option_texts`, with every `options`: the text each option gives, since authors choose between passages they can
+  read, never between descriptions of them ("Restore privacy as the lead" tells them nothing without the Abstract it
+  makes). At least one record per option, by its number in `option`, each with its `section` and one of:
+  - `before` and `after`: the passage as it stands, verbatim, and as it would read, both whole. An addition has
+    `after` and its `anchor` (the verbatim passage it goes after) and no `before`; a deletion has `before` alone.
+  - `before` and `unchanged: true`: the option changes no text, and this is the passage it leaves.
+  - `now` and `instead`, for a figure, a move or work still to be done: what is shown now and what would replace it
+    ("Figure 4, a bar chart of run times" / "a screenshot of the report page"; "Section 3.5, in the main text" / "the
+    same text as Supplementary Note 2, with one sentence left in its place"); `before` beside them quotes the text
+    concerned.
+
+  An option that touches several passages has several records. Never cut a passage with "..." or leave a stand-in
+  (`[AUTHORS: ...]`) in `after`. The Decisions pane, the To-do tab, the Word review and the Google Doc comments show
+  the texts under each option. `stage_check.py` refuses an option with no record and a `before` or `anchor` that is
+  not in the run's inputs. `stage_findings.py add` takes them as `--option-texts FILE` (a YAML or JSON list).
 - `evidence[].path` is relative to the skill's run folder, or absolute; each `quote` must occur verbatim
   in that file. Cite the report's sentence for the finding, and add the code file, command output or
   source page when that is what settles it. Collect refuses an inventory whose quotes are not in their
@@ -154,8 +178,11 @@ proposal's evidence that cites `stage-report.md` cites the report this call writ
   and the Methods give 6,138,868, so the Abstract now quotes the measured count"). The `summary` is a title;
   the dashboard shows `why` beside every edit, and an edit with neither `why` nor a linked finding says so.
   Its evidence quote is the report's sentence that gives the reason, not a heading.
-- A question the authors must answer about a proposal goes in its `comment` ("add the postal code"), and
-  the proposal reads complete without the answer. Never a placeholder in `after`: `[AUTHORS: ...]`, `[TODO]`,
+- A question the authors must answer about a proposal goes in its `question` (or a `comment` ending in a
+  question mark): `runs.py proposals` holds such a proposal for them, while a plain `comment` is a note that travels
+  with the edit. A proposal that depends on another (a figure's citation and its legend, a definition and its later
+  uses, a reference entry and its citation) names it in `needs: [FG-C2]`, and the two pass or are held together. The
+  proposal reads complete without the answer. Never a placeholder in `after`: `[AUTHORS: ...]`, `[TODO]`,
   `XX` or a stand-in value could reach a submission
   ([author priorities](../../manuscript-integrity-check/references/author-priorities.md#questions-for-the-authors-are-comments-never-text)).
 - Categories, in these words: References; Claims and evidence; Numbers and statistics; Methods and

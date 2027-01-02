@@ -12,7 +12,7 @@ Copyright (c) 2025 Corey Haines. MIT License. Full text:
 ### Skills adapted from this source
 
 `suede-ab-testing`, `suede-ad-creative`, `suede-ads`, `suede-ai-seo`, `suede-analytics`,
-`suede-aso`, `suede-attribution`, `suede-churn-prevention`, `suede-co-marketing`,
+`suede-aso`, `suede-attribution`, `suede-co-marketing`,
 `suede-cold-email`, `suede-community-marketing`, `suede-competitor-profiling`,
 `suede-competitors`, `suede-content-strategy`, `suede-copy`, `suede-customer-research`,
 `suede-directory-submissions`, `suede-emails`, `suede-free-tools`, `suede-image`,
@@ -75,6 +75,8 @@ Select documentation and workflow ideas in `skills/suede-design/`,
 `skills/suede-component-lab/`, and `skills/suede-interface-explain/` are adapted
 from [jakubkrehel/skills](https://github.com/jakubkrehel/skills/tree/592aedc44d7d5b3e29740984252902f3e5402a1c)
 at commit `592aedc44d7d5b3e29740984252902f3e5402a1c`.
+The viewport, motion and `skills/suede-upskill/` workflows also draw on
+[0c1a632](https://github.com/jakubkrehel/skills/tree/0c1a63218beb7600046ab5e8b5bd6b6518468a36).
 Each folder carries the complete MIT notice. No upstream executable drawing
 subsystem or assets are included. See the
 [all-skill mapping](docs/interface-quality-adaptation.md).

@@ -9,6 +9,18 @@ are not metered. List changes affect the signed-in account.
 
 The same steps as a web page: [svatlas.io/agents](https://svatlas.io/agents).
 
+## People data and removal
+
+Founder and investor names, roles and profile links come from accelerator
+directories, company websites, press, Product Hunt and public LinkedIn and X
+profiles. Work emails and phone numbers shown on svatlas.io come from
+Apollo.io. Every fact links to its source. We hold this professional
+information under legitimate interests (GDPR Art. 6(1)(f)): helping people
+find and contact startups about their work. To be removed, email
+privacy@getrush.ai with your profile link. We delete your record within 30
+days and keep you from being re-added. Full policy:
+[svatlas.io/privacy](https://svatlas.io/privacy).
+
 ## Claude Code
 
 ```sh
@@ -181,7 +193,7 @@ Building a client? [auth.md](https://svatlas.io/auth.md) lists the OAuth steps.
 ## About this repository
 
 These manifests and skills are generated from Atlas's plugin source, version
-1.5.0. The service itself runs at https://svatlas.io; this repository holds no
+1.6.0. The service itself runs at https://svatlas.io; this repository holds no
 application code.
 
 Requires a Google account to sign in to Atlas. Search and product matching

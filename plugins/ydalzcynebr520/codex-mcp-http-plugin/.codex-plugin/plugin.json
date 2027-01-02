@@ -1,0 +1,48 @@
+{
+  "name": "codex-mcp-http-plugin",
+  "version": "1.2.0",
+  "description": "通用本地 MCP HTTP 插件：把运行它的 Windows 电脑变成可通过 /mcp 调用的工具集，适用于 Codex 及任何支持 Streamable HTTP 的 MCP 客户端；默认仅回环监听，显式启用 HTTPS 局域网访问，支持 Codex 任务/会话管理、命令行 CLI 与登录静默自启动。",
+  "author": {
+    "name": "ydalzcynebr520",
+    "url": "https://github.com/ydalzcynebr520"
+  },
+  "homepage": "https://github.com/ydalzcynebr520/codex-mcp-http-plugin",
+  "repository": "https://github.com/ydalzcynebr520/codex-mcp-http-plugin",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "mcp",
+    "mcp-server",
+    "mcp-client",
+    "model-context-protocol",
+    "streamable-http",
+    "windows",
+    "powershell",
+    "security",
+    "https",
+    "autostart",
+    "codex-cli",
+    "automation"
+  ],
+  "mcpServers": "./.mcp.json",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Codex MCP HTTP Plugin",
+    "shortDescription": "Windows local MCP HTTP tools for Codex and any Streamable HTTP MCP client",
+    "longDescription": "将本机运行的零依赖 MCP HTTP 服务（默认仅回环 http://127.0.0.1:8765/mcp）作为插件加载，适用于 Codex 及任何支持 Streamable HTTP 的 MCP 客户端，提供 17 个工具：9 个 Windows 本机工具（PowerShell、文件读写、目录浏览、截图、剪贴板、HTTP 请求、打开链接、系统信息等）与 8 个 Codex 集成工具（同步/后台执行 Codex 任务、任务状态/列表/取消、会话列表/历史/续接、Codex CLI 状态），并附带零依赖命令行 CLI。默认仅监听本机回环地址；需要局域网访问时通过 install.ps1 -EnableLan 显式启用 HTTPS（自签名证书）并限制防火墙范围。Bearer Token 仅通过 Authorization 请求头传递，支持 Windows 登录静默自启动（无窗口）。",
+    "developerName": "ydalzcynebr520",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/ydalzcynebr520/codex-mcp-http-plugin",
+    "defaultPrompt": [
+      "Show my Windows system info",
+      "Run a Codex task on this PC",
+      "List my recent Codex sessions"
+    ],
+    "brandColor": "#0078D6",
+    "composerIcon": "./assets/icon.svg"
+  }
+}

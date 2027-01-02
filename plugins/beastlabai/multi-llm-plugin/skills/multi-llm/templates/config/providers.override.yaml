@@ -125,8 +125,8 @@
 #       - opus
 #       - fable
 #       - haiku
-#       - claude-sonnet-5-5
-#       - claude-opus-5-5
+#       - claude-sonnet-5-6
+#       - claude-opus-5-6
 #       - claude-fable-5-2
 #       - claude-haiku-5-5
 #     fallback_models: {}
@@ -140,20 +140,21 @@
 #     models:
 #       - auto
 #       - composer-2.5
-#       - gpt-5.6-sol-xhigh
-#       - gpt-5.6-terra-xhigh
-#       - gpt-5.6-luna-high
+#       - gpt-6.3-astra-xhigh
+#       - gpt-6.2-sol-xhigh
+#       - gpt-6.1-terra-xhigh
+#       - gpt-6-luna-high
 #       - gemini-4-carbon-high
 #       - gemini-4-neon-high
-#       - gemini-4-hydrogen-high
+#       - gemini-helium-high
 #       - gemini-3.8-flash-high
 #       - kimi-k3-high
 #       - kimi-k3-max
-#       - glm-5.2-high
-#       - glm-5.2-max
+#       - glm-5p3-high
+#       - glm-5p3-max
 #       - grok-4.7-high
-#       - claude-sonnet-5-5-xhigh
-#       - claude-opus-5-5-xhigh
+#       - claude-sonnet-5-6-xhigh
+#       - claude-opus-5-6-xhigh
 #       - claude-fable-5-2-high
 #       - claude-haiku-5-5-thinking-high
 #       - muse-wonder-1.0-xhigh
@@ -164,7 +165,7 @@
 #     models:
 #       - gemini-4-carbon
 #       - gemini-4-neon
-#       - gemini-4-hydrogen
+#       - gemini-helium
 #       - gemini-3.8-flash
 #       - gemini-3.5-flash-lite
 #       - gemini-flash-latest
@@ -232,13 +233,17 @@
 #       - openrouter/openai/gpt-6.2-astra-pro
 #       - openai/gpt-6.3-astra
 #       - openrouter/google/gemini-3.8-flash
+#       - openrouter/google/gemini-helium
 #       - openrouter/google/gemini-4-carbon
 #       - openrouter/google/gemini-4-neon
 #       - google/gemini-4-carbon
 #       - openrouter/deepseek/deepseek-v4-pro-0813
-#       - openrouter/anthropic/claude-sonnet-5.5
+#       - openrouter/anthropic/claude-sonnet-5.6
+#       - openrouter/anthropic/claude-opus-5.6
 #       - openrouter/anthropic/claude-fable-5.2
 #       - openrouter/meta/muse-wonder
+#       - openrouter/mistralai/mistral-5-flash
+#       - openrouter/amazon/ergo-1.0
 
 #   cline:
 #     default_timeout: 1200

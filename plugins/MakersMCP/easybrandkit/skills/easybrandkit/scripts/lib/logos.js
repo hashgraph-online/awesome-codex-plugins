@@ -9,20 +9,24 @@
 // mark is kept when it sits in the page header (the bar at the top) or the
 // page footer (the block that ends the page), inside a link to the home page,
 // or is named after the brand; customer, partner and payment strips are
-// skipped. Everything is read from one DOM snapshot, on a thread of its own
-// (see findLogos): no extra request, no page JavaScript, until the marks are
-// cut out one by one. Once cut, a mark in the page body that sits on a picture
-// is dropped (an event's lockup over a photo), and a mark the page draws as
-// SVG is saved as a vector too.
+// skipped, and so are the icons and badges of the social networks and stores
+// the page links to (see readSnapshot). Everything is read from one DOM
+// snapshot, on a thread of its own (see findLogos): no extra request, no page
+// JavaScript, until the marks are cut out one by one. Once cut, a mark in the
+// page body that sits on a picture is dropped (an event's lockup over a
+// photo), and a mark the page draws as SVG is saved as a vector too.
 
 const fs = require("fs");
 const path = require("path");
 const zlib = require("zlib");
 const { Worker } = require("worker_threads");
 const { inOwnWorld, pageFailed } = require("./chrome");
-const { capture, metrics, nearest } = require("./page");
+const { capture, metrics, nearest, OWN_MEMBER, OVERLAY_STYLES, openShare, overlaysOf, keepAround } = require("./page");
 const { sleep, outOfTime, timeLeft, LONGEST_TIMER } = require("./time");
-const { plainText, noEndSlashes } = require("./text");
+const { plainText, noEndSlashes, xmlText } = require("./text");
+const { isDark } = require("./brandyml");
+const { hexOf } = require("./color");
+const { SVG_FILE, WHY_NONE, holdsCode } = require("./svgclean");
 
 const LOGO_MAX = 6;
 // How many later copies of a mark's picture file are kept with it (see
@@ -32,12 +36,20 @@ const LOGO_MAX = 6;
 // running after 120 s.
 const COPIES_MAX = 5;
 const LOGO_MARGIN = 12;
+// The least margin a cut is taken in to, and how much a ground changes its color
+// within a pixel of the page at most: what changes at once is the end of a bar, a
+// line or a picture.
+const MARGIN_LEAST = 2;
+const GROUND_STEP = 6;
 const THIRD_PARTY = /partner|client|customer|reference|sponsor|testimonial|marquee|carousel|swiper|slider|badge|payment|award|certificat/i;
 // Whole class or id tokens, so a card's "card-header" or a dialog's
 // "modal-footer" is not the page's header or footer.
 const HEADER_TOKEN = /^(site-|page-|main-|global-)?(header|navbar|nav-bar|topbar|top-bar|masthead)([_-].*)?$/i;
 const FOOTER_TOKEN = /^(site-|page-|main-|global-)?footer([_-].*)?$/i;
-const MARK_TOKEN = /^([a-z0-9]+[_-]+)*(logo|brand)([_-]+[a-z0-9]+)*$/i;
+const MARK_TOKEN = /^([a-z0-9]+[_-]+)*(logo(type|mark)?|wordmark|brand)([_-]+[a-z0-9]+)*$/i;
+// "brand" alone is a color or a design system's name as well: GitHub's "Sign
+// in" is a Primer_Brand__Button, and it came back as a logo.
+const LOGO_TOKEN = /^([a-z0-9]+[_-]+)*(logo(type|mark)?|wordmark)([_-]+[a-z0-9]+)*$/i;
 // No class or id this long names a logo, and a site can write one to keep
 // these patterns busy for minutes, or give an element more classes than any
 // real one has.
@@ -50,6 +62,46 @@ const WHOLE_VALUES = new Set(["src", "href", "content"]);
 const LD_BLOCKS = 1_000;
 const LD_CHARS = 15_000_000;
 const LOGO_WORD = /logo|brand/i;
+// A picture whose text is a sentence shows what the sentence says: "Nine tiles
+// representing GitLab platform capabilities arranged around the GitLab logo".
+const NAME_MOST = 60;
+// But a firm writes more than its name on its own logo, as "Acme - Family
+// dentistry in downtown Springfield": where the mark can only be the site's,
+// so much is read.
+const OWN_NAME_MOST = 200;
+// How many words of a name are looked at, and above how many a site's own name
+// for itself is taken for a slogan.
+const NAME_WORDS = 40;
+const SITE_NAME_WORDS = 5;
+// What a picture in a link home is when its class, its id or its file says so:
+// the house beside "Home", a language's flag, the arrow of a menu.
+const SIGN_WORD = /(^|[^a-z])(home|house|flags?|chevron|arrow|caret|hamburger|menu|search|cart|basket|globe|language)([^a-z]|$)/i;
+// Where a site's home is, by the path of a link: its root, a language's or a
+// country's root, and the names such a page has.
+const HOME_PATH = /^\/(?:([a-z]{2})(?:[-_]([a-z]{2,4}))?(?:\/|$))?(?:([a-z]{2})(?:[-_]([a-z]{2,4}))?(?:\/|$))?(?:(?:index|default|home)(?:\.[a-z]{3,5})?\/?)?$/i;
+const HOME_WORD = /(^|[^a-z])(home ?page|home|logo|brand)([^a-z]|$)/i;
+// What stands beside the brand's name in what a link home says of itself:
+// "Acme home", "Acme, zur Startseite", "Back to the Acme homepage".
+const BESIDE_NAME = /^(\p{L}{1,3}|home|homepage|page|back|start|startseite|anasayfa|sayfa|accueil|inicio|início|pagina|página|official|website|site)$/u;
+// What a menu's first entry says, beside a house or nothing.
+const SAYS_HOME = /^(home( ?page)?|start|ana ?sayfa|startseite|accueil|inicio|início|página inicial|pagina iniziale|strona główna|hem|hjem|forside|etusivu|domů|domov|acasă|főoldal|naslovna|početna|αρχική|главная|головна|начало|الرئيسية|בית|ホーム|首页|首頁|홈|trang chủ|beranda|หน้าแรก)$/i;
+// How far down the page a link home with a mark in it is the header's, though
+// nothing around it says header, or the header stands below an advertisement,
+// and how large it is at most: a hero's picture can lead home too.
+const HEADER_DOWN = 500;
+const GUESSED_WIDTH = 640;
+const GUESSED_HEIGHT = 160;
+// A mark without a name is there no flag from this size on, and none beside the
+// logo either.
+const GUESSED_LEAST = 20;
+// How large the icon of a menu's entry is at most.
+const ENTRY_MOST = 32;
+// How far down a bar at the top of a page begins at most.
+const BAR_DOWN = 120;
+// What stands behind the brand's name and "logo" in the class of its logo.
+const LOGO_PART = /^(type|mark|icon|text|word|wordmark|symbol|img|image|svg)?$/;
+// Letters of nobody's alphabet, which an icon font draws its pictures with.
+const GLYPHS = /^[\s\uE000-\uF8FF\u{F0000}-\u{10FFFD}]+$/u;
 // What is worked out from a value, once per value. A snapshot holds each
 // string once, so one line of a page's script can give one very long value
 // to every element, and working it out for each of them could use up the
@@ -87,6 +139,45 @@ const SOCIAL_HOSTS = [
   [/^t\.me$/, "telegram"],
   [/^discord\.(gg|com)$/, "discord"],
 ];
+// The hosts of a country, or of a language there, that a network gives its
+// pages on, which a site links as it links the network's own.
+const OF_A_COUNTRY = /^[a-z]{2}\.(?=(linkedin|pinterest)\.com$)|^[a-z]{2}-[a-z]{2}\.(?=facebook\.com$)/;
+// Whose icon a mark in a link is, by the link's host: the stores and the
+// networks above, and more networks whose icons stand beside theirs.
+const ICON_HOSTS = [
+  ...SOCIAL_HOSTS,
+  [/^(apps|itunes)\.apple\.com$/, "appstore"],
+  [/^play\.google\.com$/, "googleplay"],
+  [/^appgallery\.(cloud\.)?huawei\.com$/, "appgallery"],
+  [/^(galaxystore|apps)\.samsung\.com$/, "galaxystore"],
+  [/^apps\.microsoft\.com$/, "microsoftstore"],
+  [/^chromewebstore\.google\.com$/, "chromewebstore"],
+  [/^addons\.mozilla\.org$/, "firefoxaddons"],
+  [/^(wa\.me|whatsapp\.com)$/, "whatsapp"],
+  [/^bsky\.app$/, "bluesky"],
+  [/^reddit\.com$/, "reddit"],
+  [/^snapchat\.com$/, "snapchat"],
+  [/^vimeo\.com$/, "vimeo"],
+  [/^twitch\.tv$/, "twitch"],
+  [/^xing\.com$/, "xing"],
+];
+// What names each of them, in words of small letters with a space between two:
+// its type, but for these.
+const ICON_NAMES = {
+  x: /twitter|(^| )x( |$)/,
+  linkedin: /linked ?in/,
+  youtube: /you ?tube/,
+  xing: /(^| )xing( |$)/,
+  appstore: /app ?store|itunes|(^| )apple( |$)/,
+  googleplay: /google|play ?store/,
+  appgallery: /app ?gallery|huawei/,
+  galaxystore: /galaxy ?store|samsung/,
+  microsoftstore: /microsoft|windows/,
+  chromewebstore: /(^| )chrome( |$)/,
+  firefoxaddons: /firefox/,
+};
+// The most an icon of theirs has on each side, in CSS pixels.
+const ICON_MOST = 64;
 
 function absoluteUrl(raw, base) {
   try {
@@ -107,23 +198,25 @@ function pathOf(url) {
 
 // The brand is the site's own name: og:site_name, else the first label of a
 // host name (acme.com → acme). Matched against paths and labels, never host
-// names, so images served from the brand's own CDN are not all "logos".
+// names, so images served from the brand's own CDN are not all "logos". The end
+// of the site's address is no part of its name: with "com" out of "Acme.com"
+// every "company" and every other firm's ".com" was the brand's.
 function brandTokens(pageUrl, siteName) {
   const tokens = new Set();
+  let ends = [];
   try {
     const host = new URL(pageUrl).hostname.replace(/^www\./, "");
-    if (!/^[\d.]+$/.test(host) && !host.includes(":")) tokens.add(host.split(".")[0].toLowerCase());
+    if (!/^[\d.]+$/.test(host) && !host.includes(":")) {
+      const [first, ...rest] = host.toLowerCase().split(".");
+      tokens.add(first);
+      ends = rest;
+    }
   } catch {
     // No host name to take a brand from.
   }
-  for (const word of String(siteName || "").toLowerCase().split(/[^\p{L}\p{N}]+/u)) tokens.add(word);
+  const name = String(siteName || "").toLowerCase().replace(/\.([a-z]+)(?![\p{L}\p{N}])/gu, (whole, end) => (ends.includes(end) ? " " : whole));
+  for (const word of name.split(/[^\p{L}\p{N}]+/u)) tokens.add(word);
   return [...tokens].filter((token) => token.length >= 3 && !BRAND_STOPWORDS.has(token));
-}
-
-function cssColorToHex(color) {
-  const m = String(color || "").match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,\s/]+([\d.]+))?/);
-  if (!m || (m[4] !== undefined && parseFloat(m[4]) === 0)) return "";
-  return "#" + [m[1], m[2], m[3]].map((v) => Number(v).toString(16).padStart(2, "0")).join("");
 }
 
 // An app store listing or a social profile, as one canonical URL; share and
@@ -155,11 +248,35 @@ function brandLink(raw, base) {
   }
   const page = noEndSlashes(url.pathname);
   if (!page || /\/(sharer|share|intent|sharearticle|dialog)(\/|\.|$)|\/pin\/create/i.test(page)) return null;
+  const network = host.replace(OF_A_COUNTRY, "");
   for (const [pattern, type] of SOCIAL_HOSTS) {
-    if (pattern.test(host)) return { type, url: `https://${host}${page}` };
+    if (pattern.test(network)) return { type, url: `https://${host}${page}` };
   }
   return null;
 }
+
+// The network or the store an address is on, or "". A share link, its home
+// page and any host of its own below the network's, as ads.x.com, count
+// too, unlike for brandLink(): the network's icon goes with each of them.
+function iconHost(raw, base) {
+  let host = "";
+  try {
+    const url = new URL(String(raw || "").trim(), base);
+    if (/^https?:$/.test(url.protocol)) host = url.hostname.toLowerCase();
+  } catch {
+    // No address.
+  }
+  for (; host.includes("."); host = host.slice(host.indexOf(".") + 1)) {
+    const at = ICON_HOSTS.find(([pattern]) => pattern.test(host));
+    if (at) return at[1];
+  }
+  return "";
+}
+
+// The styles the snapshot has of each element, which styleOf below gives by
+// their places here.
+const STYLES = [...new Set(["visibility", "opacity", "background-color", "overflow-x", "overflow-y", "color", "font-family", "position", "z-index", "background-image", "mask-image", ...OVERLAY_STYLES, "display"])];
+const DISPLAY = STYLES.indexOf("display");
 
 // The marks, the look and the links of the page as it stands, read from one
 // DOM snapshot on a thread of its own, for as long as the run still has. It
@@ -168,9 +285,12 @@ function brandLink(raw, base) {
 // and the run's own time limit from working. alsoNamed: more names the brand
 // goes by, such as the app a store listing named when its maker's domain says
 // something else (Things on culturedcode.com).
-async function findLogos(cdp, pageUrl, pageWidth, pageHeight, alsoNamed = "") {
+// screenHeight: how much of the page one screen shows.
+async function findLogos(cdp, pageUrl, pageWidth, pageHeight, alsoNamed = "", screenHeight = 900) {
+  const stage = await openShare(cdp);
   const snap = await cdp.send("DOMSnapshot.captureSnapshot", {
-    computedStyles: ["visibility", "opacity", "background-color", "overflow-x", "overflow-y", "color", "font-family"],
+    computedStyles: STYLES,
+    includePaintOrder: true,
   });
   return new Promise((resolve, reject) => {
     let worker;
@@ -186,7 +306,7 @@ async function findLogos(cdp, pageUrl, pageWidth, pageHeight, alsoNamed = "") {
       done(reject, pageFailed(`${pageUrl} ${large ? "is too large to read" : "could not be read"}, so no kit was made.`, large ? "is too large to read" : "ended the kit's read with an error"));
     };
     try {
-      worker = new Worker(path.join(__dirname, "logos-thread.js"), { workerData: { snap, pageUrl, pageWidth, pageHeight, alsoNamed } });
+      worker = new Worker(path.join(__dirname, "logos-thread.js"), { workerData: { snap, pageUrl, pageWidth, pageHeight, alsoNamed, screenHeight, stage } });
     } catch (err) {
       failed(err);
       return;
@@ -198,9 +318,9 @@ async function findLogos(cdp, pageUrl, pageWidth, pageHeight, alsoNamed = "") {
 }
 
 // What a snapshot holds, on findLogos's thread: it only reads what it is given.
-function readSnapshot({ snap, pageUrl, pageWidth, pageHeight, alsoNamed }) {
+function readSnapshot({ snap, pageUrl, pageWidth, pageHeight, alsoNamed, screenHeight, stage }) {
   const doc = (snap.documents || [])[0];
-  const empty = { marks: [], icons: [], images: [], manifest: "", links: [], siteName: "", title: "", description: "", challenge: "", brand: { colors: [], fonts: {} }, wordTargets: [] };
+  const empty = { marks: [], icons: [], images: [], manifest: "", links: [], siteName: "", title: "", lang: "", description: "", challenge: "", brand: { colors: [], fonts: {} }, wordTargets: [] };
   if (!doc || !doc.nodes || !doc.layout) return empty;
   const strings = snap.strings || [];
   const str = (index) => (typeof index === "number" && index >= 0 ? strings[index] || "" : "");
@@ -230,6 +350,7 @@ function readSnapshot({ snap, pageUrl, pageWidth, pageHeight, alsoNamed }) {
     return (a) => Boolean((a.class && answer(a.class)) || (a.id && answer(a.id)));
   };
   const namedMark = hintSays((value) => hasToken(value, MARK_TOKEN));
+  const namedLogo = hintSays((value) => hasToken(value, LOGO_TOKEN));
   const namedHeader = hintSays((value) => hasToken(value, HEADER_TOKEN));
   const namedFooter = hintSays((value) => hasToken(value, FOOTER_TOKEN));
   const namedThirdParty = hintSays((value) => THIRD_PARTY.test(value));
@@ -245,6 +366,8 @@ function readSnapshot({ snap, pageUrl, pageWidth, pageHeight, alsoNamed }) {
     const li = layoutIndex.get(i);
     return li === undefined ? null : doc.layout.bounds[li] || null;
   };
+  // Its place in the order the browser paints the page in.
+  const paintOf = (i) => (doc.layout.paintOrders || [])[layoutIndex.get(i)] || 0;
   const styleOf = (i, k) => {
     const li = layoutIndex.get(i);
     return li === undefined ? "" : str((doc.layout.styles[li] || [])[k]);
@@ -252,19 +375,42 @@ function readSnapshot({ snap, pageUrl, pageWidth, pageHeight, alsoNamed }) {
   const currentSrc = new Map();
   const rare = nodes.currentSourceURL;
   if (rare && rare.index) rare.index.forEach((nodeIndex, k) => currentSrc.set(nodeIndex, str(rare.value[k])));
-  let pageOrigin = "";
+  // Where a link leads: "home", "maybe" where its address has a query or a
+  // fragment besides, as /?ref=nav and #top have, "abroad" for the root of
+  // another language, or "". The site is the same one with www. and without, by
+  // http and by https. The root of a language is home where the page is in it,
+  // by its address or by what <html> says it is written in, or where the page
+  // does not say: on a page in Turkish, /en is a switch to English, and its flag
+  // came back as a logo. But /us is the home of a page in English, too, and a
+  // template can say English on any page. The page's own address is home, as a
+  // site can move its root on to /europe.
+  const siteOf = (url) => (/^https?:$/.test(url.protocol) ? url.host.replace(/^www\./, "") : "");
+  const slashed = (at) => (at.endsWith("/") ? at : `${at}/`);
+  let page = null;
   try {
-    pageOrigin = new URL(base).origin;
+    page = new URL(str(doc.documentURL) || pageUrl);
   } catch {
-    // An origin-less page has no home link either.
+    // A page without an address has no home link either.
   }
-  const isHomeHref = once((raw) => {
+  const ownPath = page ? slashed(pathIn(page.href) || page.pathname) : "";
+  const language = attrs(names.indexOf("HTML")).lang || "";
+  const homeOf = once((raw) => {
+    if (raw === undefined) return "";
+    let to;
     try {
-      const href = new URL(raw || "", base);
-      return href.origin === pageOrigin && !href.search && /^\/([a-z]{2}(-[a-z]{2})?\/?)?(index\.html?)?$/i.test(href.pathname);
+      to = new URL(raw, base);
     } catch {
-      return false;
+      return "";
     }
+    if (!page || !siteOf(page) || siteOf(to) !== siteOf(page)) return "";
+    const root = to.pathname.match(HOME_PATH);
+    if (slashed(to.pathname) !== ownPath) {
+      if (!root) return "";
+      const places = root.slice(1).filter(Boolean).map((part) => part.toLowerCase());
+      const says = language.toLowerCase().split(/[-_]/);
+      if (places.length && language && !ownPath.startsWith(slashed(to.pathname)) && !places.some((part) => says.includes(part))) return "abroad";
+    }
+    return to.search || to.hash || /^\s*#/.test(raw) ? "maybe" : "home";
   });
 
   // The head and the links: icons, social preview images, the manifest, the
@@ -361,7 +507,13 @@ function readSnapshot({ snap, pageUrl, pageWidth, pageHeight, alsoNamed }) {
     if (fallback) icons.push({ rel: "default", href: fallback, sizes: "" });
   }
 
-  const brand = brandTokens(pageUrl, `${siteName} ${alsoNamed}`);
+  // Some sites give their slogan for a name, "Acme: ship your agents faster" or
+  // "Ship your agents faster | Acme", and then every picture of an agent was the
+  // brand's. The name is the part with the fewest words.
+  const wordCount = (text) => text.split(/\s+/).length;
+  const named = wordCount(siteName) > SITE_NAME_WORDS ? siteName.split(/\s*[|:–—·]\s+|\s+-\s+/).reduce((least, part) => (part && wordCount(part) < wordCount(least) ? part : least)) : siteName;
+  const brand = brandTokens(pageUrl, `${named} ${alsoNamed}`);
+  const closedBrand = new Set(brand.map((token) => token.replace(/[^\p{L}\p{N}]+/gu, "")));
 
   // Every ancestor of an <img> or <svg>: a "logo" wrapper around one is
   // captured through the image, not a second time as itself.
@@ -378,19 +530,191 @@ function readSnapshot({ snap, pageUrl, pageWidth, pageHeight, alsoNamed }) {
     return cut >= share * w * h;
   };
 
-  const backgroundOf = nearest(parents, (p) => cssColorToHex(styleOf(p, 2)));
+  const backgroundOf = nearest(parents, (p) => hexOf(styleOf(p, 2)));
+  // Whole words that make up the name count too, without what stands between
+  // them: a site at vuejs.org says "Vue.js", one at mercedes-benz.com
+  // "Mercedes Benz".
+  const wordsOf = (text) => text.toLowerCase().split(/[^\p{L}\p{N}]+/u, NAME_WORDS).filter(Boolean);
+  const longest = Math.max(0, ...[...closedBrand].map((name) => name.length));
+  // The place behind the last word of a name that begins at from, or 0.
+  const nameEnd = (words, from) => {
+    let end = 0;
+    for (let at = from, closed = ""; at < words.length && closed.length < longest; at++) if (closedBrand.has((closed += words[at]))) end = at + 1;
+    return end;
+  };
   const namesBrand = once((text) => {
     const lower = text.toLowerCase();
-    return brand.some((token) => lower.includes(token));
+    if (brand.some((token) => lower.includes(token))) return true;
+    const words = wordsOf(text);
+    return words.some((word, from) => nameEnd(words, from));
   });
-  const candidates = [];
+  // Whether a text calls a thing by that name, as "Acme", "The Acme logo" and
+  // "Logo of Acme, white" do, and does not only tell of the brand: "Learn more
+  // about Acme on Taste" was on a magazine's logo, "Google logo, an Acme
+  // integration" on Google's and "Offrir Le Monde" on the gift beside that
+  // paper's own. Before the name stand short words and those for a logo alone.
+  const callsIt = once((text) => {
+    if (!namesBrand(text)) return false;
+    const words = wordsOf(text);
+    const first = words.findIndex((word, from) => brand.some((token) => word.includes(token)) || nameEnd(words, from));
+    return words.slice(0, Math.max(0, first)).every((word) => word.length <= 3 || LOGO_WORD.test(word));
+  });
+  // Whether a text is that name, with up to two words more behind it.
+  const isTitle = once((text) => {
+    const words = text.split(/\s+/, 5).filter(Boolean);
+    return words.length > 0 && words.length <= 4 && (namesBrand(words[0]) || closedBrand.has(words.slice(0, 2).join("").toLowerCase()));
+  });
+  // Whether it is the name and nothing more than a link home says of itself:
+  // "Acme", "Acme home", but not "Open the Acme menu" or "Try Acme".
+  const isName = once((text) => {
+    const words = wordsOf(text);
+    let named = false;
+    for (let from = 0; from < words.length; ) {
+      const end = nameEnd(words, from);
+      if (!end && !BESIDE_NAME.test(words[from]) && !LOGO_WORD.test(words[from])) return false;
+      named = named || end > 0;
+      from = end || from + 1;
+    }
+    return named;
+  });
+  // Whether it is the name alone, "Acme" and not "Try Acme".
+  const isOnlyName = once((text) => {
+    const words = wordsOf(text);
+    let at = 0;
+    for (let end = 0; at < words.length && (end = nameEnd(words, at)); ) at = end;
+    return words.length > 0 && at === words.length;
+  });
+  // The network or the store a link leads to, or "". A site that is itself such
+  // a network links its own mark to itself.
+  const ownNetwork = iconHost(pageUrl);
+  const networkOf = once((raw) => {
+    const type = iconHost(raw, base);
+    return type === ownNetwork ? "" : type;
+  });
+  // Whether a text names that one, but for the brand's own name in it where the
+  // brand has that name too, as The GitHub Blog has.
+  const namesNetwork = once((type) => {
+    const name = ICON_NAMES[type] || new RegExp(type);
+    const ofBrand = brand.filter((token) => name.test(token));
+    return once((text) => {
+      let words = text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ");
+      for (const token of ofBrand) words = words.replaceAll(token, " ");
+      return name.test(words);
+    });
+  });
+  // Whether a link leads to somebody else's site: to a host that is neither the
+  // page's, one above or below it, nor one with the brand's name.
+  const elsewhere = once((raw) => {
+    let to = "";
+    try {
+      to = siteOf(new URL(raw, base));
+    } catch {
+      // No address, so nobody's.
+    }
+    const here = page ? siteOf(page) : "";
+    return Boolean(to && here && to !== here && !to.endsWith(`.${here}`) && !here.endsWith(`.${to}`) && !namesBrand(to));
+  });
+  const linkAbove = nearest(parents, (p) => (names[p] === "A" ? p + 1 : 0));
+  const anchorOf = (i) => (linkAbove(i) || 0) - 1;
+  const leadsHome = (link) => (link < 0 ? "" : homeOf(attrs(link).href));
+  // The words a visitor reads in each link, and all it says with those that
+  // are only for a screen reader, as the "Home" beside a logo often is: in a
+  // box of a pixel, faded out or off the page.
+  const wordsIn = new Map();
+  const toldIn = new Map();
+  // The same of each element with words of its own or up to three levels below
+  // it, and the first of their places in the page.
+  const wordsNear = new Map();
+  const unseen = nearest(parents, (p) => {
+    const box = boxOf(p);
+    if (!box) return 0;
+    const cut = [styleOf(p, 3), styleOf(p, 4)].some((v) => v && v !== "visible");
+    return (cut && Math.min(box[2], box[3]) <= 1) || parseFloat(styleOf(p, 1)) === 0 ? 1 : 0;
+  });
+  // The links home that draw a picture by CSS, on a canvas or with the glyph of
+  // an icon font, each with the first element that does.
+  const draws = new Map();
+  // Whether a mark is the sign of the name right behind it: in the closest box
+  // that holds both there is that name and nothing more. An app of one page has
+  // its logo so, in no link, as there is nowhere to go. An arrow stands behind the
+  // name of a menu.
+  const beforeName = (i) => {
+    for (let p = parents[i], up = 0; p >= 0 && up < 3; p = parents[p], up++) {
+      const near = wordsNear.get(p);
+      if (near) return near.first > i && isOnlyName(near.words);
+    }
+    return false;
+  };
+  const pictured = once((css) => /url\(\s*["']?[^"'#\s)]/i.test(css));
+  const saysSign = once((text) => SIGN_WORD.test(text));
+  const isSign = (a, file) => [a.class || "", a.id || "", file].some(saysSign);
   names.forEach((name, i) => {
+    const box = boxOf(i);
+    if (!box || styleOf(i, 0) === "hidden") return;
+    const written = str((doc.layout.text || [])[layoutIndex.get(i)]);
+    const glyph = Boolean(written.trim()) && GLYPHS.test(written) && !insideSvg(i);
+    if (name === "#text" && !glyph) {
+      const link = anchorOf(parents[i]);
+      const around = boxOf(parents[i]);
+      if (insideSvg(i)) return;
+      const said = shortText(str((nodes.nodeValue || [])[i]));
+      if (!said) return;
+      const add = (all) => {
+        const had = all.get(link) || "";
+        if (had.length <= 200) all.set(link, `${had} ${said}`.trim());
+      };
+      if (link >= 0) add(toldIn);
+      if (!around || Math.min(box[2], box[3], around[2], around[3]) <= 1 || box[0] + box[2] <= 0 || box[1] + box[3] <= 0 || unseen(parents[i])) return;
+      if (link >= 0) add(wordsIn);
+      for (let p = parents[i], up = 0; p >= 0 && up < 3; p = parents[p], up++) {
+        const near = wordsNear.get(p);
+        if (!near) wordsNear.set(p, { first: i, words: said });
+        else if (near.words.length <= 200) near.words += ` ${said}`;
+      }
+    } else if (box[2] >= 12 && box[3] >= 10 && (glyph || name === "CANVAS" || pictured(styleOf(i, 9)) || pictured(styleOf(i, 10)))) {
+      const link = anchorOf(i);
+      if (!leadsHome(link) || draws.has(link)) return;
+      // A sign by its own class or by one around it, as an icon font's "fa-home"
+      // draws its house in front of nothing. The link itself can be called
+      // home-link; one called icon-home is a house.
+      for (let p = i, depth = 0; p >= link && depth < 60; p = parents[p], depth++) {
+        if (isSign(attrs(p), "") && (p !== link || /ico/i.test(attrs(p).class || ""))) return;
+      }
+      draws.set(link, i);
+    }
+  });
+  // Whether a class or an id is the name of the brand's logo, "AcmeLogo",
+  // "logo-acme" or "acme-logo-icon", and not a component's, "acme-logo-grid".
+  const namedOwnLogo = hintSays((value) =>
+    value.split(/\s+/, 200).some((token) => {
+      const closed = token.length <= 100 ? token.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "") : "";
+      return [...closedBrand].some((name) => closed === `logo${name}` || (closed.startsWith(`${name}logo`) && LOGO_PART.test(closed.slice(name.length + 4))));
+    }),
+  );
+  // The words for a drawing that stand in it, as <title> right under <svg>.
+  const titleIn = new Map();
+  names.forEach((name, i) => {
+    if (name !== "#text" || names[parents[i]] !== "title" || names[parents[parents[i]]] !== "svg") return;
+    const svg = parents[parents[i]];
+    if (!titleIn.has(svg)) titleIn.set(svg, shortText(str((nodes.nodeValue || [])[i])));
+  });
+  // Whether an element is called a logo, by its class, by its id or by its own
+  // name, as a component's <acme-logo> or <p-wordmark> is.
+  const calledLogo = (i) => namedLogo(attrs(i)) || (names[i].includes("-") && hasToken(names[i], LOGO_TOKEN));
+  const candidates = [];
+  const unsure = new Set();
+  // Marks in the page body of a first screen that nothing but such a class
+  // names: an app without a header has its logo there.
+  const byClass = [];
+  // What else is known of a mark: the link it is in, whether that leads home,
+  // what it stands for there (see siteMarks) and whether nothing around it says
+  // header (guessed).
+  const about = new Map();
+  const logoLinks = new Set();
+  // drawn: a link home that draws its logo itself, or the element in it that does.
+  const consider = (i, kind, drawn = false) => {
+    const name = names[i];
     const own = attrs(i);
-    let kind = "";
-    if (name === "IMG") kind = "img";
-    else if (name === "svg" && !insideSvg(i)) kind = "svg";
-    else if (!isMarkName(name) && !wrapsImage.has(i) && namedMark(own)) kind = "css";
-    if (!kind) return;
     const box = boxOf(i);
     if (!box) return;
     const [x, y, w, h] = box;
@@ -403,17 +727,24 @@ function readSnapshot({ snap, pageUrl, pageWidth, pageHeight, alsoNamed }) {
 
     const src = kind === "img" ? currentSrc.get(i) || absolute(own.src) : "";
     const srcPath = pathIn(src);
+    const link = anchorOf(i);
+    const linked = link < 0 ? {} : attrs(link);
+    const leads = leadsHome(link);
+    const network = link < 0 ? "" : networkOf(linked.href);
+    const away = link >= 0 && !leads && !network && elsewhere(linked.href);
     let where = "page";
-    let homeLink = kind === "css" && name === "A" && isHomeHref(own.href);
-    let linkLabels = null;
+    let lower = false;
+    let inButton = name === "BUTTON" || roleOf(i) === "button";
+    const ofButton = [];
+    let wrapped = false;
     let thirdParty = namedThirdParty(own) || thirdPartyPath(srcPath);
     for (let p = i, depth = 0; p >= 0 && depth < 60; p = parents[p], depth++) {
       if (p !== i) {
         const parentBox = boxOf(p);
         if (parseFloat(styleOf(p, 1)) === 0) return;
         // <html> and <body> scroll the page rather than clip it, even with
-        // overflow-x: hidden and a viewport-high box.
-        const clips = names[p] !== "HTML" && names[p] !== "BODY" && [styleOf(p, 3), styleOf(p, 4)].some((v) => v && v !== "visible");
+        // overflow-x: hidden and a viewport-high box. A box in a line cuts nothing.
+        const clips = names[p] !== "HTML" && names[p] !== "BODY" && styleOf(p, DISPLAY) !== "inline" && [styleOf(p, 3), styleOf(p, 4)].some((v) => v && v !== "visible");
         if (clips && parentBox && !inside(box, parentBox, 0.8)) return;
         const a = attrs(p);
         const role = roleOf(p);
@@ -423,12 +754,18 @@ function readSnapshot({ snap, pageUrl, pageWidth, pageHeight, alsoNamed }) {
           const [, by, , bh] = parentBox;
           const headerLike = names[p] === "HEADER" || names[p] === "NAV" || role === "banner" || role === "navigation" || namedHeader(a);
           const footerLike = names[p] === "FOOTER" || role === "contentinfo" || namedFooter(a);
-          if (headerLike && by <= 120 && bh <= 400) where = "header";
+          if (headerLike && by <= BAR_DOWN && bh <= 400) where = "header";
           else if (footerLike && by + bh >= pageHeight * 0.9 - 50) where = "footer";
+          else if (headerLike && bh <= 400 && by <= 2 * HEADER_DOWN) lower = true;
         }
-        if (names[p] === "A" && !linkLabels) {
-          linkLabels = [a["aria-label"] || "", a.title || ""];
-          homeLink = homeLink || isHomeHref(a.href);
+        // What stands between a mark and its link, that link included, or
+        // close around one in none.
+        if (link >= 0 ? p >= link : depth <= 3) {
+          if (names[p] === "BUTTON" || role === "button") {
+            inButton = true;
+            ofButton.push(a["aria-label"], a.title);
+          }
+          if (depth <= 8 && calledLogo(p)) wrapped = true;
         }
         if (depth < 8 && namedThirdParty(a)) thirdParty = true;
       }
@@ -440,22 +777,159 @@ function readSnapshot({ snap, pageUrl, pageWidth, pageHeight, alsoNamed }) {
     // Not in the folders above the file: a product page under /things/
     // keeps every picture there, the press logos too, and Apple's logo came
     // back as a Things logo. Asked of each text by itself, since neither looks
-    // for anything with a space in it.
-    const labels = [own.alt || "", own.title || "", own["aria-label"] || ""];
-    const brandHit = [...labels, ...(linkLabels || [])].some(namesBrand) || namesBrand(fileIn(srcPath));
-    const logoHit = [...labels, own.class || "", own.id || ""].some(saysLogo) || saysLogo(srcPath);
+    // for anything with a space in it. A sentence is no name, and what a link
+    // to somebody else's site says is of that site: "Ask AI about Webflow" was
+    // on the icon of OpenAI.
+    const upTo = (most) => (text) => text && text.length <= most;
+    const told = [own.alt, own.title, own["aria-label"], titleIn.get(i)];
+    const labels = told.filter(upTo(NAME_MOST));
+    const ofLink = link < 0 || away ? ofButton.filter(upTo(NAME_MOST)) : [linked["aria-label"], linked.title].filter(upTo(NAME_MOST));
+    // A name in letters in the header, "Acme" or "Acme Docs", where "Sign up
+    // for Acme" is a button in the brand's color. In the footer, GitHub's class
+    // for a link says brand, and "GitHub Skills" is one of the menu's.
+    const said = link < 0 ? "" : wordsIn.get(link) || "";
+    const titled = kind === "css" && where === "header" && isTitle(said);
+    // "brand" in a class is a color's name as well, so there it counts only in
+    // a link home, or in neither a link nor a button.
+    const ofClass = [own.class || "", own.id || ""];
+    const file = fileIn(srcPath);
+    const inPage = where === "page";
+    const atTop = y < BAR_DOWN && Math.min(w, h) >= GUESSED_LEAST;
+    const sign = kind !== "css" && link < 0 && (!inPage || atTop) && beforeName(i);
+    const logoHit = wrapped || sign || labels.some(saysLogo) || saysLogo(srcPath) || (leads || (link < 0 && !inButton) ? ofClass.some(saysLogo) : ofClass.some((text) => /logo/i.test(text)));
+    // A link to #, to /?ref=nav or to the root of another language can be the
+    // logo's, a menu's or a switch: it is the logo's where the brand's name or
+    // its class says so, and in the header and the footer also where a logo is
+    // told of, or where what stands in it is larger than an icon. What looks
+    // like a language's root can be a product's, as /su on getir.com, so there
+    // the name has to be all that is said.
+    const big = w > ICON_MOST || h > ICON_MOST;
+    const meant = () =>
+      titled || [...labels, ...ofLink, file].some(leads === "maybe" ? namesBrand : isName) || isName(toldIn.get(link) || "") ||
+      [...ofLink, linked.class || "", linked.id || ""].some((text) => HOME_WORD.test(text) || saysLogo(text)) || (!inPage && (logoHit || big));
+    const homeLink = leads === "home" || (Boolean(leads) && meant());
+    // In a link home every mention is of the brand, and in the header or the
+    // footer where the mark is in no link.
+    const its = homeLink || (link < 0 && !inPage);
+    const named = its ? namesBrand : callsIt;
+    const itselfNamed = titled || (its ? told.filter(upTo(OWN_NAME_MOST)) : labels).some(named) || namesBrand(file);
+    const brandHit = sign || itselfNamed || ofLink.some(named);
+    if (kind === "css" && !drawn && !calledLogo(i) && (inButton || link >= 0) && !homeLink && !titled) return;
+    if (inButton && !homeLink && !logoHit && (kind === "css" || ![...labels, ...ofLink].some(isName))) return;
+    // An icon beside the words of a link to another page is that link's, though
+    // its title names the brand: an arrow stood behind "Acme Games".
+    if (link >= 0 && !homeLink && !network && !big && !itselfNamed && !logoHit && !ofLink.some(isName)) return;
+    const words = homeLink ? said : "";
+    const otherWords = Boolean(words) && !namesBrand(words);
+    const guessed = (homeLink || sign) && inPage && (lower || y < HEADER_DOWN) && w <= GUESSED_WIDTH && h <= GUESSED_HEIGHT;
+    if (guessed) where = "header";
     const keep =
       where === "header" ? homeLink || brandHit || logoHit
       : where === "footer" ? homeLink || brandHit
       : brandHit && logoHit;
-    if (!keep) return;
+    const classOnly = !keep && where === "page" && y < screenHeight && !drawn && !network && !away && !labels.length && [i, parents[i], parents[parents[i]]].some((p) => p >= 0 && namedOwnLogo(attrs(p)));
+    if (!(keep || classOnly) || (drawn && (otherWords || where !== "header"))) return;
+    // Beside other words in the header's link home stands the icon of a menu's
+    // entry, or a crest beside the name of a public body in letters.
+    const crest = otherWords && where === "header" && Math.min(w, h) > ENTRY_MOST;
+    // An icon that nothing but its place names: its link leads home, or stands
+    // in a box called logo. A small one where nothing says header is a flag or an
+    // arrow before it is a logo, and one drawn by CSS the house of a menu.
+    const bare = !big && !crest && !brandHit && !(link >= 0 ? logoHit || isName(toldIn.get(link) || "") : labels.some(saysLogo) || saysLogo(srcPath) || ofClass.some(saysLogo));
+    if (bare && (drawn || (guessed && Math.min(w, h) < GUESSED_LEAST))) return;
+
+    // A mark in a link to a network or a store is mostly that one's icon or
+    // badge, however its title or its link's names the brand: "Go to the
+    // LinkedIn page of Acme" made three icons a hospital's logos. The site's own
+    // logo can lead there too, as an app's to its listing and a tool's to its
+    // repository. So one is left out where it names the network, in what a
+    // reader is told of it, its file, its class or its id, or, where it does not
+    // name the brand itself, in what its link says. One of an icon's size counts
+    // in no footer, where such icons stand. Elsewhere it can be either, and so
+    // can one that names no brand, and a picture in the footer that does not say
+    // it is a logo, as a photo of an Instagram feed: each of these counts only
+    // where the header and the footer have no other. So does one in a link to
+    // any other site that does not say both, an icon in no link in a box called
+    // logo, as the phone beside it, and in a link home what is called a house, a
+    // flag or an arrow and is larger than an icon, what stands beside the word
+    // "Home", and in the footer what stands beside any words but the brand's name.
+    let doubt = false;
+    let entry = false;
+    if (network) {
+      const small = !big;
+      const toldOf = [linked["aria-label"] || "", linked.title || ""];
+      if ((small && where === "footer") || [...labels, file, own.class || "", own.id || "", ...(itselfNamed ? [] : toldOf)].some(namesNetwork(network))) return;
+      doubt = small || !brandHit || (where === "footer" && !logoHit);
+    } else if (away) {
+      doubt = !brandHit || !logoHit;
+    } else if (link < 0) {
+      doubt = bare && where !== "page";
+    } else if (homeLink && !itselfNamed && !logoHit) {
+      const house = !drawn && isSign(own, file);
+      if (house && !big) return;
+      if (house || SAYS_HOME.test(words)) doubt = true;
+      else if (otherWords && where === "header") entry = !crest;
+      else if (otherWords) doubt = true;
+    }
     // The colour it sits on as CSS has it: the first element up from it with
     // a background, white when none has one. The cut's own pixels have the
     // last word (captureLogos): CSS says white under a logo on a hero photo.
-    candidates.push({ kind, where, x, y, w, h, src, alt: plainText(own.alt), background: backgroundOf(i) || "#ffffff", backendNodeId: (nodes.backendNodeId || [])[i] });
+    const mark = { kind, where, x, y, w, h, src, alt: plainText(own.alt), background: backgroundOf(i) || "#ffffff", backendNodeId: (nodes.backendNodeId || [])[i] };
+    (classOnly ? byClass : candidates).push(mark);
+    about.set(mark, { link, home: homeLink, bare, entry, guessed: guessed || drawn, named: brandHit, called: [...labels, ...ofLink].some(isName) });
+    if (doubt) unsure.add(mark);
+    if (link >= 0 && !bare) logoLinks.add(link);
+  };
+  names.forEach((name, i) => {
+    if (name === "IMG") consider(i, "img");
+    else if (name === "svg") {
+      if (!insideSvg(i)) consider(i, "svg");
+    } else if (!wrapsImage.has(i) && (namedMark(attrs(i)) || calledLogo(i))) consider(i, "css");
   });
+  // How surely a mark in the header or the footer is the site's own, 0 the most:
+  // what a link home holds, what stands in no link or has the brand's name and
+  // nothing more on it, an icon in a link home that nothing names, and all else.
+  // An icon in one link with a logo is its sign.
+  const levelOf = (mark) => {
+    const { home, link, bare, called } = about.get(mark);
+    return home ? (bare && !logoLinks.has(link) ? 2 : 0) : link < 0 || called ? 1 : 3;
+  };
+  // Of the marks there, the site's own. Where a link home holds its logo, what
+  // stands in a link to another page is a section's or a product's: the paper's
+  // gift offer, the PHP 8.6 release. Not so with the brand's name alone on it,
+  // as the logo of a help site leads to the firm's main one, and one can lead to
+  // /tr/ana-sayfa: an icon that leads home beside it is a house, an arrow or a
+  // search. Beside a logo in a link home such an icon can be its sign, but one of
+  // a flag's size is the page's own language in a switch. And an icon beside the
+  // words of a menu's entry is that entry's.
+  const siteMarks = (marks) => {
+    const plain = marks.filter((mark) => !about.get(mark).entry);
+    const best = Math.min(...plain.map(levelOf), 4);
+    if (best === 0) return plain.filter((mark) => levelOf(mark) < 2 || (levelOf(mark) === 2 && Math.min(mark.w, mark.h) >= GUESSED_LEAST));
+    if (best === 1) return plain.filter((mark) => levelOf(mark) === 1);
+    return best === 2 ? plain : marks;
+  };
+  const certain = (where, guessed) => candidates.filter((c) => c.where === where && !unsure.has(c) && about.get(c).guessed === guessed);
+  // A header without a picture of its own logo: the link home can draw it. The
+  // link is cut out whole, as the name often stands beside the drawing.
+  if (![...certain("header", false), ...certain("header", true)].some((c) => !about.get(c).entry)) {
+    for (const [link, i] of draws) {
+      const [, , w, h] = boxOf(link) || [0, 0, 0, 0];
+      consider(w >= 12 && h >= 10 ? link : i, "css", true);
+    }
+  }
+  // The header's own marks, or else those of one link home that nothing says is
+  // the header's: with the brand's name before one without, then the first down
+  // the page. A menu's entry is the last resort.
+  const ofHeader = certain("header", false);
+  const guesses = certain("header", true).sort((a, b) => about.get(b).named - about.get(a).named || about.get(a).bare - about.get(b).bare || a.y - b.y || a.x - b.x);
+  const header =
+    guesses.length && !ofHeader.some((c) => !about.get(c).entry) ? guesses.filter((c) => about.get(c).link === about.get(guesses[0]).link) : siteMarks(ofHeader);
+  const sure = [...header, ...siteMarks(certain("footer", false)), ...certain("page", false)];
+  const found = sure.some((c) => c.where !== "page") ? sure : candidates.length || byClass.length > 2 ? candidates : byClass;
 
-  // Header marks first, then the footer, then the page, each top to bottom.
+  // Header marks first, then the footer, then the page, in each the surest
+  // first and then top to bottom.
   // One file per image, even when a page loads it twice under a build hash
   // (acme-logo.IozOd3nk.png is acme-logo.png), and one per drawn logo (a
   // "brand" link and the "brand" text inside it). The later <img> copies of
@@ -465,11 +939,11 @@ function readSnapshot({ snap, pageUrl, pageWidth, pageHeight, alsoNamed }) {
   // and the same logo in the footer, marked lazy, was asked for again later
   // and came.
   const rank = { header: 0, footer: 1, page: 2 };
-  candidates.sort((a, b) => rank[a.where] - rank[b.where] || a.y - b.y || a.x - b.x);
+  found.sort((a, b) => rank[a.where] - rank[b.where] || levelOf(a) - levelOf(b) || a.y - b.y || a.x - b.x);
   const byKey = new Map();
   const marks = [];
   const fileKey = once((src) => fileIn(pathIn(src)).replace(/\.[a-z0-9_-]{6,12}(?=\.[a-z0-9]+$)/i, ""));
-  for (const c of candidates) {
+  for (const c of found) {
     const key =
       c.kind === "img" && c.src
         ? fileKey(c.src)
@@ -484,6 +958,12 @@ function readSnapshot({ snap, pageUrl, pageWidth, pageHeight, alsoNamed }) {
     marks.push(c.kind === "img" && c.src ? Object.assign(c, { copies: [] }) : c);
     if (marks.length >= LOGO_MAX) break;
   }
+  // What lies over the page says nothing of the brand: a cookie bar's button is
+  // often its vendor's color, and a dialog can wait unseen, at an opacity of 0.
+  const overlays = overlaysOf(doc, strings, (li, k) => str((doc.layout.styles[li] || [])[STYLES.indexOf(OVERLAY_STYLES[k])]), pageWidth, screenHeight, stage);
+  keepAround(overlays, doc, marks.filter((mark) => mark.where === "header").map((mark) => mark.backendNodeId), screenHeight * 0.5);
+  const over = nearest(parents, (p) => overlays.has(p));
+
   const challenge = marks.length === 0 && (CHALLENGE_TITLE.test(title) || (challengeScript && pageHeight < 1200)) ? title || "a bot check" : "";
   return {
     marks,
@@ -493,10 +973,11 @@ function readSnapshot({ snap, pageUrl, pageWidth, pageHeight, alsoNamed }) {
     links,
     siteName,
     title,
+    lang: language,
     description: description || ogDescription,
     challenge,
-    brand: brandLook(names, parents, roleOf, boxOf, styleOf, pageWidth, pageHeight),
-    wordTargets: wordTargets(names, parents, roleOf, boxOf, styleOf, nodes.backendNodeId || [], pageWidth, pageHeight),
+    brand: brandLook(names, parents, roleOf, boxOf, styleOf, paintOf, over, pageWidth, pageHeight),
+    wordTargets: wordTargets(names, parents, roleOf, boxOf, styleOf, over, nodes.backendNodeId || [], pageWidth, pageHeight),
   };
 }
 
@@ -505,13 +986,10 @@ function readSnapshot({ snap, pageUrl, pageWidth, pageHeight, alsoNamed }) {
 // its large surfaces, and its heading and body typefaces. Only solid colours
 // count: a 10% tint behind a card is not a brand colour. Buttons and links
 // count only in colour: white, grey and black ones (a language switch,
-// footer links) say nothing of the brand.
-function solidHex(css) {
-  const m = String(css || "").match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,\s/]+([\d.]+)(%?))?/);
-  if (!m) return "";
-  if (m[4] !== undefined && parseFloat(m[4]) / (m[5] ? 100 : 1) < 0.9) return "";
-  return "#" + [m[1], m[2], m[3]].map((v) => Number(v).toString(16).padStart(2, "0")).join("");
-}
+// footer links) say nothing of the brand. A link's colour is that of its words:
+// where they have one of their own, the link keeps the browser's blue, and nobody
+// sees that.
+const solidHex = (css) => hexOf(css, 0.9);
 
 const colourful = (hex) => {
   const [r, g, b] = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
@@ -524,7 +1002,53 @@ function isBrandButton(name, role, background, w, h) {
   return (name === "BUTTON" || name === "A" || role === "button") && Boolean(background) && colourful(background) && w >= 40 && w <= 600 && h >= 24 && h <= 120;
 }
 
-function brandLook(names, parents, roleOf, boxOf, styleOf, pageWidth, pageHeight) {
+// What the page stands on, a solid color or "". Every element with one lies
+// over those painted before it, so it is, of the colors that take up the whole
+// page, the one that begins to be painted last: as one element, or as a header,
+// a main part and a footer that each have it. Only what is inside the page
+// counts, as a menu can wait beside it. The body's color goes on behind the
+// whole page where <html> has none, however short the body is. With no such
+// color it is the one that covers most of the page, and at least half of it,
+// where a box inside another of its color, or beside one, counts once: a page
+// left on the browser's white has no ground, nor has one with a colored band
+// across it, however many boxes the band is built of.
+const GROUND_ACROSS = 0.9;
+const GROUND_DOWN = 0.95;
+function pageGround(names, parents, boxOf, styleOf, paintOf, over, pageWidth, pageHeight) {
+  const root = names.indexOf("HTML");
+  const rootColor = root < 0 ? "" : solidHex(styleOf(root, 2));
+  // Seen through altogether: so is all that is in it.
+  const unseen = nearest(parents, (p) => parseFloat(styleOf(p, 1)) === 0);
+  const large = [];
+  names.forEach((name, i) => {
+    const box = boxOf(i);
+    const hex = box && name !== "#text" ? solidHex(styleOf(i, 2)) : "";
+    if (!hex || styleOf(i, 0) === "hidden" || unseen(i) || over(i)) return;
+    const whole = i === root || (name === "BODY" && !rootColor);
+    const [x, y, w, h] = whole ? [0, 0, pageWidth, pageHeight] : box;
+    const top = Math.max(0, y);
+    const across = Math.min(pageWidth, x + w) - Math.max(0, x);
+    const down = Math.min(pageHeight, y + h) - top;
+    if (across >= pageWidth * 0.5 && down > 0) large.push({ hex, top, across, down, paint: whole ? -1 : paintOf(i) });
+  });
+  large.sort((a, b) => a.top - b.top || b.down - a.down);
+  // How much of the page's height and of its area each color takes up.
+  const covers = (boxes) => {
+    const colors = new Map();
+    for (const { hex, top, across, down, paint } of boxes) {
+      const had = colors.get(hex) || { hex, down: 0, area: 0, end: 0, paint };
+      const more = Math.max(0, top + down - Math.max(top, had.end));
+      colors.set(hex, { hex, down: had.down + more, area: had.area + more * across, end: Math.max(had.end, top + down), paint: Math.min(had.paint, paint) });
+    }
+    return [...colors.values()];
+  };
+  const under = covers(large.filter(({ across }) => across >= pageWidth * GROUND_ACROSS)).filter(({ down }) => down >= pageHeight * GROUND_DOWN);
+  if (under.length) return under.reduce((last, one) => (one.paint >= last.paint ? one : last)).hex;
+  const [most] = covers(large.filter(({ down }) => down >= 80)).sort((a, b) => b.area - a.area);
+  return most && most.area >= pageWidth * pageHeight * 0.5 ? most.hex : "";
+}
+
+function brandLook(names, parents, roleOf, boxOf, styleOf, paintOf, over, pageWidth, pageHeight) {
   const tally = new Map();
   const add = (role, hex, weight = 1) => {
     if (!hex) return;
@@ -533,12 +1057,19 @@ function brandLook(names, parents, roleOf, boxOf, styleOf, pageWidth, pageHeight
   };
   const family = once((css) => plainText(String(css || "").split(",")[0].replace(/["']/g, ""), 200));
   const fonts = {};
+  const linkAround = nearest(parents, (p) => (names[p] === "A" ? p : 0));
+  const inks = new Map();
+  names.forEach((name, i) => {
+    const box = name === "#text" && boxOf(i);
+    const link = box && box[2] > 0 && box[3] > 0 && linkAround(i);
+    if (link && !inks.has(link)) inks.set(link, styleOf(i, 5));
+  });
   let header = "";
   let footer = "";
   names.forEach((name, i) => {
     const box = boxOf(i);
     if (name === "#text" || !box || !(box[2] > 0 && box[3] > 0)) return;
-    if (styleOf(i, 0) === "hidden" || parseFloat(styleOf(i, 1)) === 0) return;
+    if (styleOf(i, 0) === "hidden" || parseFloat(styleOf(i, 1)) === 0 || over(i)) return;
     const [, y, w, h] = box;
     const role = roleOf(i);
     const background = solidHex(styleOf(i, 2));
@@ -548,7 +1079,7 @@ function brandLook(names, parents, roleOf, boxOf, styleOf, pageWidth, pageHeight
     }
     if (name === "P" && !fonts.body) fonts.body = family(styleOf(i, 6));
     if (isBrandButton(name, role, background, w, h)) add("button", background);
-    const linkColour = name === "A" && !background && /^(P|LI)$/.test(names[parents[i]] || "") ? solidHex(styleOf(i, 5)) : "";
+    const linkColour = name === "A" && !background && /^(P|LI)$/.test(names[parents[i]] || "") ? solidHex(inks.get(i)) : "";
     if (linkColour && colourful(linkColour)) add("link", linkColour);
     if (background && w >= pageWidth * 0.5 && h >= 80) add("surface", background, w * h);
     if (background && !header && (name === "HEADER" || role === "banner") && y <= 120 && h <= 400) header = background;
@@ -565,13 +1096,8 @@ function brandLook(names, parents, roleOf, boxOf, styleOf, pageWidth, pageHeight
   push("header", [header]);
   push("footer", [footer]);
   push("surface", top("surface", 3));
-  // The page's own ground: the solid color that covers most of it, when it
-  // covers at least half. A page left on the browser's white has none, nor
-  // has one whose largest colored area is a band across a white page. The
-  // list above can file this color under the header or footer instead.
-  const [ground] = [...(tally.get("surface") || new Map()).entries()].sort((p, q) => q[1] - p[1]);
-  const background = ground && ground[1] >= pageWidth * pageHeight * 0.5 ? ground[0] : "";
-  return { colors: colors.slice(0, 8), fonts, background };
+  // The list above can file the page's ground under the header or footer.
+  return { colors: colors.slice(0, 8), fonts, background: pageGround(names, parents, boxOf, styleOf, paintOf, over, pageWidth, pageHeight) };
 }
 
 // The page's own words, for copy that has to say what the product is: its
@@ -581,7 +1107,7 @@ function brandLook(names, parents, roleOf, boxOf, styleOf, pageWidth, pageHeight
 // snapshot picks the elements; their text is read as the page renders it
 // (innerText), because a snapshot's text pieces lose the line breaks and the
 // spaces between them.
-function wordTargets(names, parents, roleOf, boxOf, styleOf, backendIds, pageWidth, pageHeight) {
+function wordTargets(names, parents, roleOf, boxOf, styleOf, over, backendIds, pageWidth, pageHeight) {
   const within = (test) => {
     const above = nearest(parents, (p) => test(names[p], roleOf(p)));
     return (i) => above(parents[i]);
@@ -593,7 +1119,7 @@ function wordTargets(names, parents, roleOf, boxOf, styleOf, backendIds, pageWid
   const ground = (i) => groundAbove(parents[i]) || "#ffffff";
   const visible = (i) => {
     const box = boxOf(i);
-    if (!box || !(box[2] > 0 && box[3] > 0)) return false;
+    if (!box || !(box[2] > 0 && box[3] > 0) || over(i)) return false;
     const [x, y, w, h] = box;
     if (x + w <= 0 || y + h <= 0 || x >= pageWidth || y >= pageHeight) return false;
     for (let p = i, depth = 0; p >= 0 && depth < 60; p = parents[p], depth++) {
@@ -683,15 +1209,57 @@ async function readWords(cdp, targets) {
 // transforms, so a logo inside a scaled product mockup was cut from the
 // wrong place (the mockup's window buttons came back as "the logo"). When
 // the node is gone by now (a header that re-creates its logo when the page
-// returns to the top), the snapshot's layout box stands in.
+// returns to the top), the snapshot's layout box stands in. Of a picture that the
+// boxes around it cut, as a header that shows its logo in two pieces does, it is the
+// part they let show: the rest is an empty place in the cut.
+const LET_SHOW = `function () {${OWN_MEMBER}
+  const [parentOf, boxOf, slotOf] = [own(Node, "parentNode"), own(Element, "getBoundingClientRect"), own(Element, "assignedSlot")];
+  const hostOf = own(ShadowRoot, "host");
+  const part = [-1e9, -1e9, 1e9, 1e9];
+  let { position } = getComputedStyle(this);
+  let at = this;
+  for (let up = 0; at && up < 200; up++) {
+    at = (at instanceof Element && slotOf(at)) || (at instanceof ShadowRoot ? hostOf(at) : parentOf(at));
+    if (!(at instanceof Element)) continue;
+    if (at === document.body || at === document.documentElement) break;
+    const style = getComputedStyle(at);
+    // What is placed by itself is cut by the box it is placed in and those around that.
+    const holds = style.transform !== "none" || style.filter !== "none" || (position !== "fixed" && style.position !== "static");
+    if (/^(?:absolute|fixed)$/.test(position) && !holds) continue;
+    position = style.position;
+    if ((style.overflowX === "visible" && style.overflowY === "visible") || /^(?:inline|contents)$/.test(style.display)) continue;
+    const box = boxOf(at);
+    part[0] = Math.max(part[0], box.left);
+    part[1] = Math.max(part[1], box.top);
+    part[2] = Math.min(part[2], box.right);
+    part[3] = Math.min(part[3], box.bottom);
+  }
+  return part;
+}`;
+async function letShow(cdp, mark) {
+  try {
+    return await inOwnWorld(cdp, async (executionContextId) => {
+      const { object } = await cdp.send("DOM.resolveNode", { backendNodeId: mark.backendNodeId, executionContextId });
+      const { result } = await cdp.send("Runtime.callFunctionOn", { objectId: object.objectId, functionDeclaration: LET_SHOW, returnByValue: true });
+      return Array.isArray(result.value) && result.value.every(Number.isFinite) ? result.value : null;
+    });
+  } catch {
+    return null;
+  }
+}
 async function paintedBox(cdp, mark, scrollY) {
   try {
     const { quads = [] } = await cdp.send("DOM.getContentQuads", { backendNodeId: mark.backendNodeId });
     if (quads.length > 0) {
       const xs = quads.flatMap((q) => [q[0], q[2], q[4], q[6]]);
       const ys = quads.flatMap((q) => [q[1], q[3], q[5], q[7]]);
-      const box = { x: Math.min(...xs), y: Math.min(...ys) + scrollY, w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
-      return box.w >= 12 && box.h >= 10 ? box : null;
+      const boxed = (left, top, right, bottom) => ({ x: left, y: top + scrollY, w: right - left, h: bottom - top });
+      const whole = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+      const box = boxed(...whole);
+      if (!(box.w >= 12 && box.h >= 10)) return null;
+      const part = await letShow(cdp, mark);
+      const shown = part && boxed(...whole.map((edge, i) => (i < 2 ? Math.max : Math.min)(edge, part[i])));
+      return shown && shown.w >= 12 && shown.h >= 10 && (box.w - shown.w > 1 || box.h - shown.h > 1) ? shown : box;
     }
   } catch {
     // A detached node: fall back to the layout box below.
@@ -708,57 +1276,151 @@ async function paintedBox(cdp, mark, scrollY) {
 // one shop's logo in half, caught the tops of the buttons under another's,
 // and an open popup's backdrop greyed a third one's header. What lies above
 // the mark is found by stacking order, with every element made hit-testable
-// for the moment it takes; everything is put back after the capture.
-const ISOLATE_MARK = `function (r) {
+// for the moment it takes; everything is put back after the capture. A web
+// component is looked into, as a page's own script can: the consent dialog of
+// one vendor is in one, and its backdrop greyed three logos of 36. It is done
+// in the kit's own world, and what an element has is asked of the browser's own
+// interfaces, as a form gives its fields by their names before anything of its
+// own. A page can have any number of components, so what lies over the mark is
+// looked for in 50 of them.
+const COMPONENTS_MOST = 50;
+const ISOLATE_MARK = `function (r) {${OWN_MEMBER}
+  const mark = this;
+  const [parentOf, treeOf, holds] = ["parentNode", "getRootNode", "contains"].map((name) => own(Node, name));
+  const [boxOf, slotOf, innerOf, show] = ["getBoundingClientRect", "assignedSlot", "shadowRoot", "scrollIntoView"].map((name) => own(Element, name));
+  const hostOf = own(ShadowRoot, "host");
+  const [allOf, allIn] = [Document, DocumentFragment].map((type) => own(type, "querySelectorAll"));
+  const [hitsOf, hitsIn] = [Document, ShadowRoot].map((type) => own(type, "elementsFromPoint"));
+  const styles = [HTMLElement, SVGElement].map((type) => [type, own(type, "style")]);
+  const nameOf = own(Element, "localName");
   try {
-    document.getAnimations().forEach(function (a) {
-      var t = a.effect && a.effect.getComputedTiming();
-      if (t && isFinite(t.endTime)) a.finish();
-    });
-  } catch (e) {}
-  var mark = this;
-  var related = function (el) { return el === mark || mark.contains(el) || el.contains(mark); };
-  var sx = window.scrollX, sy = window.scrollY;
-  var above = new Set();
-  try {
-    mark.scrollIntoView({ block: "center", inline: "center" });
-    var m = mark.getBoundingClientRect();
-    var probe = document.createElement("style");
-    probe.textContent = "*{pointer-events:auto!important}";
-    document.documentElement.appendChild(probe);
-    var stack = document.elementsFromPoint(m.left + m.width / 2, m.top + m.height / 2);
-    probe.remove();
-    for (var i = 0; i < stack.length && !related(stack[i]); i++) above.add(stack[i]);
-  } catch (e) {}
-  window.scrollTo(sx, sy);
-  var mb = mark.getBoundingClientRect();
-  var rx = r.x - window.scrollX, ry = r.y - window.scrollY;
-  var hidden = [];
-  var all = document.querySelectorAll("body *");
-  for (var j = 0; j < all.length; j++) {
-    var el = all[j];
-    if (related(el)) continue;
-    var b = el.getBoundingClientRect();
-    if (!b.width || !b.height || b.right <= rx || b.left >= rx + r.w || b.bottom <= ry || b.top >= ry + r.h) continue;
-    var ground = b.left <= mb.left + 1 && b.top <= mb.top + 1 && b.right >= mb.right - 1 && b.bottom >= mb.bottom - 1;
-    if (ground && !above.has(el)) continue;
-    hidden.push([el, el.style.getPropertyValue("visibility"), el.style.getPropertyPriority("visibility")]);
+    for (const animation of own(Document, "getAnimations")(document)) {
+      const timing = animation.effect && animation.effect.getComputedTiming();
+      if (timing && isFinite(timing.endTime)) animation.finish();
+    }
+  } catch {}
+  // What the mark is in, out of the components too, whose edge contains() does
+  // not see past. A closed one is known from inside alone.
+  const around = new Set();
+  const closed = new Map();
+  const above = (node) => (node instanceof ShadowRoot ? hostOf(node) : (node instanceof Element && slotOf(node)) || parentOf(node));
+  for (let node = above(mark); node && !around.has(node); node = above(node)) {
+    around.add(node);
+    if (node instanceof ShadowRoot) closed.set(hostOf(node), node);
   }
-  hidden.forEach(function (h) { h[0].style.setProperty("visibility", "hidden", "important"); });
-  window.__easybrandkitRestore = function () {
-    hidden.forEach(function (h) {
-      if (h[1]) h[0].style.setProperty("visibility", h[1], h[2]);
-      else h[0].style.removeProperty("visibility");
-    });
-    window.__easybrandkitRestore = null;
+  const treeIn = (el) => innerOf(el) || closed.get(el);
+  const [sx, sy] = [scrollX, scrollY];
+  const over = new Set();
+  // A veil that lets clicks through is named by no list, so everything takes them
+  // meanwhile. By a sheet a script makes, as a page's own rules can forbid a
+  // <style> that comes later.
+  const probe = new CSSStyleSheet();
+  const probed = [];
+  const letHit = (tree) => {
+    const sheets = own(tree === document ? Document : ShadowRoot, "adoptedStyleSheets")(tree);
+    probe.replaceSync("*{pointer-events:auto!important}");
+    sheets.push(probe);
+    probed.push(sheets);
   };
+  try {
+    show(mark, { block: "center", inline: "center", behavior: "instant" });
+    const { left, top, width, height } = boxOf(mark);
+    // A tree's list ends at the mark or at what it is in. In a component's list
+    // stand the elements of the trees around it as well, and a mark put into its
+    // slot is one of them.
+    let looked = 0;
+    const look = (tree) => {
+      if (++looked > ${COMPONENTS_MOST}) return;
+      try {
+        letHit(tree);
+      } catch {}
+      for (const el of (tree === document ? hitsOf : hitsIn)(tree, left + width / 2, top + height / 2)) {
+        const other = treeOf(el) !== tree;
+        if (holds(mark, el) || (other && around.has(el))) return;
+        if (other) continue;
+        const inner = treeIn(el);
+        if (around.has(el)) return inner && around.has(inner) ? look(inner) : undefined;
+        over.add(el);
+        if (inner) look(inner);
+      }
+    };
+    look(document);
+  } catch {}
+  for (const sheets of probed) {
+    const at = sheets.lastIndexOf(probe);
+    if (at >= 0) sheets.splice(at, 1);
+  }
+  scrollTo(sx, sy);
+  const at = boxOf(mark);
+  const [rx, ry] = [r.x - scrollX, r.y - scrollY];
+  const hidden = [];
+  // The whole document, as some covers are put beside its body.
+  const trees = [document];
+  for (const tree of trees) {
+    for (const el of (tree === document ? allOf : allIn)(tree, "*")) {
+      if (holds(mark, el)) continue;
+      const inner = treeIn(el);
+      if (inner) trees.push(inner);
+      const [, styleOf] = styles.find(([type]) => el instanceof type) || [];
+      if (around.has(el) || !styleOf) continue;
+      // What lies above it is hidden whatever its own box is: that of a dialog
+      // is not its backdrop's, and that of a component can have no size. Of the
+      // rest, what is in the cut and is not the ground under the whole mark, and
+      // a pixel or two past the cut too, as a drawing can reach out of its box.
+      if (!over.has(el)) {
+        const b = boxOf(el);
+        if (!b.width || !b.height || b.right <= rx - 2 || b.left >= rx + r.w + 2 || b.bottom <= ry - 2 || b.top >= ry + r.h + 2) continue;
+        if (b.left <= at.left + 1 && b.top <= at.top + 1 && b.right >= at.right - 1 && b.bottom >= at.bottom - 1) continue;
+      }
+      // What is in a component can say that it is visible itself, and a closed one
+      // does not let itself be looked into: there the whole of it is made clear.
+      const style = styleOf(el);
+      for (const [name, value] of over.has(el) || inner || nameOf(el).includes("-") ? [["visibility", "hidden"], ["opacity", "0"]] : [["visibility", "hidden"]]) {
+        hidden.push([style, name, value, style.getPropertyValue(name), style.getPropertyPriority(name)]);
+      }
+    }
+  }
+  // The name stands beside the sign as a text of the link that holds both, as in
+  // <a><svg></svg>Acme</a>, on 7 of 60 makers' sites: no element of its own to
+  // hide, and the cut held its first letter. So the words of all that the mark is
+  // in are made clear, those a gradient draws with that gradient, and the mark's
+  // own keep their look, which they would take from there.
+  const lookOf = (el) => getComputedStyle(el);
+  const change = (style, name, value) => hidden.push([style, name, value, style.getPropertyValue(name), style.getPropertyPriority(name)]);
+  const styleFor = (el) => (styles.find(([type]) => el instanceof type) || [])[1];
+  const words = ["-webkit-text-fill-color", "-webkit-text-stroke-color", "text-shadow"];
+  if (styleFor(mark)) {
+    const look = lookOf(mark);
+    for (const name of words) {
+      const value = look.getPropertyValue(name);
+      change(styleFor(mark)(mark), name, value === look.color ? "currentcolor" : value);
+    }
+  }
+  for (const el of around) {
+    if (!(el instanceof Element) || !styleFor(el)) continue;
+    const style = styleFor(el)(el);
+    for (const name of words) change(style, name, name === "text-shadow" ? "none" : "transparent");
+    change(style, "text-decoration-line", "none");
+    if (/^text(, text)*$/.test(lookOf(el).getPropertyValue("-webkit-background-clip"))) {
+      change(style, "background-image", "none");
+      change(style, "background-color", "transparent");
+    }
+  }
+  window.easybrandkitRestore = () => {
+    for (const [style, name, , value, priority] of hidden) {
+      if (value) style.setProperty(name, value, priority);
+      else style.removeProperty(name);
+    }
+    window.easybrandkitRestore = null;
+  };
+  for (const [style, name, value] of hidden) style.setProperty(name, value, "important");
   return hidden.length;
 }`;
 
 async function isolateMark(cdp, mark, rect) {
   try {
-    const { object } = await cdp.send("DOM.resolveNode", { backendNodeId: mark.backendNodeId });
-    if (!object || !object.objectId) return false;
+    const { object } = await inOwnWorld(cdp, (executionContextId) => cdp.send("DOM.resolveNode", { backendNodeId: mark.backendNodeId, executionContextId }));
+    if (!object || !object.objectId) return;
     await cdp.send("Runtime.callFunctionOn", {
       objectId: object.objectId,
       functionDeclaration: ISOLATE_MARK,
@@ -766,14 +1428,15 @@ async function isolateMark(cdp, mark, rect) {
       returnByValue: true,
     });
     await sleep(150);
-    return true;
   } catch {
-    return false;
+    // The logo is cut as it stands. What was hidden is put back all the same: the
+    // answer alone can have come too late.
   }
 }
 
 async function restorePage(cdp) {
-  await cdp.send("Runtime.evaluate", { expression: "window.__easybrandkitRestore && window.__easybrandkitRestore()" }).catch(() => {});
+  const expression = "window.easybrandkitRestore && window.easybrandkitRestore()";
+  await inOwnWorld(cdp, (contextId) => cdp.send("Runtime.evaluate", { contextId, expression })).catch(() => {});
 }
 
 // A PNG text chunk that names the file a site's logo cut. Tools reading the
@@ -847,127 +1510,75 @@ async function bringIntoView(cdp, mark) {
   return (await metrics(cdp)).scrollY;
 }
 
-// The logo as a vector file, run in a JavaScript world of the kit's own (see
-// inOwnWorld), since a page can change the builtins of its own world and so
-// switch off what is dropped here. With no text, `this` is an inline <svg>:
-// it is copied with the page's styles written onto every part as plain
-// attributes (a class in the site's stylesheet, currentColor and CSS
-// variables resolved to the colors they came to), without the parts the page
-// hides, and with the symbols and gradients it uses from elsewhere in the
-// page. With text, the text is the SVG file an <img> showed, kept as it is.
-// Either way scripts, event handlers and embedded HTML are dropped and links
-// are made absolute.
-const SVG_FILE = `function (text, base) {
-  var NS = "http://www.w3.org/2000/svg";
-  var NOT_DRAWN = /^(defs|symbol|clippath|mask|pattern|marker|lineargradient|radialgradient|filter)$/;
-  var INHERITED = ["fill", "fill-opacity", "fill-rule", "stroke", "stroke-width", "stroke-opacity", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-dasharray", "stroke-dashoffset", "visibility", "clip-rule", "color", "font-family", "font-size", "font-weight", "font-style", "letter-spacing", "text-anchor", "dominant-baseline", "paint-order"];
-  var OWN = { "opacity": "1", "clip-path": "none", "mask": "none", "filter": "none", "stop-color": "rgb(0, 0, 0)", "stop-opacity": "1", "mix-blend-mode": "normal" };
-  var local = function (v) { return String(v).replace(/url\\((["']?)[^"')]*#([^"')]+)\\1\\)/g, "url(#$2)"); };
-  var parts = function (el) { return [el].concat([].slice.call(el.getElementsByTagName("*"))); };
-  var root;
-  if (typeof text === "string") {
-    var doc = new DOMParser().parseFromString(text, "image/svg+xml");
-    root = doc.documentElement;
-    if (!root || root.namespaceURI !== NS || doc.getElementsByTagName("parsererror").length) return "";
-  } else {
-    var source = this;
-    if (!source || source.namespaceURI !== NS) return "";
-    base = document.baseURI;
-    root = source.cloneNode(true);
-    var from = parts(source);
-    var to = parts(root);
-    var unused = function (el) {
-      for (var p = el.parentNode; p && p !== source; p = p.parentNode) if (NOT_DRAWN.test(String(p.localName).toLowerCase())) return true;
-      return false;
-    };
-    // Each part's look goes on as plain attributes (fill="#f7f8f8"), which
-    // tools reading SVG outside a browser understand. A style attribute over
-    // fill="currentColor" left one importer guessing, and Linear's white logo
-    // came out black. The root says where it differs from the SVG defaults,
-    // a group where it differs from its parent, and every shape carries its
-    // own fill and stroke, for readers that skip what the root passes down.
-    var DRAWN = /^(path|rect|circle|ellipse|line|polyline|polygon|text|tspan|textpath|use)$/;
-    var PAINT = /^(fill|stroke)/;
-    var INITIAL = { "fill": "rgb(0, 0, 0)", "fill-opacity": "1", "fill-rule": "nonzero", "stroke": "none", "stroke-width": "1px", "stroke-opacity": "1", "stroke-linecap": "butt", "stroke-linejoin": "miter", "stroke-miterlimit": "4", "stroke-dasharray": "none", "stroke-dashoffset": "0px", "visibility": "visible", "clip-rule": "nonzero", "font-style": "normal", "font-weight": "400", "font-size": "16px", "letter-spacing": "normal", "text-anchor": "start", "dominant-baseline": "auto", "paint-order": "normal" };
-    var TYPE = /^(font-|letter-spacing|text-anchor|dominant-baseline)/;
-    var hex = function (v) {
-      var m = /^rgb\\((\\d+), (\\d+), (\\d+)\\)$/.exec(v);
-      return m ? "#" + [m[1], m[2], m[3]].map(function (n) { return ("0" + Number(n).toString(16)).slice(-2); }).join("") : v;
-    };
-    var hasText = source.getElementsByTagName("text").length > 0;
-    var gone = [];
-    for (var i = 0; i < from.length; i++) {
-      var cs = getComputedStyle(from[i]);
-      if (i > 0 && cs.display === "none" && !unused(from[i])) { gone.push(to[i]); continue; }
-      var up = i > 0 ? getComputedStyle(from[i].parentNode) : null;
-      var look = {};
-      var drawn = i > 0 && DRAWN.test(String(from[i].localName).toLowerCase());
-      INHERITED.forEach(function (prop) {
-        var v = cs.getPropertyValue(prop);
-        if (!v || (TYPE.test(prop) && !hasText)) return;
-        var differs = drawn && PAINT.test(prop) ? INITIAL[prop] !== v : up ? up.getPropertyValue(prop) !== v : prop === "color" || INITIAL[prop] !== v;
-        if (differs) look[prop] = v;
-      });
-      Object.keys(OWN).forEach(function (prop) {
-        var v = cs.getPropertyValue(prop);
-        if (v && v !== OWN[prop]) look[prop] = v;
-      });
-      // What the page set (a class, fill="currentColor", fill="var(--text)")
-      // is replaced by what it came to.
-      INHERITED.concat(Object.keys(OWN)).forEach(function (prop) { to[i].removeAttribute(prop); });
-      [].slice.call(to[i].attributes).forEach(function (at) {
-        if (at.value.indexOf("var(") !== -1) to[i].removeAttribute(at.name);
-      });
-      to[i].removeAttribute("style");
-      Object.keys(look).forEach(function (prop) {
-        var v = hex(local(look[prop]));
-        if (prop === "mix-blend-mode") to[i].setAttribute("style", prop + ":" + v);
-        else to[i].setAttribute(prop, v);
-      });
+// A header that slides away as the page is scrolled down does not always come
+// back once it is at its top again: lumc.nl's stayed at top: -81px there for
+// the 4 s it was watched. So before the walk down the page (see kit.js) the
+// look of what holds the header's marks is noted, each mark's and that of
+// all around it up to the header, as the page shows them to someone who comes
+// to it, and where no mark is in the header after the walk, each of them
+// that looks otherwise is given that look back. Not the boxes that hold the
+// rest of the page too, taller than a header is (see readSnapshot): their
+// height grows as the page loads more. A logo that is still fading in as it is
+// noted is shown whole first, and what hides one that the page is yet to show
+// is not noted. An animation the page holds still stays where it is held: a
+// header can be led by one, a script moving it as the page is scrolled, and at
+// that one's end it is away. It is kept in the kit's own world.
+//
+// What an element has is asked of the browser's own interfaces: a form gives
+// its fields by their names before anything of its own, and the walk up from
+// one with a field named parentElement went on without end.
+const OF_ELEMENT = `
+  const own = (type, name) => Object.getOwnPropertyDescriptor(type.prototype, name).get;
+  const [parentOf, nameOf, isThere, styleOf] = [own(Node, "parentElement"), own(Element, "localName"), own(Node, "isConnected"), own(HTMLElement, "style")];
+  const { getAttribute, getBoundingClientRect, getAnimations } = Element.prototype;`;
+const HEADER_LOOK = ["position", "top", "right", "bottom", "left", "margin-top", "display", "visibility", "opacity", "transform", "translate", "scale", "height", "max-height", "overflow-x", "overflow-y", "clip-path", "z-index"];
+const HEADER_MARKS = 1_000;
+const NOTE_HEADER = `(() => {${OF_ELEMENT}
+  const says = (el, pattern) => ["class", "id"].some((name) => (getAttribute.call(el, name) || "").split(/\\s+/, 200).some((token) => token.length <= 100 && pattern.test(token)));
+  const isHeader = (el) => /^(header|nav)$/.test(nameOf.call(el)) || /^(banner|navigation)$/i.test(getAttribute.call(el, "role") || "") || says(el, ${HEADER_TOKEN});
+  const noted = new Map();
+  for (const mark of [...document.querySelectorAll("img, svg, [class*=logo i], [class*=brand i], [id*=logo i], [id*=brand i]")].slice(0, ${HEADER_MARKS})) {
+    const { width, height, top, bottom, left, right } = getBoundingClientRect.call(mark);
+    if (!(width >= 12 && height >= 10) || bottom <= 0 || top + scrollY > 520 || right <= 0 || left >= innerWidth) continue;
+    const around = [];
+    let header = false;
+    for (let el = mark; el && el !== document.body && getBoundingClientRect.call(el).height <= 400; el = parentOf.call(el)) {
+      around.push(el);
+      header = header || isHeader(el);
     }
-    gone.forEach(function (el) { if (el.parentNode) el.parentNode.removeChild(el); });
-    var box = source.getBoundingClientRect();
-    if (!root.getAttribute("viewBox")) root.setAttribute("viewBox", "0 0 " + box.width + " " + box.height);
-    root.setAttribute("width", String(Math.round(box.width * 100) / 100));
-    root.setAttribute("height", String(Math.round(box.height * 100) / 100));
-    var defs = null;
-    for (var round = 0; round < 5; round++) {
-      var wanted = [];
-      parts(root).forEach(function (el) {
-        [].slice.call(el.attributes).forEach(function (at) {
-          if (/(^|:)href$/.test(at.name) && at.value.charAt(0) === "#") wanted.push(at.value.slice(1));
-          at.value.replace(/url\\(#([^)]+)\\)/g, function (all, id) { wanted.push(id); return all; });
-        });
-      });
-      var added = false;
-      wanted.forEach(function (id) {
-        if (parts(root).some(function (el) { return el.getAttribute("id") === id; })) return;
-        var used = document.getElementById(id);
-        if (!used || used.namespaceURI !== NS) return;
-        if (!defs) { defs = document.createElementNS(NS, "defs"); root.insertBefore(defs, root.firstChild); }
-        defs.appendChild(used.cloneNode(true));
-        added = true;
-      });
-      if (!added) break;
+    if (!header) continue;
+    for (const el of around) {
+      if (noted.has(el)) continue;
+      for (const one of getAnimations.call(el)) if (one.playState === "running" && one.effect && isFinite(one.effect.getComputedTiming().endTime)) one.finish();
+      const look = getComputedStyle(el);
+      noted.set(el, ${JSON.stringify(HEADER_LOOK)}.map((name) => [name, look.getPropertyValue(name)]).filter(([name, value]) => !["display none", "visibility hidden", "opacity 0"].includes(name + " " + value)));
     }
   }
-  parts(root).forEach(function (el) {
-    var name = String(el.localName).toLowerCase();
-    if (/^(script|foreignobject|iframe|object|embed|audio|video|canvas)$/.test(name) || (name === "style" && typeof text !== "string")) {
-      if (el.parentNode) el.parentNode.removeChild(el);
-      return;
-    }
-    [].slice.call(el.attributes).forEach(function (at) {
-      if (/^on/i.test(at.name)) { el.removeAttribute(at.name); return; }
-      if (!/(^|:)href$/.test(at.name) || at.value.charAt(0) === "#") return;
-      var href = at.value;
-      try { href = new URL(at.value, base).href; } catch (e) {}
-      if (/^\\s*(javascript|vbscript):/i.test(href)) { el.removeAttribute(at.name); return; }
-      at.value = href;
-    });
-  });
-  return new XMLSerializer().serializeToString(root);
-}`;
+  globalThis.easybrandkitHeader = noted;
+})()`;
+const HEADER_BACK = `((put) => {${OF_ELEMENT}
+  const changed = [];
+  for (const [el, noted] of globalThis.easybrandkitHeader || []) {
+    const now = getComputedStyle(el);
+    const other = noted.filter(([name, was]) => now.getPropertyValue(name) !== was);
+    if (isThere.call(el) && other.length) changed.push([el, other]);
+  }
+  for (const [el, other] of put ? changed : []) {
+    const style = el instanceof HTMLElement ? styleOf.call(el) : el.style;
+    for (const [name, was] of [["transition", "none"], ["animation", "none"], ...other]) style.setProperty(name, was, "important");
+  }
+  return changed.length;
+})`;
+// A page that does not answer in time, or has moved on, is read as it stands.
+const inHeader = (cdp, expression) =>
+  inOwnWorld(cdp, (contextId) => cdp.send("Runtime.evaluate", { expression, returnByValue: true, contextId }, 5_000)).then(
+    ({ result }) => (result && result.value) || 0,
+    () => 0,
+  );
+const noteHeader = (cdp) => inHeader(cdp, NOTE_HEADER);
+// How many of them look otherwise now, and how many were given their look back.
+const headerAway = (cdp) => inHeader(cdp, `${HEADER_BACK}(false)`);
+const putHeaderBack = (cdp) => inHeader(cdp, `${HEADER_BACK}(true)`);
 
 // The SVG file an <img> showed, as the browser loaded it: no second request,
 // and nothing fetched from here at an address the page gave. "" when the
@@ -985,49 +1596,51 @@ async function svgSource(cdp, src) {
   }
 }
 
-// An SVG file's comments, CDATA sections and tags, each tag with its name and
-// its attributes: a value in quotes can hold a ">".
-const SVG_PART = /<!--[\s\S]*?(?:-->|$)|<!\[CDATA\[[\s\S]*?(?:\]\]>|$)|<([^\s/>"'!?][^\s/>"']*)((?:[^>"']+|"[^"]*"|'[^']*')*)/g;
-
-// Whether an SVG file still holds a script element or an event handler. What
-// comes back from the page is still the page's, so the file is read here too,
-// where nothing of the page's can change the answer. Only tags count: a
-// logo's title or a picture embedded in it can hold the same letters.
-function holdsCode(svg) {
-  for (const [, name, attrs] of svg.matchAll(SVG_PART)) {
-    if (!name) continue;
-    if (name.slice(name.lastIndexOf(":") + 1).toLowerCase() === "script") return true;
-    if (/(^|[\s/])on[a-z]+\s*=/i.test(attrs.replace(/"[^"]*"|'[^']*'/g, " "))) return true;
-  }
-  return false;
-}
-
-// Writes the mark's vector as file in dir when the page draws it as SVG (an
-// inline <svg>, or an <img> of an SVG file). The file name, or "".
+// The mark's vector when the page draws it as SVG (an inline <svg>, or an
+// <img> of an SVG file), cleaned by the first step of svgclean.js, SVG_FILE.
+// That runs in a JavaScript world of the kit's own (see inOwnWorld), since a
+// page can change the builtins of its own world and so switch off what is
+// dropped there. svg is "" where there is none, and why the word SVG_FILE
+// gives for it where the drawing itself is the reason, else "".
 const SVG_LIMIT = 2_000_000;
-async function saveVector(cdp, mark, dir, file) {
-  if (mark.kind !== "svg" && mark.kind !== "img") return "";
+async function vectorOf(cdp, mark) {
+  const none = { svg: "", why: "" };
+  if (mark.kind !== "svg" && mark.kind !== "img") return none;
   try {
     const text = mark.kind === "img" ? await svgSource(cdp, mark.src) : null;
-    if (text === "" || (text && text.length > SVG_LIMIT)) return "";
+    if (text === "" || (text && text.length > SVG_LIMIT)) return none;
     const { object } = await inOwnWorld(cdp, (executionContextId) => cdp.send("DOM.resolveNode", { backendNodeId: mark.backendNodeId, executionContextId }));
-    if (!object || !object.objectId) return "";
+    if (!object || !object.objectId) return none;
     const { result } = await cdp.send("Runtime.callFunctionOn", {
       objectId: object.objectId,
       functionDeclaration: SVG_FILE,
-      arguments: [{ value: text }, { value: mark.src || "" }],
+      arguments: [{ value: text }],
       returnByValue: true,
+      awaitPromise: true,
     });
-    const svg = String((result && result.value) || "");
-    if (!svg.startsWith("<svg") || svg.length > SVG_LIMIT || holdsCode(svg)) return "";
-    fs.writeFileSync(path.join(dir, file), svg + "\n");
-    return file;
-  } catch (err) {
-    // A file that cannot be written fails the run: what it has of the file
-    // would otherwise go into the kit.
-    if (err.syscall) throw err;
-    return "";
+    // As it is written, so the checks read what the file holds: with no
+    // control character and nothing unseen raw in it (see text.js xmlText),
+    // where Chrome's serializer wrote a page's escapes raw into a logo's
+    // title and text, which a terminal ran where the file was shown.
+    const svg = xmlText(String((result && result.value) || ""));
+    const why = Object.hasOwn(WHY_NONE, svg) ? svg : svg.startsWith("<svg") && svg.length <= SVG_LIMIT && holdsCode(svg) ? "unknown" : "";
+    return why || !svg.startsWith("<svg") || svg.length > SVG_LIMIT ? { svg: "", why } : { svg, why };
+  } catch {
+    return none;
   }
+}
+
+// Writes the mark's vector (vectorOf()) as file in dir: the file name, or ""
+// for none, and in notes why there is none where the drawing says so, with
+// easybrandkit named: in a brand kit's own files "this kit" would be the
+// brand's. A file that cannot be written fails the run: what it has of the
+// file would otherwise go into the kit.
+async function saveVector(cdp, mark, dir, file, notes = [], vector = null) {
+  const { svg, why } = vector || (await vectorOf(cdp, mark));
+  if (why) notes.push(`${file.replace(/\.svg$/, ".png")} has no vector beside it: ${WHY_NONE[why].replace("this kit", "easybrandkit")}.`);
+  if (!svg) return "";
+  fs.writeFileSync(path.join(dir, file), svg + "\n", { flag: "wx" });
+  return file;
 }
 
 // Whether an <img> mark shows its picture: one whose picture did not load,
@@ -1059,8 +1672,9 @@ async function pictureShown(cdp, mark) {
 const CAME = "function () { return this.complete && this.naturalWidth > 0; }";
 const pictureCame = async (cdp, copy) => (await askPicture(cdp, copy, CAME)) === true;
 
-// Each mark with a margin of its real background, scaled so the short side
-// reaches 240 px and the long side about 1000 px (at most 8x). The files are
+// Each mark with a margin of its real background (12 px, or as much of it as holds
+// that alone), scaled so the short side reaches 240 px and the long side about
+// 1000 px (at most 8x). The files are
 // logo-01.png, logo-02.png … in dir, in the order of the marks, with
 // logo-01.svg next to a mark the page draws as SVG. An <img> whose picture
 // did not load is no mark: the first copy of its picture file on the page
@@ -1069,9 +1683,14 @@ const pictureCame = async (cdp, copy) => (await askPicture(cdp, copy, CAME)) ===
 // did not load (see kit.js readPage). Without the copy, on Chrome 155, a
 // logo whose header picture's request failed and whose footer copy, marked
 // lazy, came on a later request was missing from the kit, which said that
-// no logo was found on the page.
-async function captureLogos(cdp, marks, dir, pageWidth, pageHeight, unshown = []) {
+// no logo was found on the page. Why a mark drawn as SVG has no vector goes
+// into notes, for the kit's own. A mark that is one saved already is left out
+// (savedBefore()): it leaves no file and no note, and stands in seen alone,
+// which holds every logo found in the order of the marks, as the brand's name
+// and the logo's color are read from all of them (see kit.js readPage).
+async function captureLogos(cdp, marks, dir, pageWidth, pageHeight, unshown = [], notes = [], seen = []) {
   const written = [];
+  const kept = { dir, written, seen, notes, drawn: [] };
   await cdp.send("DOM.getDocument", { depth: 0 });
   for (const own of marks) {
     let mark = own;
@@ -1088,55 +1707,81 @@ async function captureLogos(cdp, marks, dir, pageWidth, pageHeight, unshown = []
         continue;
       }
     }
-    const before = written.length;
-    await cutOut(cdp, mark, dir, pageWidth, pageHeight, written);
-    if (mark !== own && written.length === before && own.src) unshown.push(own.src);
+    const before = seen.length;
+    await cutOut(cdp, mark, pageWidth, pageHeight, kept);
+    if (mark !== own && seen.length === before && own.src) unshown.push(own.src);
   }
   return written;
 }
 
-// The mark cut out as captureLogos says, added to written, or nothing when
-// it gives no logo.
-async function cutOut(cdp, mark, dir, pageWidth, pageHeight, written) {
+// Whether a logo is one saved before it: its vector is the same, byte for
+// byte, on a ground of the same kind, light or dark, or, where it has none,
+// its cut is. The first one stays, so the header's before the footer's. On
+// the other kind of ground the cut shows the mark there, and it is saved. So
+// is one on a solid ground after one over a picture, whose cut holds a part
+// of that picture. drawn is the vector and the cut of each logo saved, by its
+// place in written.
+function savedBefore(logo, svg, png, written, drawn) {
+  return drawn.some((had, k) => {
+    if (!svg) return !had.svg && had.png.equals(png);
+    return had.svg === svg && isDark(written[k].background) === isDark(logo.background) && !(written[k].onPicture && !logo.onPicture);
+  });
+}
+
+// The mark cut out as captureLogos says, added to seen, and to written with
+// its files unless it was saved before, or nothing when it gives no logo.
+async function cutOut(cdp, mark, pageWidth, pageHeight, { dir, written, seen, notes, drawn }) {
   const scrollY = await bringIntoView(cdp, mark);
   const box = await restingBox(cdp, mark, scrollY);
   if (!box) return;
-  const x = Math.max(0, box.x - LOGO_MARGIN);
-  const y = Math.max(0, box.y - LOGO_MARGIN);
-  const width = Math.min(pageWidth - x, box.w + 2 * LOGO_MARGIN);
-  const height = Math.min(pageHeight - y, box.h + 2 * LOGO_MARGIN);
+  const within = (margin) => {
+    const x = Math.max(0, box.x - margin);
+    const y = Math.max(0, box.y - margin);
+    const width = Math.min(pageWidth - x, box.w + 2 * margin);
+    const height = Math.min(pageHeight - y, box.h + 2 * margin);
+    return { x, y, width, height, scale: Math.min(8, Math.max(2, 240 / height, 1000 / width)) };
+  };
+  const take = async (margin) => {
+    const at = within(margin);
+    const shot = await capture(cdp, at.x, at.y, at.width, at.height, at.scale);
+    const png = tagPng(Buffer.from(shot.data || "", "base64"), "Source", "easybrandkit logo");
+    if (png.length < 33) return null;
+    // What the cut sits on, read from its own pixels along the sides where
+    // the margin is whole.
+    const ground = groundOf(png, Math.round(Math.min(4, margin) * at.scale), {
+      top: box.y - margin >= 0,
+      left: box.x - margin >= 0,
+      bottom: box.y + box.h + margin <= pageHeight,
+      right: box.x + box.w + margin <= pageWidth,
+    });
+    return { png, ground, onPicture: Boolean(ground && !ground.solid), at };
+  };
+  const { x, y, width, height } = within(LOGO_MARGIN);
   if (!(width > 0 && height > 0)) return;
-  const scale = Math.min(8, Math.max(2, 240 / height, 1000 / width));
-  const isolated = await isolateMark(cdp, mark, { x, y, w: width, h: height });
-  let shot;
+  await isolateMark(cdp, mark, { x, y, w: width, h: height });
+  let cut;
   try {
-    shot = await capture(cdp, x, y, width, height, scale);
+    cut = await take(LOGO_MARGIN);
+    // A mark in the page body on a picture is an event's or a campaign's lockup
+    // (Stripe Sessions, white over a photo), not the brand's logo.
+    if (!cut || (cut.onPicture && mark.where === "page")) return;
+    // A header no higher than its logo, a round bar over a picture: the margin held
+    // a piece of what ends there, and the ground was that picture's.
+    const margin = evenMargin(cut.png, cut.at, box);
+    if (margin >= MARGIN_LEAST && margin < LOGO_MARGIN) cut = (await take(margin)) || cut;
   } finally {
-    if (isolated) await restorePage(cdp);
+    await restorePage(cdp);
   }
-  const png = tagPng(Buffer.from(shot.data || "", "base64"), "Source", "easybrandkit logo");
-  if (png.length < 33) return;
-  // What the cut sits on, read from its own pixels along the sides where
-  // the margin is whole. A mark in the page body on a picture is an event's
-  // or a campaign's lockup (Stripe Sessions, white over a photo), not the
-  // brand's logo. A header or footer logo over a hero picture stays, but
-  // the color that is not the ground could be the picture's as well as
-  // the logo's, so it gives no logo color.
-  const ground = groundOf(png, Math.round(4 * scale), {
-    top: box.y - LOGO_MARGIN >= 0,
-    left: box.x - LOGO_MARGIN >= 0,
-    bottom: box.y + box.h + LOGO_MARGIN <= pageHeight,
-    right: box.x + box.w + LOGO_MARGIN <= pageWidth,
-  });
-  const onPicture = Boolean(ground && !ground.solid);
-  if (onPicture && mark.where === "page") return;
+  // A header or footer logo over a hero picture stays, but the color that is not
+  // the ground could be the picture's as well as the logo's, so it gives no logo
+  // color.
+  const { png, ground, onPicture } = cut;
   const background = ground ? ground.hex : mark.background;
   const color = onPicture ? "" : logoInk(png, background);
   const file = `logo-${String(written.length + 1).padStart(2, "0")}.png`;
-  fs.writeFileSync(path.join(dir, file), png);
-  written.push({
+  const logo = {
     file,
-    svg: await saveVector(cdp, mark, dir, file.replace(/\.png$/, ".svg")),
+    svg: "",
     where: mark.where,
     kind: mark.kind,
     background,
@@ -1146,7 +1791,16 @@ async function cutOut(cdp, mark, dir, pageWidth, pageHeight, written) {
     color,
     src: mark.src,
     alt: mark.alt,
-  });
+  };
+  const vector = await vectorOf(cdp, mark);
+  // The vector of a header's logo is worth having where its cut shows nothing.
+  if ((!vector.svg || mark.where === "page") && isBlank(png)) return;
+  seen.push(logo);
+  if (savedBefore(logo, vector.svg, png, written, drawn)) return;
+  fs.writeFileSync(path.join(dir, file), png, { flag: "wx" });
+  logo.svg = await saveVector(cdp, mark, dir, file.replace(/\.png$/, ".svg"), notes, vector);
+  written.push(logo);
+  drawn.push({ svg: vector.svg, png });
 }
 
 // The pixels of a PNG as Chrome writes it: 8-bit RGB or RGBA, not
@@ -1194,6 +1848,122 @@ function decodePng(png) {
     }
   }
   return { width, height, pixel: (x, y) => pixels.subarray(y * stride + x * channels, y * stride + x * channels + 3) };
+}
+
+// How much of a picture, from 0 to 1, is the color most of it has: 1 for one that
+// cannot be read. open: a row of points, across of them on each line over the whole
+// picture, "1" for each that is to count. They alone are looked at where they are a
+// tenth of all or more.
+function oneColor(png, open = "", across = 1) {
+  let image;
+  try {
+    image = decodePng(png);
+  } catch {
+    return 1;
+  }
+  if (!image) return 1;
+  const down = open.length / across;
+  const points = [...open].flatMap((one, i) => (one === "1" ? [[Math.floor((((i % across) + 0.5) * image.width) / across), Math.floor(((Math.floor(i / across) + 0.5) * image.height) / down)]] : []));
+  const looked = open && points.length >= open.length / 10 ? points : Array.from({ length: image.width * image.height }, (_, i) => [i % image.width, Math.floor(i / image.width)]);
+  const counts = new Map();
+  for (const [x, y] of looked) {
+    const [r, g, b] = image.pixel(x, y);
+    const color = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3);
+    counts.set(color, (counts.get(color) || 0) + 1);
+  }
+  return Math.max(0, ...counts.values()) / looked.length;
+}
+
+// How much of a picture, from 0 to 1, has an edge in it: of each two points beside or below
+// each other on a grid over it, those with a pixel between them that is another than the
+// next by more than it is on a ground that goes softly from one color to another. open:
+// as above, and not empty. With fewer than a tenth of them, all count.
+const EDGE = 8;
+function edgesIn(png, open, across) {
+  let image;
+  try {
+    image = decodePng(png);
+  } catch {
+    return 0;
+  }
+  if (!image) return 0;
+  const { width, height } = image;
+  const down = open.length / across;
+  const all = open.split("1").length - 1 < open.length / 10;
+  const counts = (i) => i < open.length && (all || open[i] === "1");
+  const placeOf = (i) => [Math.floor((((i % across) + 0.5) * width) / across), Math.floor(((Math.floor(i / across) + 0.5) * height) / down)];
+  const far = (x, y, x2, y2) => {
+    const other = image.pixel(x2, y2);
+    return image.pixel(x, y).some((value, k) => Math.abs(value - other[k]) > EDGE);
+  };
+  const edge = ([x, y], [x2, y2]) => {
+    for (const on = x === x2 ? [0, 1] : [1, 0]; x < x2 || y < y2; x += on[0], y += on[1]) if (far(x, y, x + on[0], y + on[1])) return true;
+    return false;
+  };
+  let [pairs, found] = [0, 0];
+  for (let i = 0; i < open.length; i++) {
+    for (const other of (i + 1) % across ? [i + 1, i + across] : [i + across]) {
+      if (!counts(i) || !counts(other)) continue;
+      pairs++;
+      if (edge(placeOf(i), placeOf(other))) found++;
+    }
+  }
+  return pairs ? found / pairs : 0;
+}
+
+// How much of a picture, from 0 to 1, is another than it was on one before it: of the
+// fields of a grid over both, those with a pixel that differs by more than a still one
+// does. open: as above. Null where the two are not of one size.
+const STILL = 2;
+function changedIn(png, before, open, across) {
+  let pair;
+  try {
+    pair = [decodePng(png), decodePng(before)];
+  } catch {
+    return null;
+  }
+  const [now, was] = pair;
+  if (!now || !was || now.width !== was.width || now.height !== was.height) return null;
+  const { width, height } = now;
+  const down = open.length / across;
+  const all = open.split("1").length - 1 < open.length / 10;
+  const counted = [...open].flatMap((one, i) => (all || one === "1" ? [i] : []));
+  const far = (x, y) => {
+    const then = was.pixel(x, y);
+    return now.pixel(x, y).some((value, k) => Math.abs(value - then[k]) > STILL);
+  };
+  const others = new Set();
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (far(x, y)) others.add(Math.floor((x * across) / width) + across * Math.floor((y * down) / height));
+  return counted.filter((i) => others.has(i)).length / counted.length;
+}
+
+// Whether a cut shows nothing but its ground, a color or one that runs into
+// another: what stood there had faded out for the next of a row, or is as white
+// as the page. A drawing of any kind has edges, where the color a few pixels on
+// is another one.
+const EDGE_AWAY = 8;
+const EDGE_LEAST = 24;
+const EDGES_FEW = 0.0005;
+function isBlank(png) {
+  let image;
+  try {
+    image = decodePng(png);
+  } catch {
+    return false;
+  }
+  if (!image) return false;
+  let left = (image.width * image.height * EDGES_FEW) / 4;
+  for (let y = 0; y < image.height; y += 2) {
+    for (let x = 0; x < image.width; x += 2) {
+      const [r, g, b] = image.pixel(x, y);
+      for (const [nx, ny] of [[x + EDGE_AWAY, y], [x, y + EDGE_AWAY]]) {
+        if (nx >= image.width || ny >= image.height) continue;
+        const [nr, ng, nb] = image.pixel(nx, ny);
+        if (Math.abs(r - nr) + Math.abs(g - ng) + Math.abs(b - nb) >= EDGE_LEAST && --left < 0) return false;
+      }
+    }
+  }
+  return true;
 }
 
 // The color a logo is drawn in: the most common color of the cut that is
@@ -1264,4 +2034,54 @@ function groundOf(png, band, sides = { top: true, right: true, bottom: true, lef
   return { hex: "#" + middle.map((v) => v.toString(16).padStart(2, "0")).join(""), solid: near >= samples.length * 0.9 };
 }
 
-module.exports = { findLogos, readSnapshot, captureLogos, saveVector, readWords, brandLink, brandTokens, tagPng, logoInk, groundOf, CHALLENGE_TITLE, LOADED };
+// The widest margin around a mark, in whole pixels of the page, that holds nothing
+// but its ground, as its cut with LOGO_MARGIN shows it: each pixel further out the
+// ground goes on without a step, along all four sides and from one to the next,
+// and so does the last row of pixels. 0 where it does not even right beside the
+// mark: one over a picture or a pattern, or whose own shadow goes past its box. A
+// side that the page cuts short counts as far as it goes.
+function evenMargin(png, { x, y, scale }, box) {
+  let image;
+  try {
+    image = decodePng(png);
+  } catch {
+    return 0;
+  }
+  if (!image) return 0;
+  const { width, height } = image;
+  const step = Math.max(1, Math.round(scale));
+  const differ = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2])) > GROUND_STEP;
+  // The colors along the sides of the box that lies so far around the mark's, each
+  // a pixel of the page from the next. A side off the cut is not there.
+  const around = (far) => {
+    const put = (at, size) => Math.min(size - 1, Math.max(0, Math.floor(at * scale)));
+    const [left, right] = [put(box.x - far - x, width), put(box.x + box.w + far - x, width)];
+    const [top, bottom] = [put(box.y - far - y, height), put(box.y + box.h + far - y, height)];
+    const along = (from, to, pixel) => {
+      const line = [];
+      for (let at = from; at <= to; at += step) line.push([...pixel(at)]);
+      return line;
+    };
+    return [
+      box.y - far >= y && along(left, right, (at) => image.pixel(at, top)),
+      (box.y + box.h + far - y) * scale < height + 1 && along(left, right, (at) => image.pixel(at, bottom)),
+      box.x - far >= x && along(top, bottom, (at) => image.pixel(left, at)),
+      (box.x + box.w + far - x) * scale < width + 1 && along(top, bottom, (at) => image.pixel(right, at)),
+    ];
+  };
+  const seen = [];
+  for (let half = 1; half <= 2 * LOGO_MARGIN; half++) {
+    const sides = around(half / 2);
+    const even = sides.every((side, k) => {
+      if (!side) return true;
+      // The side a pixel closer to the mark begins a pixel later.
+      const closer = half > 2 && seen[half - 3][k];
+      return !side.some((color, i) => i > 0 && differ(color, side[i - 1])) && !(closer && closer.some((color, i) => differ(color, side[Math.min(side.length - 1, i + 1)])));
+    });
+    if (!even) return Math.floor((half - 1) / 2);
+    seen.push(sides);
+  }
+  return LOGO_MARGIN;
+}
+
+module.exports = { STYLES, findLogos, readSnapshot, noteHeader, headerAway, putHeaderBack, captureLogos, saveVector, readWords, brandLink, brandTokens, tagPng, logoInk, isBlank, oneColor, edgesIn, changedIn, groundOf, CHALLENGE_TITLE, LOADED };

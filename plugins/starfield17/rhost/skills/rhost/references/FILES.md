@@ -6,25 +6,27 @@ Prefer these operations over `rhost exec` with `cat`, `sed`, `grep`, or shell he
 
 ## Everyday CLI editing
 
+Plain `fs read` prints the text page and warns on stderr if more bytes remain. Successful reads, writes and patches record the whole-file hash in the same best-effort caller ledger with or without `--json`. Use `--json` for an explicit full hash, continuation, per-file `read-many` results or recovery decisions.
+
 Both `fs write` and `fs patch` read from stdin by default (implicit `--from -` / `--patch -`, up to 8 MiB), so you do not need local scratch files. Always quote a leading `~` so your local shell does not expand it.
 
 ```bash
-# Read bounded UTF-8 text (defaults: --start 1 --lines 200 --max-bytes 8192)
-rhost fs read gpu '~/work/example.txt' --json
-
 # Create a new file from stdin (default mode: 0600; --parents creates missing dirs)
-rhost fs write gpu '~/work/example.txt' --create --parents --json << 'EOF'
+rhost fs write gpu '~/work/example.txt' --create --parents << 'EOF'
 line 1
 line 2
 EOF
 
+# Read bounded UTF-8 text (defaults: --start 1 --lines 200 --max-bytes 8192)
+rhost fs read gpu '~/work/example.txt'
+
 # Patch an existing file using the hash already cached by your prior fs read
-rhost fs patch gpu '~/work/example.txt' --json << 'EOF'
+rhost fs patch gpu '~/work/example.txt' << 'EOF'
 {"edits":[{"old":"line 2\n","new":"updated line 2\n"}]}
 EOF
 
 # Replace an existing file (omitting --if-hash uses the last observed hash)
-printf 'line 1\nmodified line 2\n' | rhost fs write gpu '~/work/example.txt' --json
+printf 'line 1\nmodified line 2\n' | rhost fs write gpu '~/work/example.txt'
 ```
 
 Key editing rules:
@@ -32,7 +34,7 @@ Key editing rules:
 - **Compare-and-swap (CAS) by default**: modifying an existing file requires an observed whole-file SHA-256—either automatically from the local caller ledger (populated by `fs read`, `fs read-many`, or `fs search`) or explicitly via `--if-hash <sha256>`. If neither is present, `rhost` refuses locally with `PRECONDITION_REQUIRED` before opening SSH.
 - **Creating vs. replacing**: pass `--create` only to create a missing file (no hash needed). A patch cannot insert into an empty file; use a hash-guarded `fs write` instead.
 - **Permissions and symlinks**: `--mode` accepts 3 or 4 octal digits (new files default to `0600`; replacements preserve existing permissions when omitted). Editing targets exact regular files and refuses symlinks in any path component (`INVALID_TARGET`).
-- **Limits**: `--max-bytes` defaults to 8 KiB (capped at 8 MiB); out-of-range values fail with `USAGE_ERROR`. For images, `fs read --format auto` detects PNG, JPEG, GIF, and WebP (2 MiB default, 8 MiB max, returned as base64); `--format image` requires a recognized image.
+- **Limits** — `--max-bytes` defaults to 8 KiB for text (8 MiB maximum). For images, `fs read --format auto` detects PNG, JPEG, GIF and WebP (2 MiB default, 8 MiB maximum). Redirect binary stdout to a file or use `--json` for base64. `--format image` requires a recognized image.
 
 ### Patch document
 
@@ -50,10 +52,10 @@ Line-range patch document (copy `data.sha256` from `fs read --json`, or omit `"s
 Apply from a file or stdin:
 
 ```bash
-rhost fs patch gpu '~/work/example.txt' --patch ./patch.json --json
+rhost fs patch gpu '~/work/example.txt' --patch ./patch.json
 
 # Exact-text replacement patch (recommended for coding agents):
-rhost fs patch gpu '~/work/example.txt' --json << 'EOF'
+rhost fs patch gpu '~/work/example.txt' << 'EOF'
 {
   "sha256": "<sha256-from-read>",
   "edits": [{"old": "modified line 2\n", "new": "gamma\n"}]
@@ -73,7 +75,7 @@ Use `rhost_read`, `rhost_find`, and `rhost_edit` when MCP is connected:
 
 - `rhost_edit` with `action: "write"` takes inline UTF-8 `content` (plus `create: true` for new files).
 - Explicit `if_hash` overrides the local caller ledger; omitting both on an existing file returns `PRECONDITION_REQUIRED` before SSH.
-- Successful edits return the new `sha256`, which you can chain directly into the next edit. Even on errors, inspect `error.mutation` before retrying; see [RECOVERY.md](RECOVERY.md).
+- Successful edits show a short receipt. Use `structuredContent.data.sha256` for an explicit guard or let the ledger supply it. On errors inspect `error.mutation` and `error.recovery` before retrying. See [RECOVERY.md](RECOVERY.md).
 
 ## Finding, searching, and reading multiple files
 
@@ -83,12 +85,12 @@ Use `rhost_read`, `rhost_find`, and `rhost_edit` when MCP is connected:
 - **`fs.search`** finds literal text matches and returns per-file SHA-256 hashes from the exact observed bytes—valid directly for subsequent CAS edits.
 - **`fs.read_many`** reads up to 64 explicit `paths` under a single aggregate `max_bytes` budget. `data.items[]` keeps input order with per-file results/errors; `unread` lists paths skipped due to budget. Each hash is an individual file observation, not a workspace snapshot.
 
-CLI entry points take a JSON params document (`--from params.json` or stdin):
+CLI entry points take a JSON params document (`--from params.json`, or `--from -` for inline stdin):
 
 ```bash
-rhost fs find gpu --from params.json --json
-rhost fs search gpu --from params.json --json
-rhost fs read-many gpu --from params.json --json
+printf '{"root":"~/work"}\n' | rhost fs find gpu --from - --json
+printf '{"root":"~/work","pattern":"TODO"}\n' | rhost fs search gpu --from - --json
+printf '{"paths":["~/work/a.toml","~/work/b.toml"]}\n' | rhost fs read-many gpu --from - --json
 ```
 
 Collection pagination and bounds:

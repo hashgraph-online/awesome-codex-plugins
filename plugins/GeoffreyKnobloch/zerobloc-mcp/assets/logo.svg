@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="ZeroBloc MCP emblem">
+  <defs>
+    <linearGradient id="zbGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF3B0"/>
+      <stop offset="50%" stop-color="#FFD700"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <linearGradient id="zbObs" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#171923"/>
+      <stop offset="100%" stop-color="#070709"/>
+    </linearGradient>
+  </defs>
+  <polygon points="36,8 92,8 120,36 120,92 92,120 36,120 8,92 8,36" fill="url(#zbObs)" stroke="url(#zbGold)" stroke-width="5"/>
+  <polygon points="64,24 98,44 98,84 64,104 30,84 30,44" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linejoin="round" opacity="0.92"/>
+  <path d="M64,24 L64,64 M64,64 L98,44 M64,64 L30,44 M64,64 L64,104" stroke="#FFFFFF" stroke-width="2.5" opacity="0.38"/>
+  <polygon points="64,42 82,64 64,86 46,64" fill="url(#zbGold)"/>
+  <line x1="22" y1="106" x2="106" y2="22" stroke="url(#zbGold)" stroke-width="5" stroke-linecap="round"/>
+</svg>
+

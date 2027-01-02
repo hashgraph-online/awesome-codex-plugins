@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- Deep obsidian-midnight gradient background -->
+    <linearGradient id="bg" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="55%" stop-color="#0B1120"/>
+      <stop offset="100%" stop-color="#060A14"/>
+    </linearGradient>
+
+    <!-- Radial glows -->
+    <radialGradient id="glowTop" cx="690" cy="300" r="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#14B8A6" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="#0EA5E9" stop-opacity="0.10"/>
+      <stop offset="100%" stop-color="#0B1120" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="glowCore" cx="395" cy="512" r="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0B1120" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Spine gradient -->
+    <linearGradient id="spine" x1="336" y1="220" x2="336" y2="804" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#CBD5E1"/>
+    </linearGradient>
+
+    <!-- Active route gradient -->
+    <linearGradient id="activeRoute" x1="380" y1="512" x2="700" y2="265" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+
+    <!-- Superseded branch gradient -->
+    <linearGradient id="retiredRoute" x1="380" y1="520" x2="690" y2="755" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#64748B"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+
+    <!-- Soft drop shadow / glow for active branch -->
+    <filter id="tealGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="14" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- Subtle engineering grid -->
+    <pattern id="grid" width="64" height="64" patternUnits="userSpaceOnUse">
+      <path d="M 64 0 L 0 0 0 64" fill="none" stroke="#94A3B8" stroke-opacity="0.055" stroke-width="1.5"/>
+    </pattern>
+  </defs>
+
+  <!-- Full-bleed background -->
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#grid)"/>
+  <rect width="1024" height="1024" fill="url(#glowTop)"/>
+  <rect width="1024" height="1024" fill="url(#glowCore)"/>
+
+  <!-- Stacked plain-Markdown document planes -->
+  <rect x="176" y="186" width="584" height="686" rx="64" fill="#1E293B" fill-opacity="0.28" stroke="#94A3B8" stroke-opacity="0.16" stroke-width="4"/>
+  <rect x="220" y="142" width="584" height="686" rx="64" fill="#0F172A" fill-opacity="0.72" stroke="#38BDF8" stroke-opacity="0.24" stroke-width="4.5"/>
+
+  <!-- Subtle Markdown frontmatter / heading indicator bars top-left of card -->
+  <rect x="282" y="192" width="92" height="14" rx="7" fill="#38BDF8" fill-opacity="0.35"/>
+  <rect x="392" y="192" width="54" height="14" rx="7" fill="#94A3B8" fill-opacity="0.22"/>
+
+  <!-- Superseded (lower-right) branch of K -->
+  <path d="M 382 522 L 674 736"
+        fill="none"
+        stroke="url(#retiredRoute)"
+        stroke-width="76"
+        stroke-linecap="round"/>
+
+  <!-- Active (upper-right) routed branch of K with glow -->
+  <path d="M 382 504 L 680 282"
+        fill="none"
+        stroke="url(#activeRoute)"
+        stroke-width="84"
+        stroke-linecap="round"
+        filter="url(#tealGlow)"/>
+
+  <!-- Left vertical Markdown spine of K -->
+  <path d="M 356 266 L 356 760"
+        fill="none"
+        stroke="url(#spine)"
+        stroke-width="88"
+        stroke-linecap="round"/>
+
+  <!-- Central Decision Gate hub -->
+  <circle cx="382" cy="512" r="70" fill="#0B1120"/>
+  <circle cx="382" cy="512" r="48" fill="#F8FAFC"/>
+  <circle cx="382" cy="512" r="22" fill="#0EA5E9"/>
+
+  <!-- Active target node (cited active page) -->
+  <circle cx="680" cy="282" r="58" fill="#0B1120"/>
+  <circle cx="680" cy="282" r="38" fill="#2DD4BF" filter="url(#tealGlow)"/>
+  <circle cx="680" cy="282" r="14" fill="#ECFEFF"/>
+
+  <!-- Superseded / retired endpoint node (hollow ring) -->
+  <circle cx="674" cy="736" r="46" fill="#0B1120" stroke="#64748B" stroke-width="18"/>
+</svg>

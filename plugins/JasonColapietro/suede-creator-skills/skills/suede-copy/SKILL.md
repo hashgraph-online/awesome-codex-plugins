@@ -1,6 +1,6 @@
 ---
 name: suede-copy
-description: "Use when asked \"rewrite this landing page\" or to write, sharpen or retune conversion copy, public explainers and agent-facing docs across surfaces. Suede applies voice, frameworks, labeled variants, answer-first SEO/AEO, evidence boundaries and a 70-point ship score. NOT FOR: a standalone anti-slop pass (use suede-deslop), high-stakes research orchestration (use suede-ship-copy), visual design (use suede-design), or scored SEO audits (use suede-seo-audit)."
+description: "Use when asked \"rewrite this landing page\" or to write, sharpen or retune conversion copy, public explainers and agent-facing docs across surfaces. Suede applies voice, frameworks, labeled variants, answer-first SEO/AEO, evidence boundaries and a 70-point ship score. NOT FOR: a story post, founder story or case study (use suede-storytelling), a standalone anti-slop pass (use suede-deslop), high-stakes research orchestration (use suede-ship-copy), visual design (use suede-design), or scored SEO audits (use suede-seo-audit)."
 metadata:
   display-name: "Suede Copy Skills"
 ---
@@ -374,11 +374,12 @@ Never wait on that answer to finish.
   suede-deslop
 - One high-stakes public piece that needs research, a claim audit, and
   adversarial review → suede-ship-copy
+- A founder story, story post or case study → suede-storytelling
 - The words ship inside a layout, restyle, or design build → suede-design
 - Scored SEO, AEO, or GEO audit, schema, or ranking plan → suede-seo-audit; A-F
   page grade before launch → suede-visibility-grader
 - Words are done but the page still does not convert → suede-site-alchemy
-- Approved copy needs packaging for release → suede-launch-packaging
+- Approved copy needs packaging for release → release preparation
 
 ## Worked contract
 

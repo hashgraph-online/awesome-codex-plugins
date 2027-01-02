@@ -1,6 +1,6 @@
 {
   "name": "launch-film",
-  "version": "0.3.5",
+  "version": "0.7.1",
   "description": "A launch film from a website or an App Store page: its real logo, colors, fonts and screens, rendered locally with Chrome and ffmpeg.",
   "license": "MIT",
   "author": "Emin Budak",
@@ -11,8 +11,9 @@
     "bin/",
     "src/",
     "assets/",
-    "skills/",
-    "THIRD_PARTY.md"
+    "skills",
+    "THIRD_PARTY.md",
+    "cordis.patch.yml"
   ],
   "engines": {
     "node": ">=22"
@@ -25,11 +26,16 @@
     "launch",
     "motion-design",
     "agent-skill",
+    "skills",
     "claude-code",
     "codex",
     "cursor",
     "ffmpeg",
-    "chrome"
+    "chrome",
+    "pi-package",
+    "tanstack-intent",
+    "dsh-plugin",
+    "deepseek-harness"
   ],
   "repository": {
     "type": "git",
@@ -38,5 +44,17 @@
   "homepage": "https://github.com/MakersMCP/launch-film#readme",
   "bugs": {
     "url": "https://github.com/MakersMCP/launch-film/issues"
+  },
+  "pi": {
+    "skills": [
+      "./skills"
+    ],
+    "image": "https://raw.githubusercontent.com/MakersMCP/launch-film/main/.github/assets/linear-sheet.jpg",
+    "video": "https://raw.githubusercontent.com/MakersMCP/launch-film/main/.github/assets/linear-film.mp4"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
   }
 }

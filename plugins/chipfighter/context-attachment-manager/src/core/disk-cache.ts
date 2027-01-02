@@ -1,10 +1,11 @@
 import { lstatSync, realpathSync, unlinkSync, utimesSync, type Dirent, type Stats } from "node:fs";
 import { lstat, readdir, readFile, realpath, unlink } from "node:fs/promises";
 import { join } from "node:path";
-import { pixelCacheDirOf } from "./paths.ts";
+import { panelCacheDirOf, pixelCacheDirOf } from "./paths.ts";
 import { PLATFORM_NAME } from "./routes.ts";
 
 export const PIXEL_CACHE_BUDGET_BYTES = 64 * 1024 ** 2;
+export const PANEL_CACHE_BUDGET_BYTES = 64 * 1024 ** 2;
 export const CONTENT_DIGEST = /^[0-9a-f]{64}$/;
 export const ORPHAN_GRACE_MS = 60 * 60_000;
 const STRICT_CAM_IMAGE_TMP = /^[0-9a-f]{64}\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.tmp$/;
@@ -77,12 +78,13 @@ async function trim(folders: CacheFolder[], budget: number): Promise<void> {
 }
 
 // Only the long-lived proxy schedules this sweep. It is shared across the panel and platform processes via disk.
-export async function pruneDiskCaches(root: string, pixelBudget = PIXEL_CACHE_BUDGET_BYTES): Promise<void> {
+export async function pruneDiskCaches(root: string, pixelBudget = PIXEL_CACHE_BUDGET_BYTES, panelBudget = PANEL_CACHE_BUDGET_BYTES): Promise<void> {
   try { root = await realpath(root); } catch { return; }
   if ((await directories(root, /^cache$/)).includes("cache")) {
     const pixels = pixelCacheDirOf(root);
     const shards = await directories(pixels, /^[a-f0-9]{2}$/);
     await trim(shards.map(shard => ({ path: join(pixels, shard), digestPrefix: shard })), pixelBudget);
+    await trim([{ path: panelCacheDirOf(root) }], panelBudget);
   }
 }
 

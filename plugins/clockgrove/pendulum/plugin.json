@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "pendulum",
+  "version": "1.7.1",
+  "description": "Tell your coding agent (Claude Code, Codex or Copilot CLI) what you want: it writes and files a GitHub issue. Say start and walk away: an agent builds it and opens the pull request, a second agent reviews it, and your CI and merge queue land it.",
+  "author": { "name": "Kirk Marple", "url": "https://github.com/clockgrove" },
+  "homepage": "https://github.com/clockgrove/pendulum#readme",
+  "repository": "https://github.com/clockgrove/pendulum",
+  "license": "MIT",
+  "keywords": ["claude-code", "codex", "copilot", "github", "github-actions", "issue-to-pr", "coding-agent", "autonomous", "code-review", "merge-queue"]
+}

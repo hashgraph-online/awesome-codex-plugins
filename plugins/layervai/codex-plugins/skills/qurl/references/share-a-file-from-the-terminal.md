@@ -104,7 +104,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8808/some-other-file  
 Content-Disposition: attachment; filename="report.pdf"; filename*=UTF-8''report.pdf  
 404
 5. ### Publish it  
-The first publish creates this device’s identity, with no account or API key, and starts a background service that keeps serving after you close the terminal while you stay logged in. The name is what recipients see on the link page. The resource is private: its CRID opens nothing for anyone else, and you decide who gets in with the link you make next.  
+The first publish creates this device’s identity, with no account or API key, and starts a background service that keeps serving after you close the terminal while you stay logged in. Recipients see the name on the Airlock, the page they see before they connect. The resource is private: its CRID opens nothing for anyone else, and you decide who gets in with the link you make next.  
 ```  
 qurl publish http://127.0.0.1:8808 --name "report.pdf"
 ```  

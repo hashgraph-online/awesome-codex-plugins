@@ -1,6 +1,6 @@
 ---
 name: okdata-comment-analysis
-description: "What are people praising and complaining about under this post? Reads the comments under one post, page by page, into one table: comment, author, likes, replies and time. Each page is one paid call; making sense of praise and complaints is left to your AI. Use when the user asks this about Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, Weibo, TikTok, YouTube, Instagram, Reddit, Kuaishou, WeChat Channels, LinkedIn, Threads, Toutiao, Xigua Video, Bluesky, Pipixia (皮皮虾), Naver. 这条内容底下，大家在夸什么、吐槽什么？按页读取一条内容下的评论，整理成一张表：评论、评论人、点赞、回复数和时间。每页是一次计费调用；夸什么、吐槽什么由你的 AI 从表里归纳。"
+description: "What are people praising and complaining about under this post? Reads the comments under one post, page by page, into one table: comment, author, likes, replies and time. Each page is one paid call; making sense of praise and complaints is left to your AI. Use when the user asks this about Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, Weibo, TikTok, YouTube, Instagram, Reddit, Kuaishou, Zhihu, WeChat Channels, Facebook, LinkedIn, Threads, Toutiao, Xigua Video, Bluesky, Pipixia (皮皮虾), NodeSeek, Juejin (稀土掘金), Baidu Tieba, Naver, PTT, LowEndTalk, Rumble. 这条内容底下，大家在夸什么、吐槽什么？按页读取一条内容下的评论，整理成一张表：评论、评论人、点赞、回复数和时间。每页是一次计费调用；夸什么、吐槽什么由你的 AI 从表里归纳。"
 license: MIT
 ---
 
@@ -10,7 +10,7 @@ license: MIT
 
 Reads the comments under one post, page by page, into one table: comment, author, likes, replies and time. Each page is one paid call; making sense of praise and complaints is left to your AI.
 
-Runs on 18 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, Weibo, TikTok, YouTube, Instagram, Reddit, Kuaishou, WeChat Channels, LinkedIn, Threads, Toutiao, Xigua Video, Bluesky, Pipixia (皮皮虾), Naver. Example: 3 calls on Douyin, at most $0.0075.
+Runs on 26 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, Bilibili, Weibo, TikTok, YouTube, Instagram, Reddit, Kuaishou, Zhihu, WeChat Channels, Facebook, LinkedIn, Threads, Toutiao, Xigua Video, Bluesky, Pipixia (皮皮虾), NodeSeek, Juejin (稀土掘金), Baidu Tieba, Naver, PTT, LowEndTalk, Rumble. Example: 3 calls on Douyin, at most $0.0075.
 
 ## Inputs
 
@@ -35,7 +35,7 @@ Runs on 18 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, B
 | Douyin | post | `douyin.get.video` | $0.0025 per call | `id` or `url` |
 | Douyin | comments | `douyin.list.video_comments` | $0.0025 per call · about 20 comments per page | `id` |
 | Xiaohongshu (RedNote) | post | `xiaohongshu.get.note` | $0.045 per call | `id` or `url` |
-| Xiaohongshu (RedNote) | comments | `xiaohongshu.list.note_comments` | $0.045 per call · about 10 comments per page | `id` |
+| Xiaohongshu (RedNote) | comments | `xiaohongshu.list.note_comments` | $0.06 per call · about 10 comments per page | `id` |
 | WeChat Official Accounts | post | `wechat_mp.get.article` | $0.022 per call | `url` |
 | WeChat Official Accounts | comments | `wechat_mp.list.article_comments` | $0.035 per call · about 20 comments per page | `url` |
 | Bilibili | post | `bilibili.get.video` | $0.0025 per call | `id` or `url` |
@@ -44,7 +44,7 @@ Runs on 18 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, B
 | Weibo | comments | `weibo.list.post_comments` | $0.0025 per call · about 20 comments per page | `id` or `url` |
 | TikTok | post | `tiktok.get.video` | $0.0025 per call | `id` or `url` |
 | TikTok | comments | `tiktok.list.video_comments` | $0.0025 per call · about 50 comments per page | `id` |
-| YouTube | post | `youtube.get.video` | $0.0025 per call | `id` or `url` |
+| YouTube | post | `youtube.get.video` | $0.005 per call | `id` or `url` |
 | YouTube | comments | `youtube.list.video_comments` | $0.0025 per call · about 20 comments per page | `id` |
 | Instagram | post | `instagram.get.post` | $0.005 per call | `id` or `url` |
 | Instagram | comments | `instagram.list.post_comments` | $0.005 per call · about 15 comments per page | `id` or `url` |
@@ -52,8 +52,12 @@ Runs on 18 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, B
 | Reddit | comments | `reddit.list.post_comments` | $0.0025 per call · about 10 comments per page | `id` or `url` |
 | Kuaishou | post | `kuaishou.get.video` | $0.0025 per call | `id` or `url` |
 | Kuaishou | comments | `kuaishou.list.video_comments` | $0.0025 per call · about 20 comments per page | `id` or `url` |
+| Zhihu | post | `zhihu.get.article` | $0.0025 per call | `id` or `url` |
+| Zhihu | comments | `zhihu.list.article_comments` | $0.0025 per call · about 20 comments per page | `id` |
 | WeChat Channels | post | `wechat_channels.get.video` | $0.022 per call | `id` or `url` |
 | WeChat Channels | comments | `wechat_channels.list.video_comments` | $0.022 per call · about 25 comments per page | `id` |
+| Facebook | post | `facebook.get.post` | $0.005 per call | `url` |
+| Facebook | comments | `facebook.list.post_comments` | $0.075 per call · about 10 comments per page | `id` |
 | LinkedIn | post | `linkedin.get.post` | $0.022 per call | `id` or `url` |
 | LinkedIn | comments | `linkedin.list.post_comments` | $0.12 per call · about 10 comments per page | `id` or `url` |
 | Threads | post | `threads.get.post` | $0.005 per call | `id` or `url` |
@@ -66,8 +70,18 @@ Runs on 18 platforms: Douyin, Xiaohongshu (RedNote), WeChat Official Accounts, B
 | Bluesky | comments | `bluesky.posts.comments.list` | $0.0025 per call · about 200 comments per page | `id` or `url` |
 | Pipixia (皮皮虾) | post | `pipixia.posts.get` | $0.0025 per call | `id` |
 | Pipixia (皮皮虾) | comments | `pipixia.posts.comments.list` | $0.0025 per call · about 20 comments per page | `id` |
+| NodeSeek | post | `nodeseek.get.post` | $0.0025 per call | `url` |
+| NodeSeek | comments | `nodeseek.list.post_comments` | $0.0025 per call · about 10 comments per page | `url` |
+| Juejin (稀土掘金) | post | `juejin.get.article` | $0.035 per call | `id` or `url` |
+| Juejin (稀土掘金) | comments | `juejin.list.article_comments` | $0.035 per call · about 10 comments per page | `id` or `url` |
+| Baidu Tieba | comments | `tieba.list.post_comments` | $0.035 per call · about 20 comments per page | `id` |
 | Naver | post | `naver.posts.get` | $0.0035 per call | `url` |
 | Naver | comments | `naver.posts.comments.list` | $0.06 per call · about 20 comments per page | `url` |
+| PTT | post | `ptt.get.post` | $0.0025 per call | `url` |
+| PTT | comments | `ptt.list.post_comments` | $0.0025 per call · about 50 comments per page | `url` |
+| LowEndTalk | comments | `lowendtalk.list.post_comments` | $0.0025 per call · about 30 comments per page | `url` |
+| Rumble | post | `rumble.get.video` | $0.0035 per call | `url` |
+| Rumble | comments | `rumble.list.video_comments` | $0.0035 per call · about 25 comments per page | `url` |
 
 ## How to call it
 
@@ -114,4 +128,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 More: https://okdata.online/skills/comments/?src=skill-okdata-comment-analysis · 中文：https://okdata.online/zh/skills/comments/?src=skill-okdata-comment-analysis
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

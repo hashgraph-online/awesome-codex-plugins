@@ -61,7 +61,7 @@ Replace a person or object, remove something, change the style or the light, ext
 
 | Service | Access | Runs | Price | Best for | Watch out |
 |---|---|---|---|---|---|
-| **[varg video edit models](https://varg.ai/models/llms.txt)** (pick) by varg | MCP, API, skill | cloud | Credits per run | One key for the main edit types: swap people with Recast, relight, extend or insert a scene, keep identity while restyling with ID-V2V, plus prompt edits on Kling 4, Seedance and Gemini Omni. On varg: `minimax_h3_max_recast`, `minimax_h3_max_relight`, `minimax_h3_max_extend`, `minimax_h3_max_insert`, `id_v2v`, `kling_v4`, `omni_flash_1_1`, `grok_imagine_edit`. | Most models take 5–15 s per pass, Recast up to 30 s. Run `estimate_cost` first. |
+| **[varg video edit models](https://varg.ai/models/llms.txt)** (pick) by varg | MCP, API, skill | cloud | Credits per run | One key for the main edit types: swap people with Recast, relight, extend or insert a scene, plus prompt edits (restyle too) on Kling 4, Seedance and Gemini Omni. On varg: `minimax_h3_max_recast`, `minimax_h3_max_relight`, `minimax_h3_max_extend`, `minimax_h3_max_insert`, `kling_v4`, `omni_flash_1_1`, `grok_imagine_edit`. | Most models take 5–15 s per pass, Recast up to 30 s. Run `estimate_cost` first. |
 | [Runway Aleph](https://docs.dev.runwayml.com/) by Runway | API, MCP, skill | cloud | Credits | Prompt and keyframe edits: add, remove or replace objects, restyle, change the camera angle. | Inputs up to about 30 s. The original Aleph was retired on 2026-07-31, so use the current version. |
 | [Luma Ray (Agents API)](https://docs.agents.lumalabs.ai/guides/videos/editing/) by Luma | API | cloud | Per generation | Restyle and relight that keeps the motion (pose, depth and face conditioning). `video_reframe` changes the aspect ratio. | Source up to 18 s and 200 MB. The older Modify Video endpoint is superseded. |
 | [Wan VACE on fal](https://fal.ai/models/fal-ai/wan-vace-14b/inpainting) by fal | API, SDK | cloud | Per run | Masked inpainting and replacement when you need to name exactly which pixels change. | 16 fps, 480–720p. |
@@ -83,7 +83,7 @@ Sharpen or upscale footage, make slow motion, remove the background. Upscale onl
 | Service | Access | Runs | Price | Best for | Watch out |
 |---|---|---|---|---|---|
 | **[Topaz Video API](https://developer.topazlabs.com/getting-started/video-api-quickstart)** (pick) by Topaz Labs | API | cloud | Credits; the estimate is free | Pro-grade upscale to 4K and frame interpolation for slow motion. Also on varg. On varg: `topaz_video`. | Two steps (estimate, then accept) and a 500 MB request limit. |
-| [SeedVR / ByteDance / Sima upscalers](https://varg.ai/models/seedvr_video.md) | API, MCP | cloud | Credits, cheaper | Good-enough upscaling for social video at a fraction of the cost. On varg: `seedvr_video`, `bytedance_upscaler`, `sima_video_upscaler`. | Quality varies, so compare frame grabs before you commit. |
+| [SeedVR / ByteDance upscalers](https://varg.ai/models/seedvr_video.md) | API, MCP | cloud | Credits, cheaper | Good-enough upscaling for social video at a fraction of the cost. On varg: `seedvr_video`, `bytedance_upscaler`. | Quality varies, so compare frame grabs before you commit. |
 | [Bria video background removal](https://fal.ai/models/bria/video/background-removal/realtime/api) by fal | API | cloud | Per second | Matting without a green screen that keeps the audio, with a despill variant. | Under 30 s and under 4000×4000. |
 
 ## Find moments & QA

@@ -47,8 +47,9 @@ record shape, state rules, and execution rules:
   available verification reports as evidence; a commit is not a prerequisite.
 - The executing skill MUST NOT stage files on this track.
 - The executing skill MUST NOT create commits on this track.
-- Status rule: this track transitions draft → accepted only, one
-  per-document confirmation each; a decline leaves the status unchanged.
+- Status rule: this track transitions draft → accepted only, on one
+  confirmation over a list that names every draft; a struck line leaves that
+  status unchanged.
   Rejection is not this track's verdict — an `rfc` resolves through
   `decision.resolve` (`skills/_shared/tracks/decision.md`), any other
   rejection stays a direct user edit. A draft that carries an `archcore:track`
@@ -65,11 +66,10 @@ record shape, state rules, and execution rules:
   `skills/_shared/actor-subject-compatibility.md` returned `yes`.
 - Each `budget` knob caps its gate inside the 5-question per-invocation
   ceiling of `skills/_shared/elicitation-contract.md`.
-  Per-document confirmations follow the `actualize.fix` model —
-  confirmations, not budget questions [assumption]. WHEN both a merge update
-  and a status transition apply to one document, the executing skill SHOULD
-  combine them into one confirmation exchange ("update and accept?"), so a
-  document costs at most one exchange per run. Writes proposed at
+  The `closeout.merge` and `closeout.accept` lists are confirmations, not
+  budget questions [assumption]. WHEN both a merge conflict and a status
+  transition apply to one document, the executing skill SHOULD put both in one
+  exchange and leave that document out of the `closeout.accept` list. Writes proposed at
   `closeout.capture` take one batched preview question for the whole set,
   counted against the ceiling (`skills/_shared/durable-context-selection.md`).
 - Spend the remaining ceiling on `closeout.discharge` removal
@@ -143,18 +143,19 @@ not apply on this track.
   - The scope — the branch-state boundary plus matched documents — is
     recorded in the running report.
 - Elicitation knobs:
-  - trigger: a document update awaits its per-document confirmation.
+  - trigger: a divergence is an authority conflict per rule 2 of
+    `skills/_shared/verdict-contract.md`; no other divergence is asked about.
   - taxonomy: Terminology & Consistency, Misc / Placeholders from
     `skills/_shared/coverage-taxonomy.md`. [assumption]
-  - budget: 1 question per document awaiting an update [assumption].
+  - budget: 1 — one list of every authority conflict in scope [assumption].
 - Produces: none — the gate updates existing documents via
   `update_document`; it creates no document.
 - Exit checks:
-  - blocking: every `update_document` call was preceded by the user's
-    confirmation of that document's update.
+  - blocking: every `update_document` call corrected a statement that the plan,
+    a lookup, or the user's decision made stale.
   - blocking: the executing skill modified no code file.
-  - advisory: declined updates appear in the final report with their
-    divergence evidence.
+  - advisory: the final report names each corrected document and each open
+    conflict with its evidence.
 - Next: `closeout.accept`.
 
 ### gate: closeout.accept
@@ -166,23 +167,25 @@ not apply on this track.
   - `closeout.verify` recorded its verdicts, or was skipped with the
     diff-matched scope recorded.
 - Elicitation knobs:
-  - trigger: a draft document awaits its status confirmation.
+  - trigger: at least one draft document awaits its status confirmation.
   - taxonomy: Completion Signals from `skills/_shared/coverage-taxonomy.md`.
-  - budget: 1 question per draft document in scope [assumption] — the offer
-    names the document and its verify verdict; for a `scenario` the offer also
-    names that scenario's readiness result from `closeout.verify`.
+  - budget: 1 — one list for every draft document in scope, one strikable line
+    per document: filename, title, verify verdict, recommended answer "accept";
+    a `scenario` line also names that scenario's readiness result from
+    `closeout.verify`. A draft the exit checks below exclude gets no line,
+    and neither does a covered `journey`: `closeout.discharge` offers its removal.
 - Produces: none — the gate updates the status field via `update_document`;
   it creates no document.
 - Exit checks:
-  - blocking: every status transition was confirmed for that specific
-    document; a decline leaves the status unchanged.
+  - blocking: every status transition followed the list confirmation and
+    applies a line the user did not strike; a struck line is not asked again.
   - blocking: no status transition targets a document whose recorded verify
     verdict is unfulfilled.
   - blocking: no status transition targets a document that carries an
     `archcore:track` state block; the report names its gate, its `deferred`
     entries, and the resume command per `skills/_shared/gate-contract.md`.
-  - blocking: no status transition targets an `rfc`; the report names
-    `/archcore:document <rfc title>` to resolve it.
+  - blocking: no status transition targets an `rfc`; the open-choice check of
+    the `review` skill asks its verdict.
   - blocking: the executing skill modified no code file.
   - advisory: the final report groups documents by transition applied,
     declined, and skipped.
@@ -211,14 +214,14 @@ not apply on this track.
     `skills/_shared/coverage-taxonomy.md`.
   - budget: 1
 - Produces:
-  - type: `spec`, `doc`, `guide`, or `scenario` through `skills/_shared/tracks/describe.md`; `adr` and its standard cascade through `skills/_shared/tracks/decision.md`; `cpat`, `task-type`, or `guide` per the Write routing of `skills/_shared/durable-context-selection.md`
+  - type: `spec`, `doc`, `guide`, or `scenario` through `skills/_shared/tracks/describe.md`; `rule`, `rfc`, or `adr` and its standard cascade, through `skills/_shared/tracks/decision.md`; `evidence` through `skills/_shared/tracks/research.md`; `cpat`, `task-type`, or `guide` per the Write routing of `skills/_shared/durable-context-selection.md`
   - status: draft
   - relations: per the Produces field of the instrument that ran.
 - Exit checks:
   - blocking: every selected unit is recorded as created, updated, omitted,
     deferred, or declined; a decline names its reason and blocks nothing
     downstream.
-  - blocking: every write was authorized at the preview before the call.
+  - blocking: every write but a correction was authorized at the preview before the call.
   - blocking: no `plan` was created at this gate — the decision instrument's
     architecture cascade is out of scope here.
   - blocking: no document created at this gate was offered for acceptance in
@@ -234,21 +237,21 @@ not apply on this track.
 - Entry conditions:
   - skip_when: the branch scope matches no `plan` and no covered `journey`. The gate names the unmet condition in the report and exits.
   - A matched plan stays when a task or acceptance criterion of that plan carries a verdict other than fulfilled. The gate still offers each covered `journey`.
-  - A staged, unstaged, or untracked plan follows the same completion and
-    confirmation checks as a committed plan.
+  - A staged, unstaged, or untracked plan follows the same completion checks
+    as a committed plan, and its removal needs a confirmation.
   - `closeout.verify` recorded a verdict for every plan task and acceptance
     criterion in scope, or no plan is in scope.
   - `closeout.capture` recorded an outcome for every selected unit, or was
     skipped.
 - Elicitation knobs:
-  - trigger: a plan or a covered `journey` awaits its removal confirmation. Before requesting confirmation, state for each document whether git history preserves its current content. If the content is not preserved, explain that removal loses that version and that git cannot restore it.
+  - trigger: a covered `journey`, a plan whose current content git does not hold, or a plan with an open **Waiting on** bullet awaits its removal confirmation. Every other fulfilled plan is removed without a question. Before requesting confirmation, state for each document whether git history preserves its current content. If the content is not preserved, explain that removal loses that version and that git cannot restore it.
   - WHEN a removable plan has an open **Waiting on** bullet, list each bullet in the same confirmation with its successor: a surviving `plan` that continues the work, or the document that owns its subject. One confirmation covers the moves and the removal; a struck move keeps the plan.
   - taxonomy: Completion Signals from `skills/_shared/coverage-taxonomy.md`.
   - budget: 1
 - Produces: none — the gate moves open **Waiting on** bullets via `update_document` and removes a document via `remove_document`; it creates none.
 - Exit checks:
-  - blocking: every `remove_document` call was preceded by the user's
-    confirmation naming that specific plan or `journey`.
+  - blocking: every `remove_document` call that the trigger names was preceded
+    by the user's confirmation naming that specific plan or `journey`.
   - blocking: before `remove_document`, `update_document` wrote each open **Waiting on** bullet of that plan, with its owner, into its confirmed successor.
   - blocking: the confirmation request for a covered `journey` named its covering `spec`, its `scenario`, and the recovery notice of the trigger.
   - blocking: `remove_document` targeted only `plan` documents and covered `journey` documents.

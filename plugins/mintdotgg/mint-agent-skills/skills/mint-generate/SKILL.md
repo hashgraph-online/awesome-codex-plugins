@@ -1,13 +1,22 @@
 ---
 name: mint-generate
-description: Use when the user wants to create, edit, revise, approve, post-process, animate, or fetch Mint assets through Mint MCP, including Modeler, Images, models, worlds, asset packs, materials, audio, video, preview review, final approval, artifact download, and Mint handoff.
+description: Use when the user wants to create, edit, revise, approve, post-process, animate, or fetch Mint assets through Mint MCP, including free CC0 scene props, simple printable objects, Modeler, Images, models, worlds, asset packs, materials, audio, video, preview review, final approval, artifact download, and Mint handoff.
 ---
 
 # Mint Generate
 
 Use the Mint MCP tools exposed by the current host.
 
-## Defaults
+## Free 3D models and simple objects
+
+When the user wants a scene prop or a simple object, check which tools the host exposes. These calls on `https://mcp.mint.gg/mcp` need no account, Project, or Credits.
+
+- For a ready-made prop, try `search_free_3d_models` with `{"query":"pine tree","limit":3}`. Check the names, dimensions and triangle counts. Label related results as alternatives. For a preview, pass the chosen `slug` to `show_free_3d_model`. Use the returned `glbUrl` for the CC0 file.
+- For a simple shape such as a gear, try `make_simple_3d_model` with `{"request":"gear with 24 teeth"}`. Check `sizeMm`, `settings`, `notUsed` and `notes` before claiming a fit. For changes, repeat the request with the settings listed in the result, including all changes to keep. Use `glbUrl` for a scene and offer `stlUrl` or `threeMfUrl` for printing only when returned.
+
+Share `pageUrl` for viewing. For an adjusted object that page can omit changed settings, so share the requested file too. These tools return files directly. They need no polling or asset IDs. If nothing fits, explain the gap and ask before changing constraints or starting a paid build.
+
+## Defaults for account workflows
 
 - Before the first billable multi-asset workflow, call `who_am_i` once and
   require `preflight.readyForAssetPipeline`. If it is false, follow its
@@ -20,7 +29,7 @@ Use the Mint MCP tools exposed by the current host.
 - After waiting for status, show only the Mint handoff link (`chatUrl`) and preview image when useful. Do not show raw CDN, thumbnail, pano, mesh, material map, preview, asset id, storage key, provider, or Trigger URLs from normal status tools.
 - For code-project imports, prefer `get_asset_artifact_manifest`. Ordinary assets return stable `artifactId` and semantic `role` fields with `downloadUrl`, `suggestedPath`, and `loaderHint`; worlds identify the remote RAD runtime and collider in their SparkJS loader contract.
 - Preserve actual Image `width`, `height`, and `aspectRatio` or audio `durationSeconds` when present. Omitted metadata is unknown; do not infer it from requested generation settings.
-- Prefer discrete model or asset-pack generation when deciding how to populate a 3D scene. Treat world generation as an explicit environment-level choice with a longer generation and post-processing lifecycle; call it only when the user directly requests a Mint-generated world/environment or approves that choice.
+- For custom scene assets, prefer discrete model or asset-pack generation. Treat world generation as an explicit environment-level choice with a longer generation and post-processing lifecycle; call it only when the user directly requests a Mint-generated world/environment or approves that choice.
 - To fetch one selected file, use `list_asset_artifacts` followed by `get_asset_artifact`. Do not invent or scrape direct GLB/map/Image/audio URLs from `get_asset` or `wait_for_status`.
 - For code-project imports, do not stop after a start tool returns `queued`. Follow `nextSteps` through final status and artifact retrieval, or clearly report that artifact retrieval is unavailable and the project is shell-only.
 - If a start tool returns `status: "billing_required"`, do not poll. No generation started. Use `billing.userMessage` to explain the account entitlement or credit shortfall. Do not promote subscriptions, upgrades, credit purchases, or checkout. Show `billing.chatUrl` only as the blocked request. Do not call it a failed generation or describe the shortfall as “completion credits.”
@@ -46,7 +55,7 @@ Use the Mint MCP tools exposed by the current host.
 For Modeler:
 
 1. Use `start_modeler_generation` for a static GLB from text, owned `reference_image_ids`, or both. For images, call `upload_reference_image` (with any owned `project_id`) and pass its `referenceAssetId`, not its `imageUrl`. It uses the connected account and a Modeler session, with no Mint chat/Project ID or API key. The separate `start_model_generation` tool retains its preset/Preview workflow.
-2. Choose the user's `quality_tier` and explicit `max_credits` before starting paid work. Low (the default) reserves 2,000 Credits, Medium 8,000, High 25,000, Max 100,000, and Ultra 625,000; the cap must cover the tier price. Charges are actual usage up to that price. Do not silently increase the user's budget.
+2. Choose the user's `quality_tier` and explicit `max_credits` before starting paid work. Low (the default) reserves 2,000 Credits, Medium 8,000, High 25,000, Max 100,000, and Ultra 625,000; the cap must cover the tier price. Charges are actual usage up to that price. Do not silently increase the user's budget. If the balance falls short or Mint returns `billing_required`, stop. Preserve the brief, owned reference IDs and request ID in the conversation. Never purchase or retry automatically. After the user returns, check the same account and balance and reconfirm the task and Credit cap. Reuse the request ID only for identical inputs.
 3. Supply a unique `request_id`, such as a UUID. Reuse it with identical input after a lost response to avoid duplicate paid work. New work needs a new ID.
 4. Follow `nextSteps` and poll `get_modeler_operation` about every 10 seconds. After `succeeded`, fetch the GLB with `get_asset_artifact_manifest`, `asset_type: "model"`, and `resource.id`. Continue polling until `modeler.billingState` is `settled`; delivery can precede billing.
 5. Use `revise_modeler_model` with an owned successful `model_id`, new instructions, a new retry ID, and an authorized tier/cap. It preserves the original. Use `cancel_modeler_operation` only when the user wants to stop; already-incurred usage can still be charged.
@@ -116,7 +125,7 @@ For a standalone Image:
 Mint generation tools accept reachable image URLs. Mint MCP itself does not read local paths.
 
 - Public image URL: pass it directly as `image_url` or in `source_images`.
-- Local image path: read the file, infer `content_type`, base64 encode the bytes, call `upload_reference_image` with the destination `project_id`, then pass the returned `imageUrl` into the generation tool (for Modeler, pass `referenceAssetId` in `reference_image_ids`).
+- Local image path: read the file, infer `content_type`, send the complete bytes as `base64_data` with `file_name` and matching `content_type`, call `upload_reference_image` with the destination `project_id`, then pass the returned `imageUrl` into the generation tool (for Modeler, pass `referenceAssetId` in `reference_image_ids`).
 - Inline image attachment with accessible bytes: base64 encode those bytes and call `upload_reference_image` with the destination `project_id`.
 - Inline image attachment without accessible bytes or path: ask the user for a local file path or public image URL.
 - Supported upload MIME types are `image/jpeg`, `image/png`, `image/gif`, and `image/webp`.
@@ -145,7 +154,7 @@ Approval is the MCP equivalent of clicking the preview approval button in the we
 Use derivative tools only on existing succeeded generated assets:
 
 - `optimize_generated_model` for compression/lighter GLB output.
-- `retopologize_generated_model` for smart topology/quad mesh/game-ready topology.
+- `retopologize_generated_model` is not available at the moment: a call is refused and uses no Credits.
 - `list_model_animation_sets` to discover stable, curated gameplay and interaction bundles.
 - `list_model_animation_options` to browse Meshy catalog options.
 - `animate_generated_model` for humanoid-riggable models or humanoid asset-pack items.

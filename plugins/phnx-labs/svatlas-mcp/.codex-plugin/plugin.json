@@ -1,6 +1,6 @@
 {
   "name": "svatlas",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Search AI startups and founders, find the companies most likely to buy a product, and keep outreach lists, from the sourced Silicon Valley Atlas directory.",
   "author": {
     "name": "Phoenix Horizon, Inc.",
@@ -21,14 +21,15 @@
   "interface": {
     "displayName": "Silicon Valley Atlas",
     "shortDescription": "Sourced map of AI startups",
-    "longDescription": "Silicon Valley Atlas maps the AI startup landscape: companies, founders, funding rounds, and investors from accelerator directories, company sites, and press. Every fact links to the public page it came from.\n\nAsk in plain language to find startups by what they do, who they sell to, or the technology they use. Paste a product's website to get the companies most likely to buy it, ranked against an ideal-customer profile written from that site. Open any company for its stage, team size, funding with investors, founders, and sourced signals.\n\nKeep the results as outreach lists: create, add, move, rename, merge, and clean them up from the conversation, then see sourced product announcements from the companies you track.\n\nSign in with the Google account you use on svatlas.io; lists you make in the conversation appear on the site.",
+    "longDescription": "Silicon Valley Atlas maps the AI startup landscape: companies, founders, funding rounds, and investors from accelerator directories, company sites, and press. Every fact links to the public page it came from.\n\nAsk in plain language to find startups by what they do, who they sell to, or the technology they use. Paste a product's website to get the companies most likely to buy it, ranked against an ideal-customer profile written from that site. Open any company for its stage, team size, funding with investors, founders, and sourced signals, or any investment firm for the rounds it is in and its partners' sourced backgrounds.\n\nKeep the results as outreach lists: create, add, move, rename, merge, and clean them up from the conversation, then see sourced product announcements from the companies you track.\n\nSign in with the Google account you use on svatlas.io; lists you make in the conversation appear on the site.",
     "developerName": "Phoenix Horizon, Inc.",
     "category": "Data & Analytics",
     "capabilities": [
       "Search AI startups by meaning, sector, location, and accelerator program",
       "See today's recommended companies and founders, picked for the markets you follow",
       "Rank companies likely to buy a product from its website",
-      "Read sourced company profiles with funding, investors, and founders",
+      "Read sourced company profiles with funding, investors, and founders with photos, links, work history and education",
+      "Read an investment firm's rounds and fund facts, and its partners' sourced backgrounds and personal investments",
       "Search founders by program, vertical, location, and founding year",
       "Create and manage outreach lists",
       "Show sourced product announcements for companies on your lists",

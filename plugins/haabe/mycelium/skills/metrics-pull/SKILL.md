@@ -118,7 +118,7 @@ Prior snapshot: YYYY-MM-DD (N days ago)
 [yaml blocks from Step 8]
 ```
 
-Display the report to the user.
+Display the report to the user after Step 10 has added its sub-section, when Step 10 applies; it runs before the report is shown.
 
 ### Step 8: Draft evidence entries
 
@@ -192,7 +192,7 @@ For each inferred explanation flagged above:
 - Recommendation: <accept-as-verified | downgrade-to-Unverified-in-canvas | escalate-to-further-investigation | discard-inference>
 ```
 
-**Surface to user**: if any inference has `evidence_status: consistency_only` AND the user is about to append a candidate evidence entry (Step 8) referencing that inference, prompt explicitly: "Inference X is consistency-only per Technique 4. Append as `Unverified` in canvas, OR investigate further, OR drop from the evidence entry?" Do not append a consistency-only inference framed as established cause.
+**Surface to user**: if any inference has `evidence_status: consistency_only` AND the user is about to append a candidate evidence entry (Step 8) referencing that inference, prompt explicitly: "The explanation '[the inference in one sentence]' fits the numbers, but nothing here rules out other causes. Three ways to handle it: record it marked `Unverified` (keeps the lead without claiming a cause); look into it further before recording anything (worth it if a decision rests on it); or leave it out of the entry (if nothing rests on it). I'd [one of the three], because [reason]. Which?" Say it in those words: "consistency-only" and "Technique 4" are this framework's names and mean nothing to the person asked. Do not append a consistency-only inference framed as established cause.
 
 **Track to cluster-instances**: if `.claude/memory/cluster-instances.md` contains a `consistency-as-evidence` cluster section (graduated 2026-05-09), append today's count of `consistency_only` inferences to the cluster's instance log automatically (one entry per inference downgraded). This automates the AP#7 sub-(g) instance accounting that today required manual logging.
 

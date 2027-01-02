@@ -1,6 +1,6 @@
 ---
 name: lab-hardware-cad
-description: Design custom laboratory hardware as parametric build123d models and export fabrication-ready STEP, STL, and DXF files - microfluidic chips and molds, optomechanical mounts and breadboard adapters, cuvette and microplate holders, tube racks, animal-behavior rigs, and 3D-printed instrument fixtures. Use when a research task needs a physical part that must mate with standardized labware, an optical table, a cage system, or a printer, CNC, or laser process.
+description: 'Design custom laboratory hardware as parametric build123d models and export fabrication-ready STEP, STL, and DXF files - microfluidic chips and molds, optomechanical mounts and breadboard adapters, cuvette and microplate holders, tube racks, animal-behavior rigs, and 3D-printed instrument fixtures. Use when a research task needs a physical part that must mate with standardized labware, an optical table, a cage system, or a printer, CNC, or laser process. Also covers the former fictiv skill: ordering custom parts from the Fictiv manufacturing web app (CAD upload, DFM feedback, quoting, checkout).'
 license: MIT
 compatibility: Python 3.10-3.14 with build123d 0.11.1 and matplotlib for snapshots. Geometry commands require build123d; the standards lookup and the interface check run on the standard library alone. No network access needed.
 allowed-tools: Read Write Edit Bash Glob Grep
@@ -373,6 +373,20 @@ recommend printing a test coupon of the critical interface before committing to 
 All commands accept `--json` for machine-readable output and write progress to stderr.
 `check.py standards`, and `check.py interfaces` on a manifest, run without build123d installed.
 
+## Folded skill: fictiv
+
+The former `fictiv` skill (driving the Fictiv on-demand manufacturing web app in the user's browser, since it has no public API) now lives in references. It is the last step of the CAD workflow: order the part after `scripts/check.py` passes on the exported STEP/STL.
+
+| Need | Read or run |
+|---|---|
+| Ground rules, task router, end-to-end ordering workflow | `references/fictiv.md` |
+| Quoting, DFM feedback, materials and tolerances | `references/fictiv/quoting.md`, `references/fictiv/capabilities.md` |
+| Checkout, payment, orders, reorders | `references/fictiv/checkout-and-payment.md`, `references/fictiv/orders-library-teams.md` |
+| Page layout and troubleshooting | `references/fictiv/ui-map.md`, `references/fictiv/troubleshooting.md` |
+| Pre-upload CAD file check | `python scripts/fictiv/check_cad_file.py --help` |
+
+NEVER place an order, enter payment details or accept a quote without explicit user confirmation of the exact part, material, quantity and price.
+
 ## Agent operating procedure
 
 1. **Check the environment.** Confirm the instrument or platform model, API version, credentials and whether a simulator is available.
@@ -397,4 +411,3 @@ All commands accept `--json` for machine-readable output and write progress to s
 
 ## Related skills
 
-- `fictiv`: Drives the Fictiv on-demand manufacturing web app (app.fictiv.com) in the user's browser, since there is no public API.

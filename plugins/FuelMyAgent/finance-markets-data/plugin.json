@@ -1,0 +1,44 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "finance-markets-data",
+  "version": "1.0.1",
+  "description": "Look up market and economic data from your AI agent: stock, ETF, index and crypto quotes and price history from Yahoo Finance; Phemex crypto tickers with funding rates and open interest; US economic series such as GDP, CPI, unemployment and interest rates from FRED; growth, inflation and debt by country with projections from the IMF World Economic Outlook; ETF and mutual fund star ratings from Morningstar; institutional holdings from SEC Form 13F filings; and headlines, articles and trader ideas from MarketWatch, Seeking Alpha and TradingView. Every figure shows its source, date and currency or unit, and when it was fetched; quotes may be delayed, and 13F data is a delayed quarterly report. Data only: no investment advice, no buy, sell or hold calls, no trading and no account connections. Pay per result on your Apify account.",
+  "author": {
+    "name": "FuelMyAgent",
+    "email": "info@fuelmyagent.com",
+    "url": "https://fuelmyagent.com"
+  },
+  "homepage": "https://github.com/FuelMyAgent/finance-markets-data#readme",
+  "repository": "https://github.com/FuelMyAgent/finance-markets-data",
+  "license": "MIT",
+  "keywords": [
+    "stock quotes",
+    "stock price history",
+    "market data",
+    "yahoo finance",
+    "crypto prices",
+    "phemex",
+    "funding rates",
+    "economic data",
+    "fred",
+    "imf world economic outlook",
+    "inflation",
+    "gdp",
+    "etf",
+    "mutual funds",
+    "morningstar",
+    "13f holdings",
+    "market news",
+    "tradingview ideas",
+    "apify"
+  ],
+  "extensions": {
+    "com.nousresearch.hermes": {
+      "servers": {
+        "market-data": {
+          "trust": "untrusted"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "name": "postspan",
+  "version": "1.0.2",
+  "description": "Plan, write, review and report on social posts from Codex. Five skills plus the hosted PostSpan MCP server.",
+  "author": {
+    "name": "PostSpan",
+    "url": "https://postspan.io"
+  },
+  "homepage": "https://postspan.io/agents",
+  "repository": "https://github.com/Agent-X-AI/postspan-skills",
+  "license": "MIT",
+  "keywords": [
+    "social-media",
+    "content-calendar",
+    "linkedin",
+    "x",
+    "mcp"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "PostSpan",
+    "shortDescription": "Run your social media from your AI assistant",
+    "longDescription": "Draft posts in the voice you saved for each account, plan them on a calendar, publish on time and read back what worked. Needs a paid PostSpan account; you sign in with OAuth.",
+    "developerName": "PostSpan",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://postspan.io",
+    "privacyPolicyURL": "https://postspan.io/privacy",
+    "termsOfServiceURL": "https://postspan.io/terms",
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  }
+}

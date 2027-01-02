@@ -1,0 +1,56 @@
+{
+  "name": "krouter",
+  "version": "4.0.3",
+  "description": "100% offline permanent memory & shared federated plain-Markdown + Git brain for Codex and all your personal AIs (optional Obsidian UI), with passive subconscious recall, zero write tokens, decision supersession, and a local 2B abstention gate.",
+  "author": {
+    "name": "KRouter Memory",
+    "url": "https://github.com/krouter-memory"
+  },
+  "homepage": "https://github.com/krouter-memory/KRouter",
+  "repository": "https://github.com/krouter-memory/KRouter",
+  "license": "MIT",
+  "keywords": [
+    "memory",
+    "agent-memory",
+    "persistent-memory",
+    "markdown",
+    "obsidian",
+    "git",
+    "mcp",
+    "offline",
+    "codex",
+    "second-brain"
+  ],
+  "skills": "./plugin/skills/",
+  "mcpServers": {
+    "krouter": {
+      "command": "krouter",
+      "args": [
+        "mcp"
+      ]
+    }
+  },
+  "interface": {
+    "displayName": "KRouter Memory",
+    "shortDescription": "100%-offline shared Markdown + Git permanent memory for all your AIs: passive recall, live updates & honest 2B refusal.",
+    "longDescription": "KRouter is a 100%-offline permanent memory layer and shared federated brain across Codex, Claude Code, Cursor, OpenCode, Claude Desktop, and any MCP app (with Obsidian as an optional visual UI on the exact same Markdown + Git folder). It spends zero write-time LLM tokens, supports passive per-turn subconscious recall on hook-capable hosts (Codex & Claude Code), hides superseded rule bodies on current lookups, and pairs SQLite FTS5 + local semantic retrieval with a local 2B gate (KRouter-Gate-2B) that abstains when no evidence exists.",
+    "developerName": "KRouter Memory",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/krouter-memory/KRouter",
+    "privacyPolicyURL": "https://github.com/krouter-memory/KRouter/blob/main/SECURITY.md",
+    "termsOfServiceURL": "https://github.com/krouter-memory/KRouter/blob/main/LICENSE",
+    "screenshots": [
+      "https://raw.githubusercontent.com/krouter-memory/KRouter/main/docs/img/demo.gif"
+    ],
+    "defaultPrompt": [
+      "Recall our previous decisions and preferences for this project using KRouter before making changes."
+    ],
+    "brandColor": "#0EA5E9",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  }
+}

@@ -1011,7 +1011,7 @@ class PiProvider(LLMProvider):
 
     def _parse_text_mode(self, stdout: str, stderr: str) -> Dict[str, Any]:
         """The 0.80.6 text-mode reader: stdout is the answer, stderr is named."""
-        result = self._parse_stdout(stdout)
+        result = parse_answer_text(stdout)
         if result.get("success"):
             return result
 
@@ -1023,7 +1023,3 @@ class PiProvider(LLMProvider):
             f"{result.get('error') or 'parse failed'} (stderr: {detail[1]})"
         )
         return result
-
-    def _parse_stdout(self, stdout: str) -> Dict[str, Any]:
-        """The bare-answer reader, read on its own (:func:`parse_answer_text`)."""
-        return parse_answer_text(stdout)

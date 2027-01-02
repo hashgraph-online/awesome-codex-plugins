@@ -935,8 +935,20 @@ __REVISION_HTML__
   // A comment: the problem, its severity and kind; selected, it opens to the detail, what to do, the skills' own
   // words, when to fix it, who found it and its ID. Closed comments stay short, so each sits beside its passage.
   // A decision's alternatives, numbered as the Decisions pane in Claude Code numbers its buttons.
-  function optionList(options) {
-    return h('ol', {class: 'options', style: 'margin: 4px 0 0; padding-left: 1.4em'}, options.map(o => h('li', null, o)));
+  // Under each, the passage as it stands and as it would read, whole, so the choice is made from the texts.
+  function optionList(options, texts) {
+    return h('ol', {class: 'options', style: 'margin: 4px 0 0; padding-left: 1.4em'}, options.map((o, i) =>
+      h('li', {style: 'margin-bottom: 8px'}, o, (texts || []).filter(t => t.option === i + 1).map(passageText))));
+  }
+  function passageText(t) {
+    const quote = (label, text) => [h('div', {class: 'note', style: 'margin: 4px 0 0'}, label), h('blockquote', {style: 'margin: 2px 0 0; white-space: pre-wrap'}, text)];
+    const out = [h('strong', null, t.section)];
+    if (t.now) out.push(h('div', null, h('span', {class: 'note'}, 'Shown now: '), t.now), h('div', null, h('span', {class: 'note'}, 'Instead: '), t.instead));
+    if (t.unchanged) out.push(quote('No text changes; the passage stays:', t.before));
+    else if (t.before && t.after) out.push(quote('The text now:', t.before), quote('It would read:', t.after));
+    else if (t.before) out.push(quote(t.now ? 'The text it concerns:' : 'This text would go:', t.before));
+    else if (t.after) out.push(quote('Added after:', t.anchor || ''), quote('The new text:', t.after));
+    return h('div', {class: 'option-text', style: 'margin: 6px 0 0'}, out);
   }
   function commentCard(f, unlocated) {
     return h('div', {class: `comment s-${f.severity}`, 'data-note': f.id, tabindex: 0, role: 'note'},
@@ -945,7 +957,7 @@ __REVISION_HTML__
         f.decision ? 'authors\' decision' : null, unlocated ? 'passage not found in the text' : null].filter(Boolean).join(' · ')),
       f.detail ? h('p', {class: 'more'}, f.detail) : null,
       f.action ? h('p', {class: 'more'}, h('strong', null, 'What to do: '), f.action) : null,
-      (f.options || []).length ? h('div', {class: 'more'}, h('strong', null, 'Options: '), optionList(f.options)) : null,
+      (f.options || []).length ? h('div', {class: 'more'}, h('strong', null, 'Options: '), optionList(f.options, f.option_texts)) : null,
       f.evidence.length ? h('details', {class: 'more'}, h('summary', null, 'In the skills\' own words'), said(f.evidence)) : null,
       h('div', {class: 'foot more'}, `${STAGE_LABEL[f.stage]} · found by ${[...new Set(f.skills)].map(skillName).join(', ')} · ${f.id}`,
         panels.findings ? [' · ', link('In the problem table', e => { e.stopPropagation(); openFinding(f.id); })] : null));
@@ -1467,7 +1479,7 @@ __REVISION_HTML__
     add('The passage', f.quote ? h('blockquote', null, f.quote) : null, located.has(f.id) ? link('Show it in the manuscript', () => openInPaper(f.id)) : null);
     add('What is wrong', f.detail);
     add('What to do', f.action);
-    add('Options', (f.options || []).length ? optionList(f.options) : null);
+    add('Options', (f.options || []).length ? optionList(f.options, f.option_texts) : null);
     add('In the skills\' own words', said(f.evidence));
     add('Kind, section and stage', `${f.category} · ${f.section} · ${STAGE_LABEL[f.stage]} · ${SEV_LABEL[f.severity]}`);
     add('In the argument map', AM_NODE.has(f.id) && openMapNode ? link('Its node and flags', () => openMapNode(AM_NODE.get(f.id))) : null);
@@ -1968,7 +1980,7 @@ __REVISION_HTML__
         if (t.quote) out.push(h('blockquote', null, t.quote));
         if (t.detail) out.push(h('p', {style: 'margin: 6px 0 0'}, t.detail));
         if (t.action) out.push(h('p', {style: 'margin: 6px 0 0'}, h('strong', null, t.kind === 'decision' ? 'Suggested: ' : 'Fix: '), t.action));
-        if ((t.options || []).length) out.push(h('div', {style: 'margin: 6px 0 0'}, h('strong', null, 'Options: '), optionList(t.options)));
+        if ((t.options || []).length) out.push(h('div', {style: 'margin: 6px 0 0'}, h('strong', null, 'Options: '), optionList(t.options, t.option_texts)));
       }
       return out;
     };
@@ -2397,7 +2409,7 @@ __REVISION_HTML__
       if (St.options.length) p.append(h('div', {class: 'grid'}, St.options.map(o => card(o.title,
         o.summary ? h('p', {style: 'margin-top: 0'}, o.summary) : null,
         o.readers ? h('p', null, h('strong', null, 'Suits: '), o.readers) : null,
-        o.cost ? h('p', null, h('strong', null, 'What it costs: '), o.cost) : null))));
+        o.cost ? h('p', null, h('strong', null, 'What it costs: '), o.cost) : null, (o.option_texts || []).map(passageText)))));
       if (decisions.length) p.append(card('Other story decisions', h('ul', {style: 'margin: 0; padding-left: 18px'}, decisions.map(f => h('li', {style: 'margin-bottom: 6px'},
         link(f.id, () => openFinding(f.id)), ` ${f.summary}.`, f.action ? h('div', {class: 'note', style: 'margin: 2px 0 0'}, f.action) : null)))));
     }
@@ -2523,7 +2535,11 @@ __REVISION_HTML__
     // ---------- the simulated reviewers: verdict per journal, then what they ask for, then each report ----------
     const reviewers = P.reviewers || [];
     // skeptic@codex is the skeptic's seat run on Codex: "Skeptic (on codex)".
-    const seatName = seat => String(seat).replace(/@([\w-]+)$/, ' (on $1)').replace(/[-_]/g, ' ').replace(/^./, c => c.toUpperCase());
+    const seatName = seat => {  // skeptic:nar@codex: the skeptic of one journal's own panel, on another model
+      const [, who, key, cli] = /^(?:custom:)?([^:@]*)(?::([\w-]+))?(?:@([\w-]+))?$/.exec(String(seat)) || [null, String(seat)];
+      const venue = key && ((inv.venues.find(v => v.key === key) || {}).name || key);
+      return who.replace(/[-_]/g, ' ').replace(/^./, c => c.toUpperCase()) + (venue ? ` for ${venue}` : '') + (cli ? ` (on ${cli})` : '');
+    };
     if (P.recommendations.length) {
       const venues = [...new Set(P.recommendations.map(r => r.venue))], seats = [...new Set(P.recommendations.map(r => r.seat))];
       const vname = key => (inv.venues.find(v => v.key === key) || {}).name || key;

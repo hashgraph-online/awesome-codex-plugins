@@ -1,3 +1,5 @@
+> **Out of date by design.** Track descriptions and submission rules below describe earlier cycles. Verify each against the current call and `facts.yaml` before relying on it.
+
 # Systems Conference Guide: OSDI, NSDI, ASPLOS, SOSP
 
 This reference provides comprehensive details for top systems conferences, including deadlines, formatting requirements, track descriptions, and submission strategies.
@@ -25,63 +27,9 @@ This reference provides comprehensive details for top systems conferences, inclu
 
 ## Deadlines & Key Dates
 
-### OSDI 2026 (Seattle, WA, USA | July 13–15, 2026)
-
-| Milestone | Date |
-|-----------|------|
-| Abstract registration | December 4, 2025, 5:59 PM EST |
-| Full paper submission | December 11, 2025, 5:59 PM EST |
-| Notification | March 26, 2026 |
-| Camera-ready | June 9, 2026 |
-
-### NSDI 2027 (Providence, RI, USA | May 11–13, 2027)
-
-**Spring Deadline:**
-
-| Milestone | Date |
-|-----------|------|
-| Titles and abstracts | April 16, 2026, 11:59 PM EDT |
-| Full paper | April 23, 2026, 11:59 PM EDT |
-| Notification | July 23, 2026 |
-| Camera-ready | October 20, 2026 |
-
-**Fall Deadline:**
-
-| Milestone | Date |
-|-----------|------|
-| Titles and abstracts | September 10, 2026, 11:59 PM EDT |
-| Full paper | September 17, 2026, 11:59 PM EDT |
-| Notification | December 8, 2026 |
-| Camera-ready | March 4, 2027 |
-
-### ASPLOS 2027
-
-**April Cycle:**
-
-| Milestone | Date |
-|-----------|------|
-| Full paper submission | April 15, 2026 (AoE) |
-| Author response | July 6–9, 2026 |
-| Notification | July 27, 2026 |
-
-**September Cycle:**
-
-| Milestone | Date |
-|-----------|------|
-| Full paper submission | September 9, 2026 (AoE) |
-| Author response | December 1–4, 2026 |
-| Notification | December 21, 2026 |
-
-### SOSP 2026 (September 30, 2026)
-
-| Milestone | Date |
-|-----------|------|
-| Abstract registration | March 26, 2026 (AoE) |
-| Full paper submission | April 1, 2026 (AoE) |
-| Notification | July 3, 2026 |
-| Camera-ready | August 28, 2026 |
-| Workshops | September 29, 2026 |
-| Conference | September 30, 2026 |
+Deadlines are not listed here: they pass within months and old values mislead. Read them
+from the venue's current call (links at the end of this file). Page limits, tracks and AI
+policies checked on 2026-12-22 are in [facts.yaml](facts.yaml).
 
 ---
 

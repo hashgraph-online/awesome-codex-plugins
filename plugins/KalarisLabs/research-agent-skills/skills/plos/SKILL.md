@@ -13,6 +13,13 @@ metadata:
 
 # PLOS Journals
 
+## When to use / when not
+
+- Use when the target is a PLOS journal (PLOS ONE, PLOS Biology, PLOS Medicine and the others), or when checking a manuscript against PLOS policies.
+- Not for Nature or Nature Portfolio journals: use `nature-portfolio`. Not for Elsevier journals: use `elsevier-cas`.
+- Not for only fetching a LaTeX scaffold or comparing templates across venues: use `venue-templates`.
+- Not for writing the cover letter: use `cover-letter-to-editor`.
+
 ## Workflow
 
 1. Identify the exact journal and article type, open its current author guidelines, and fill in the limits table below. Never rely on remembered limits.

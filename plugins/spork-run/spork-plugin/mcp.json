@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "spork": {
+      "type": "streamable-http",
+      "url": "https://mcp.spork.run/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://mcp.spork.run/oauth/authorize",
+            "tokenUrl": "https://mcp.spork.run/oauth/token",
+            "registrationUrl": "https://mcp.spork.run/oauth/register",
+            "client": {
+              "mode": "dcr"
+            }
+          }
+        }
+      }
+    }
+  }
+}

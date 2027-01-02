@@ -1,0 +1,59 @@
+{
+  "name": "dsh-krouter",
+  "version": "4.0.3",
+  "description": "100%-offline permanent memory & shared federated Markdown + Git brain for all your personal AIs (Claude Code, Codex, Cursor, OpenCode, Claude Desktop, MCP; optional Obsidian UI): passive subconscious recall, live decision updates, honest 2B refusal, 0 write tokens.",
+  "type": "module",
+  "main": "extras/dsh/lib/index.js",
+  "exports": {
+    ".": "./extras/dsh/lib/index.js"
+  },
+  "files": [
+    "extras/dsh/lib",
+    "extras/dsh/cordis.patch.yml",
+    "extras/dsh/README.md",
+    "extras/host-daily-evolution",
+    "skill/krouter",
+    "scripts",
+    "template",
+    "template-zh",
+    "extras/cursor",
+    "extras/codex",
+    "extras/claude-code",
+    "extras/hooks",
+    "extras/claude-desktop",
+    "sdk/krouter",
+    ".claude-plugin",
+    ".codex-plugin",
+    "assets",
+    "hooks",
+    "plugin"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./extras/dsh/cordis.patch.yml"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "*",
+    "@deepseek-ai/dsh-tools": "*",
+    "@deepseek-ai/schemastery": "*"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "obsidian",
+    "krouter",
+    "knowledge-base",
+    "memory-system",
+    "second-brain",
+    "self-evolution",
+    "agent-memory",
+    "recall"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/krouter-memory/KRouter.git"
+  }
+}

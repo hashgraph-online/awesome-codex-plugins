@@ -1,0 +1,8 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "agentiqa",
+  "version": "0.11.0",
+  "description": "Test your agents for safety and quality: check files your agent wrote, test web apps your coding agent builds. Free with Community Edition.",
+  "repository": "https://github.com/Agentiqa/agentiqa-plugin",
+  "license": "MIT"
+}

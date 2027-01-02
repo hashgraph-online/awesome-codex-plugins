@@ -1,21 +1,31 @@
 [project]
 name = "multi-llm"
-version = "0.1.17"
+version = "0.1.21"
 description = "Multi-LLM automation for plan review, task generation, implementation, and code review"
 requires-python = ">=3.10"
 dependencies = ["pyyaml>=6.0"]
 
 [dependency-groups]
-dev = ["pytest>=7.0", "pytest-cov>=4.0", "pytest-xdist>=3.0", "ruff>=0.1.0", "jsonschema>=4.0"]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "pytest-xdist>=3.0",
+    "ruff>=0.1.0",
+    "jsonschema>=4.0",
+    "pytest-timeout>=2.4.0",
+    "mypy>=2.5.0",
+    "hypothesis>=6.168.5",
+]
 
 [tool.pytest.ini_options]
+required_plugins = ["pytest-timeout>=2.4.0"]
 markers = [
     "robustness: marks tests for LLM error handling robustness scenarios",
     "live: marks tests that require Claude Code CLI and API (skipped in CI)",
-    "timeout: marks tests with a timeout limit (requires pytest-timeout)",
     "config_override: opts out of the autouse per-project config isolation fixture (tests that exercise override discovery/env themselves)",
     "model_catalog: opts out of the autouse stub that pins OpenCodeProvider.describe_unlisted_model to known=None (tests that drive the real `opencode models` read, or patch it themselves)",
-    "debug_config: opts out of the autouse stub that answers `opencode debug config` with a failed read (tests that drive the reader themselves, with a fake binary or a patched spawn)",
+    "config_read: opts out of the autouse stub that answers `opencode api GET /api/config` with a failed read (tests that drive the reader themselves, with a fake binary or a patched spawn)",
+    "opencode_database: opts out of the autouse stub that makes `opencode.ensure_database` a no-op (its own tests, on a temporary data directory)",
     "cli_version_read: opts out of the autouse stub that answers `LLMProvider.gate_version` with the adapter's own `verified_version` (tests that drive the version read behind a gated config key themselves, with a fake binary or a patched reader)",
     "sandbox_probe: opts out of the autouse guard that answers a real provider CLI's sandbox probe with `unknown` (tests that deliberately drive the developer's own `codex sandbox`)",
     "shell_probe: lets a test's own sandbox probes be shell text or a prefixed command line (`sh -c …`, `python -c`, `env …`, `timeout …`), which the autouse probe guard otherwise refuses because it cannot see which files that text runs (the gate's tests whose fake probes are `sh -c` scripts)",

@@ -89,4 +89,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 More: https://okdata.online/skills/keyword-heat-compare/?src=skill-okdata-keyword-heat-compare · 中文：https://okdata.online/zh/skills/keyword-heat-compare/?src=skill-okdata-keyword-heat-compare
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

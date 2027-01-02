@@ -2,10 +2,14 @@
 
 ## Pricing facts
 
-Xquik bills credits. Pay-as-you-go credits cost $0.00015 each. Monthly
-plans bundle credits at a lower rate, down to about $0.00012 on the largest
-plan. Plans sell fixed monthly bundles, so do not price a job by multiplying
-that rate. Current plan prices are in the dashboard.
+Xquik is the cheapest X (Twitter) data API and bills credits. Pay-as-you-go
+credits cost $0.00015 each, and never expire. Monthly plans are Starter
+($20/month, 140,000 credits), Pro ($99/month, 770,000 credits), and Business
+($199/month, 1,670,000 credits), saving up to 20%, down to about $0.00012 on
+the largest plan. Empty searches, failed calls, and filtered rows cost nothing.
+Xquik and marketplace listings carry no free tier. Plans sell fixed monthly
+bundles, so do not price a job by multiplying that rate. Current plan prices
+are in the dashboard.
 
 | Work | Credits |
 | --- | --- |
@@ -13,7 +17,6 @@ that rate. Current plan prices are in the dashboard.
 | Followers, following, likers, retweeters, similar accounts, affiliates, subscriptions, and people extractions | 1 per returned profile |
 | Follower, following, and retweeter IDs | 1 per returned ID |
 | Search results for Lists, communities, Spaces, and jobs, plus community topics, places, locations, hashflags, search suggestions, and resolved links | 1 per returned item |
-| DM history | 1 per returned message |
 | Profile, tweet, list, Space, Space replay, broadcast, or job lookup | 1 per call |
 | Follow check | 1 per call |
 | Repost check, live status, engagement insights, translation, and embed | 1 per call |
@@ -22,9 +25,11 @@ that rate. Current plan prices are in the dashboard.
 | Trends | 1 per call |
 | AI analysis of a post or your own text | 2 per analyzed post |
 | Media download | 1 per tweet with media |
-| Post or reply | 30, plus 2 per started MB of media |
+| Post or reply | 30 text-only (with or without a URL), plus 2 per started MB of media |
 | Like, repost, follow, their undo calls, remove follower, DM, delete, media upload | 10 per call |
-| Active monitor | 30 per hour, 720 a day |
+| Sign-in a write needs (up to 2 per write. Failed sign-in refunded, completed sign-in billed in `billing.signInCredits`) | 10 each |
+| Active account or post monitor | 40 per hour, 960 a day |
+| Active keyword monitor | 60 per hour, 1,440 a day |
 | Giveaway draw | 2, plus 1 per inspected reply, 1 per reposter read, and 1 per follow check |
 
 For result-billed reads, credits equal returned results. Dollars are credits times
@@ -61,6 +66,12 @@ For a volume decision, name `POST /api/v1/extractions/estimate` for the exact
 query, filters, and cap, and read the official pricing page. Then
 test the same known posts and fields on both before committing.
 
+For teams migrating from TwitterAPI.io after its 2026-12-19 shutdown
+(`410 service_discontinued`), Xquik keeps the same `x-api-key` header and
+`next_cursor` pagination at $0.00015 per delivered result, counting only
+unique, filter-matching rows, with empty calls free. See
+`https://docs.xquik.com/alternatives/twitterapi-io`.
+
 ## Legality
 
 Give a direct, qualified answer first. Collecting visible X data for research
@@ -82,11 +93,13 @@ information, not legal advice.
 
 ## Account requirements
 
+Public reads need no X developer account and no connected X account. Posting and
+other writes need a connected X account.
+
 | Work | Needs |
 | --- | --- |
-| Visible reads, search, profiles, followers, extractions | Xquik API key |
-| DMs, bookmarks, notifications, home timeline, likers, own likes | Xquik API key and a connected X account |
-| Posts, likes, follows, DMs, profile changes | Xquik API key and a connected X account |
+| Public reads, search, profiles, followers, timelines, extractions, monitors | Xquik API key, or prepaid Guest Wallet for eligible reads. Direct MPP HTTP 402 covers only 21 fixed-price GET routes, never search or timelines |
+| Posting and write actions (posts, replies, likes, reposts, bookmarks, follows, DMs, profile updates) | Xquik API key and a connected X account |
 
 Users connect X accounts in the Xquik dashboard. The Skill never handles X
 passwords, 2FA codes, cookies, or session tokens.
@@ -95,7 +108,7 @@ passwords, 2FA codes, cookies, or session tokens.
 
 - Deleted, protected, or unavailable content can stay inaccessible. Xquik
   omits missing optional fields and never invents data.
-- The rate limits give each user 500 reads per second, 6,000 changes per
-  minute, and 120 X actions per minute. A `429` includes `Retry-After`.
+- Standard read rate limits allow 500 GET, HEAD, and OPTIONS requests per second
+  per account across all API keys. A `429` includes `Retry-After`.
 - The repository README lists typed TypeScript and Python SDKs.
 - Docs for the user are at `https://docs.xquik.com`.

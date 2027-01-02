@@ -1,0 +1,44 @@
+{
+  "name": "@clockgrove/pendulum",
+  "version": "1.7.1",
+  "description": "Tell your coding agent (Claude Code, Codex or Copilot CLI) what you want: it writes and files a GitHub issue. Say start and walk away: an agent builds it and opens the pull request, a second agent reviews it, and your CI and merge queue land it.",
+  "type": "module",
+  "bin": {
+    "pendulum": "bin/pendulum"
+  },
+  "files": [
+    ".agents",
+    ".claude-plugin",
+    ".codex-plugin",
+    "agents",
+    "assets",
+    "bin",
+    "scripts",
+    "skills",
+    "templates",
+    "vendor",
+    "plugin.json",
+    "SECURITY.md",
+    "workflow-template.yml"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "Kirk Marple",
+    "url": "https://github.com/clockgrove"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/clockgrove/pendulum.git",
+    "directory": "plugin"
+  },
+  "homepage": "https://github.com/clockgrove/pendulum#readme",
+  "bugs": "https://github.com/clockgrove/pendulum/issues",
+  "keywords": ["claude-code", "codex", "copilot", "github", "github-actions", "issue-to-pr", "coding-agent", "autonomous", "code-review", "merge-queue"],
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}

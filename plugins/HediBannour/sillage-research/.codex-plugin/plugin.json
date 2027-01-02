@@ -1,0 +1,45 @@
+{
+  "name": "sillage",
+  "version": "0.1.0",
+  "description": "Free React components, WebGL effects, CSS transitions and 100 SaaS sites to copy, with their instructions. The agent searches the catalog, reads the sheet of a piece and takes its code. MIT, no account, read only.",
+  "author": {
+    "name": "Sillage Research",
+    "url": "https://sillageresearch.com"
+  },
+  "homepage": "https://sillageresearch.com/en/",
+  "repository": "https://github.com/HediBannour/sillage-research",
+  "license": "MIT",
+  "keywords": [
+    "react",
+    "tailwindcss",
+    "ui-components",
+    "landing-page",
+    "saas-template",
+    "webgl",
+    "css-transitions",
+    "agent-ui",
+    "mcp"
+  ],
+  "interface": {
+    "displayName": "Sillage Research",
+    "shortDescription": "Free React components and SaaS sites to copy",
+    "longDescription": "Say what you are building. Sillage Research finds the piece that fits among its SaaS sites, components, WebGL effects, charts, agent screens and CSS transitions, then gives its code and the instructions to adapt it. Free, MIT, no account.",
+    "developerName": "Sillage Research",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read"
+    ],
+    "websiteURL": "https://sillageresearch.com/en/",
+    "defaultPrompt": [
+      "Find a landing page for a developer tool, and adapt it to my product.",
+      "Add a screen where a person approves what an agent is about to do.",
+      "This page looks generated. Say why, and replace what is generic."
+    ],
+    "brandColor": "#0A0A0B",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

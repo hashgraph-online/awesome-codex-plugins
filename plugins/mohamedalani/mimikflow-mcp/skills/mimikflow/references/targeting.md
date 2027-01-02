@@ -71,14 +71,18 @@ The offer is not the target: "companies that need an AI agent" describes the
 offer. Write who signs: "managing directors and operations directors of
 SMEs, 20 to 250 employees, in services and distribution".
 
-Hand-picked clients help: the app's « Depuis mes clients » builds a target
-from 3 to 10 profiles of signed clients. Suggest it when the user cannot
-describe their buyers but can name some.
+Hand-picked clients help: « Depuis mes clients » / "From my clients", in the
+app, builds a target from 3 to 10 profiles of signed clients. Suggest it when
+the user cannot describe their buyers but can name some.
 
-Save with `update_targeting`. A new target also re-reads the prospects found
-and not yet contacted, and drops those it now clearly excludes; prospects in
-a conversation are never dropped. Say so before saving a narrower target.
-Then preview with `search_prospects` (10 to 20 profiles, contacts nobody).
+Save with `update_targeting`, then preview with `search_prospects` (10 to 20
+profiles, contacts nobody).
+
+A new target also re-reads the people found and not yet contacted. It drops
+only those a sentence of the new text rules out (a size, a country, a region
+stated as required). Taking a role out of a list drops nobody, people the user
+added stay, and a conversation is never touched. Say so before saving a
+narrower target; `restore_leads` brings someone back.
 
 ## 4. The never-contact list
 
@@ -110,9 +114,9 @@ In order:
 5. Turn on the warm sources: post reactions, profile visitors, incoming
    invitations, the user's network.
 
-`check_campaign_setup` also returns the week's target proposal, built from
-who actually accepted, answered and booked. Prefer it to your taste: it
-applies in one click from the app.
+`check_campaign_setup` may carry the target proposal of the week, built from
+who really accepted, answered and booked. Prefer it to your own taste. It
+applies in one click in the app, or you save its text with `update_targeting`.
 
 ## 6. Reviewing a target someone else wrote
 
@@ -159,8 +163,8 @@ last changed (or since the campaign started).
 3. Widen the place (whole countries, a second country that speaks the
    language).
 4. A second campaign on the new audience while the first keeps its own, when
-   the plan allows another active campaign (`subscription.campaigns`); on Pro
-   with every slot taken, that is the moment for Pro Plus (`offers.md`).
+   the plan allows another active campaign (`subscription.campaigns`);
+   with every slot taken, `offers.md`.
 
 **How to say it**: the fact, then the move, then the text.
 

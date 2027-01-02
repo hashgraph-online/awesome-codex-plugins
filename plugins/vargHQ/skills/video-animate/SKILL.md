@@ -193,7 +193,7 @@ to 5 shots to feel the pacing before spending more. Same failure twice: stop and
 | Situation | Do |
 |---|---|
 | Draft mode available (BytePlus, some resellers; **not on varg as of 2026-11-03**) | Run the cheap pass as drafts, finalize from the task ID (ids last 14 days). A draft costs the same as plain 480p. Segmind computes break-even at about 1.2 takes on text prompts; BytePlus bills the clay on the final too, so clay shots save less |
-| On varg today, stylised or medium shots | Upscale the approved take after the edit, selected ranges plus handles: `topaz_video`, `seedvr_video`, `sima_video_upscaler`. Only 720p to 1080p has a test; 480p to 1080p is unproven, so make a test shot first |
+| On varg today, stylised or medium shots | Upscale the approved take after the edit, selected ranges plus handles: `topaz_video`, `seedvr_video`, `bytedance_upscaler`. Only 720p to 1080p has a test; 480p to 1080p is unproven, so make a test shot first |
 | On varg today, mid-size text, tight faces, dense texture | A new native take at 720p or 1080p with the same references. It is a new performance, so budget 2 to 3 takes. Upscaling left 15 to 25 px text ragged in Segmind's test, and generative upscalers can change how a face reads |
 | Anything that must lip-sync | Generate with sound on so mouths move, discard that sound, lay the locked take, then `sync_v3` with only that shot's slice. Retime first, lip-sync second |
 

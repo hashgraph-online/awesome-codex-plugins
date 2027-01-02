@@ -41,6 +41,6 @@ xcodebuild test -project Editor.xcodeproj -scheme Editor -destination 'platform=
 
 For a Swift package, `swift test` exercises package tests on supported hosts. It cannot establish window behavior. Verify desktop interaction in a local Mac session or existing macOS UI tests. Check signing or notarization only against an appropriate distribution artifact.
 
-Source review requires no login. For requested remote verification of a native Mac project, review `macbox build --dry-run` for sensitive files, then use `macbox build --scheme Editor` or `macbox test --scheme Editor` with the actual scheme. [Remote setup](https://macbox.ai/guide/) requires sign-in. Remote jobs upload project files and use Mac minutes. macbox supports unsigned Mac builds and tests. Its live viewer, simulator controls and screenshot command are iOS-only.
+Source review requires no login. For requested remote verification of a native Mac project, review `macbox build --dry-run` for sensitive files, then use `macbox build --scheme Editor` or `macbox test --scheme Editor` with the actual scheme. [Remote setup](https://api.macbox.ai/guide/) requires sign-in. Remote jobs upload project files and use Mac minutes. macbox supports unsigned Mac builds and tests. Its live viewer, simulator controls and screenshot command are iOS-only.
 
 Report the tested macOS version, scheme and results when known. Separate source inspection, automated tests and hands-on checks. List any unverified desktop behavior.

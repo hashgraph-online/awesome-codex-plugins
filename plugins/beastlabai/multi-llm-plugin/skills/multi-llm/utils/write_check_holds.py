@@ -26,6 +26,8 @@ import json
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
+from . import task_decisions as _decisions
+
 from . import check_records as _check_records
 from . import git_utils as _git_utils
 from . import write_context as _write_context
@@ -43,7 +45,6 @@ from .task_outcome import (
 from .runner_selection import profile_for_kind
 from .task_result import resolve_output_target
 from .subagent_tasks import declared_file_set
-from .task_ledger import ACCEPTED_WITH_FINDINGS_MARK
 from .check_tree import check_tree_exclusions
 
 
@@ -115,10 +116,9 @@ class CheckHolds:
         *see_below*: the summary, which lists the held tasks in a section of
         their own instead of by id.
         """
-        reasons = getattr(result.human_plan, "accepted", None) or {}
         accepted = [
             check_id for check_id in found
-            if ACCEPTED_WITH_FINDINGS_MARK in str(reasons.get(check_id) or "")
+            if _decisions.from_plan(result.human_plan, check_id).code == "accepted-findings"
         ]
         others = [check_id for check_id in found if check_id not in accepted]
         clauses: List[str] = []

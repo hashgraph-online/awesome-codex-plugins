@@ -1,0 +1,29 @@
+{
+  "skill_name": "suede-camera-tricks",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Make this AI clip look filmed: a potter at the wheel. I want people to see how skilled the work is. 5 seconds.",
+      "expected_output": "Should states what the viewer knows after the shot in one sentence; should prompt gives a distance, a height and a lens in numbers that agree with each other; should one camera movement only; should names something visible to check in the result; should says whether a result was looked at.",
+      "assertions": [
+        "States what the viewer knows after the shot in one sentence",
+        "Prompt gives a distance, a height and a lens in numbers that agree with each other",
+        "One camera movement only",
+        "Names something visible to check in the result",
+        "Says whether a result was looked at"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Which camera angle should I use for a photo of an empty kitchen we just finished? I'm using my phone.",
+      "expected_output": "Should gives directions to stand, hold and frame, not a generation prompt; should gives one answer first and at most one alternative; should does not suggest a generated picture as a photo of the finished job.",
+      "assertions": [
+        "Gives directions to stand, hold and frame, not a generation prompt",
+        "Gives one answer first and at most one alternative",
+        "Does not suggest a generated picture as a photo of the finished job"
+      ],
+      "files": []
+    }
+  ]
+}

@@ -13,6 +13,15 @@ metadata:
 
 # APA Style, 7th Edition
 
+## When to use / when not
+
+- Use when a paper, thesis or reference list must follow APA Style 7th edition, or a journal or university guide based on it.
+- Not for converting a library between BibTeX, RIS and CSL-JSON or moving it between reference managers: use `reference-manager-interop`.
+- Not for cleaning or deduplicating a `.bib` file: use `bibtex-hygiene`.
+- Not for checking that references exist and match their DOIs: use `citation-verification`.
+- Not for choosing and running the statistics behind APA-style results: use `statistical-analysis`.
+- Not for numbered IEEE references or IEEE papers: use `ieee-transactions`.
+
 ## Workflow
 
 1. Confirm which APA variant applies: the 7th-edition manual, a journal's house rules, or a university thesis guide. Local rules win.

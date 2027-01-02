@@ -173,13 +173,6 @@ def _tool_calls(entry: Dict[str, Any]) -> Iterable[Tuple[str, str, Optional[str]
                command if name == "Bash" and isinstance(command, str) else None)
 
 
-def _bash_calls(entry: Dict[str, Any]) -> Iterable[Tuple[str, str]]:
-    """``(tool_use_id, command)`` for each Bash call an assistant entry makes."""
-    for tool_use_id, _name, command in _tool_calls(entry):
-        if command is not None:
-            yield tool_use_id, command
-
-
 def _message_id(entry: Dict[str, Any]) -> Optional[str]:
     """The API message an assistant entry belongs to: Claude Code writes one
     entry per content block, each carrying its message's ``id``."""

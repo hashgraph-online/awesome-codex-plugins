@@ -29,8 +29,10 @@ import argparse
 import re
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-import pandas as pd
+if TYPE_CHECKING:
+    import pandas as pd
 
 # Ranks the Waypoint tokenizer understands, most specific first.
 RANK_PREFIXES: dict[str, str] = {
@@ -120,6 +122,8 @@ def deepest_rank(lineage: str) -> str | None:
 
 def parse_metaphlan(path: Path, rank: str) -> pd.DataFrame:
     """Parse a merged MetaPhlAn table into a samples x lineage matrix."""
+    import pandas as pd
+
     header: list[str] | None = None
     rows: list[list[str]] = []
     with open(path, encoding="utf-8") as handle:
@@ -163,6 +167,8 @@ def parse_metaphlan(path: Path, rank: str) -> pd.DataFrame:
 
 def parse_kraken_report(path: Path, rank: str) -> pd.Series:
     """Parse one Kraken2 report into a lineage -> clade-read-count Series."""
+    import pandas as pd
+
     prefix = RANK_PREFIXES[rank]
     stack: list[tuple[int, str]] = []  # (indent depth, prefixed name)
     counts: dict[str, float] = {}
@@ -216,6 +222,8 @@ def parse_kraken_report(path: Path, rank: str) -> pd.Series:
 
 def parse_kraken(paths: list[Path], rank: str) -> pd.DataFrame:
     """Parse many Kraken2 reports into a samples x lineage matrix."""
+    import pandas as pd
+
     per_sample = {}
     for path in paths:
         series = parse_kraken_report(path, rank)
@@ -234,6 +242,8 @@ def parse_table(
     orientation: str,
 ) -> pd.DataFrame:
     """Parse a QIIME 2 / biom / generic delimited table into samples x lineage."""
+    import pandas as pd
+
     sep = "," if path.suffix.lower() == ".csv" else "\t"
     with open(path, encoding="utf-8") as handle:
         first = handle.readline()
@@ -290,6 +300,8 @@ def matrix_to_waypoint(
     Duplicate lineage columns are summed first: MetaPhlAn and Kraken can both
     produce the same normalised lineage from different rows.
     """
+    import pandas as pd
+
     if matrix.empty:
         raise ValueError("abundance matrix is empty")
 
@@ -327,6 +339,8 @@ def matrix_to_waypoint(
 
 def attach_metadata(frame: pd.DataFrame, metadata_path: Path) -> pd.DataFrame:
     """Join per-sample metadata, indexed by sample ID, onto a waypoint frame."""
+    import pandas as pd
+
     suffix = metadata_path.suffix.lower()
     if suffix == ".parquet":
         meta = pd.read_parquet(metadata_path)
@@ -354,6 +368,8 @@ def attach_metadata(frame: pd.DataFrame, metadata_path: Path) -> pd.DataFrame:
 
 def build_matrix(args: argparse.Namespace, paths: list[Path]) -> pd.DataFrame:
     """Build matrix."""
+    import pandas as pd
+
     if args.format == "metaphlan":
         frames = [parse_metaphlan(p, args.rank) for p in paths]
         return pd.concat(frames) if len(frames) > 1 else frames[0]
@@ -369,6 +385,23 @@ def build_matrix(args: argparse.Namespace, paths: list[Path]) -> pd.DataFrame:
         for p in paths
     ]
     return pd.concat(frames) if len(frames) > 1 else frames[0]
+
+
+PANDAS_INSTALL_MSG = "pandas is required. Install with: pip install pandas"
+PARQUET_INSTALL_MSG = (
+    "pyarrow (or fastparquet) is required for .parquet files. "
+    "Install with: pip install pyarrow"
+)
+
+
+def _is_missing_parquet_engine(exc: ImportError) -> bool:
+    """Return True when pandas could not import an optional parquet engine."""
+    if isinstance(exc, ModuleNotFoundError):
+        return exc.name in {"pyarrow", "fastparquet"}
+    msg = str(exc)
+    return ("pyarrow" in msg or "fastparquet" in msg) and (
+        "Unable to find a usable engine" in msg or "Missing optional dependency" in msg
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -444,7 +477,12 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
 
-    matrix = build_matrix(args, paths)
+    try:
+        matrix = build_matrix(args, paths)
+    except ModuleNotFoundError as exc:
+        if exc.name == "pandas":
+            parser.error(PANDAS_INSTALL_MSG)
+        raise
     frame = matrix_to_waypoint(
         matrix,
         normalize=not args.no_normalize,
@@ -453,13 +491,24 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     if args.metadata:
-        frame = attach_metadata(frame, Path(args.metadata))
+        metadata_path = Path(args.metadata)
+        try:
+            frame = attach_metadata(frame, metadata_path)
+        except ImportError as exc:
+            if metadata_path.suffix.lower() == ".parquet" and _is_missing_parquet_engine(exc):
+                parser.error(PARQUET_INSTALL_MSG)
+            raise
 
     out_path = Path(args.output)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     suffix = out_path.suffix.lower()
     if suffix == ".parquet":
-        frame.to_parquet(out_path)
+        try:
+            frame.to_parquet(out_path)
+        except ImportError as exc:
+            if _is_missing_parquet_engine(exc):
+                parser.error(PARQUET_INSTALL_MSG)
+            raise
     elif suffix in {".csv", ".tsv", ".tab"}:
         frame.to_csv(out_path, sep="\t" if suffix in {".tsv", ".tab"} else ",")
     else:

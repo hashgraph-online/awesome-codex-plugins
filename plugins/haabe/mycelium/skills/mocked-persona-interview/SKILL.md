@@ -45,7 +45,7 @@ From the macos-fileviewer dogfood session (2026-04-09, finding G2):
 
 > Solo founder, no user research budget, hobby/learning project. Real user interviews aren't going to happen. Yet the framework's L0–L2 evidence gates require multi-source user evidence. Mycelium has `/mycelium:user-interview` (Torres-style real interviews) but no equivalent for the very common case of "I cannot or will not talk to real users right now". An agent invited to "mock some personas" with no discipline guidance would, in 9 of 10 cases, produce 5 sympathetic NPCs and call it validation.
 
-This skill is the disciplined alternative. It was invented ad-hoc during the dogfood session and caught the value-risk failure on the fileviewer project. Without the discipline, the session would have produced confident-sounding validation and the failure would have been missed.
+This skill is the disciplined alternative. It was invented ad-hoc during the dogfood session, where the simulated personas rejected the fileviewer project on value risk and the project was stopped in L0 before any real user was asked. That is one session on simulated users: it shows the discipline can produce a rejection, not that the rejection was right.
 
 ## Discipline Rules (Non-Negotiable)
 
@@ -98,7 +98,7 @@ provenance:
   source_classes:
     - internal_simulated
   captured_at: "..."
-  confidence: 0.2  # Or lower. Speculation is speculation.
+  confidence: 0.1  # The speculation rung in engine/confidence-thresholds.yml. Speculation is speculation.
 ```
 
 **Never upgrade the evidence_type based on mocked interviews.** Real interviews are anecdotal. Data is data-supported. Mocked is speculation. The distinction matters.
@@ -236,7 +236,7 @@ provenance:
   source_classes:
     - internal_simulated
   captured_at: "..."
-  confidence: 0.2
+  confidence: 0.1
 ```
 
 Update `.claude/canvas/opportunities.yml` (high-stakes canvas) with any new opportunities surfaced, also tagged `evidence_type: speculation`.
@@ -246,7 +246,7 @@ Update `.claude/canvas/opportunities.yml` (high-stakes canvas) with any new oppo
 - **Torres** — Continuous Discovery Habits (source for the story-based interview format; this skill is the disciplined substitute when real interviews aren't available)
 - **Kahneman** — Thinking, Fast and Slow (confirmation bias, the specific trap this skill is designed to prevent)
 - **Shotton** — The Choice Factory (behavioral framing bias in research design)
-- **Dogfood session 2026-04-09** — macos-fileviewer (the session that invented this discipline and proved it works)
+- **Dogfood session 2026-04-09** — macos-fileviewer (the session that invented this discipline; one session, simulated users only)
 
 ## Related Skills
 

@@ -55,7 +55,7 @@ Read this only when the rationale, upstream behavior, or a source comparison nee
 - **Issue/PR-driven creation is high leverage**: worktree.io, LazyWorktree, and VS Code patterns show that PR/issue/task labels are natural folder and branch seeds.
 - **Global labels help humans navigate many contexts**: Par/gwq/ccswitch show that short labels and dashboards are critical when many worktrees exist.
 - **Repair/lock/prune are real lifecycle states**: Official Git and IDE tools surface locked/prunable states; the skill keeps them in the operator workflow.
-- **Nested worktrees are controversial**: The user-requested `.hyper/worktree/` convention is convenient for project locality, but IDE docs warn against nesting under the current project. This skill mitigates noise with local excludes and calls out IDE/runtime risks.
+- **Nested worktrees are controversial**: The user-requested `.hyper/worktree/` convention is convenient for project locality, but IDE docs warn against nesting under the current project. This skill mitigates noise with an ignore entry and calls out IDE/runtime risks.
 - **Cross-platform paths can bite**: GitExtensions notes Windows/WSL native path issues; avoid assuming worktrees created by one Git executable are portable to another.
 
 ## Forward-test prompts

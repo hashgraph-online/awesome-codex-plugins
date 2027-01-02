@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Codex MCP HTTP Plugin">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f172a"/>
+      <stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect x="88" y="112" width="336" height="288" rx="36" fill="#0b1220" stroke="#38bdf8" stroke-width="14"/>
+  <circle cx="136" cy="160" r="12" fill="#f87171"/>
+  <circle cx="176" cy="160" r="12" fill="#fbbf24"/>
+  <circle cx="216" cy="160" r="12" fill="#34d399"/>
+  <path d="M160 246 L226 288 L160 330" fill="none" stroke="#e0f2fe" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="258" y="310" width="103" height="26" rx="13" fill="#38bdf8"/>
+  <circle cx="392" cy="376" r="20" fill="#38bdf8"/>
+  <path d="M392 376 L430 376" stroke="#38bdf8" stroke-width="14" stroke-linecap="round"/>
+  <path d="M392 376 L392 336" stroke="#38bdf8" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="392" cy="318" r="14" fill="#e0f2fe"/>
+</svg>

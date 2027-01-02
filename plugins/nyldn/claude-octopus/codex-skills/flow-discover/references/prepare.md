@@ -82,7 +82,11 @@ bash "${OCTO_ROOT:?}/scripts/helpers/check-providers.sh"
 
 Use the resolved session ID in the banner. Omit the session line if no ID was returned.
 
-**Use the ACTUAL results below. PROHIBITED: Showing only "🔵 Claude: Available ✓" without listing all providers.**
+Fill the provider rows from the actual check results. Use the `claude:` row
+for `claude_status`, which reports availability for a separate Claude CLI
+research seat. Set `synthesis_host` to the model writing the synthesis in this
+conversation, or to the host name if the model is unknown. Use the matching
+indicator when applicable.
 
 If `OCTO_ALLOWED_PROVIDERS` is set, treat it as the source of truth for which providers may participate. Providers filtered out by that allowlist are intentionally reported as unavailable; do not invoke or recommend them in the workflow.
 
@@ -99,7 +103,9 @@ Provider Availability:
 🔴 Codex CLI: ${codex_status}
 🧭 Antigravity CLI: ${agy_status}
 🟣 Perplexity: ${perplexity_status}
-🔵 Claude: Available ✓ (Strategic synthesis)
+🔵 Claude CLI: ${claude_status}
+
+Synthesis: ${synthesis_host}
 
 💰 Estimated Cost: 0.01-0.08 USD
 ⏱️  Estimated Time: 2-5 minutes
@@ -115,7 +121,9 @@ Provider Availability:
 🔴 Codex CLI: ${codex_status}
 🧭 Antigravity CLI: ${agy_status}
 🟣 Perplexity: ${perplexity_status}
-🔵 Claude: Available ✓ (Strategic synthesis)
+🔵 Claude CLI: ${claude_status}
+
+Synthesis: ${synthesis_host}
 
 💰 Estimated Cost: 0.01-0.08 USD
 ⏱️  Estimated Time: 2-5 minutes
@@ -126,25 +134,21 @@ Provider Availability:
 
 ### STEP 3: Read Prior State (MANDATORY - State Management)
 
-**Before executing the workflow, read any prior context:**
+Before executing the workflow, read any prior context. If a state operation
+fails, report its error and stop before preparing the research fleet.
 
 ```bash
-# Initialize state if needed
-"${OCTO_ROOT:?}/scripts/state-manager.sh" init_state
+state_manager="${OCTO_ROOT:?}/scripts/state-manager.sh"
+"$state_manager" init_state || exit 1
+"$state_manager" set_current_workflow "flow-discover" "discover" || exit 1
 
-# Set current workflow
-"${OCTO_ROOT:?}/scripts/state-manager.sh" set_current_workflow "flow-discover" "discover"
+prior_decisions=$("$state_manager" get_decisions "all") || exit 1
+prior_state=$("$state_manager" read_state) || exit 1
+prior_context=$(jq -r '.context' <<< "$prior_state") || exit 1
 
-# Get prior decisions (if any)
-prior_decisions=$("${OCTO_ROOT:?}/scripts/state-manager.sh" get_decisions "all")
-
-# Get context from previous phases
-prior_context=$("${OCTO_ROOT:?}/scripts/state-manager.sh" read_state | jq -r '.context')
-
-# Display what you found (if any)
 if [[ "$prior_decisions" != "[]" && "$prior_decisions" != "null" ]]; then
   echo "📋 Building on prior decisions:"
-  echo "$prior_decisions" | jq -r '.[] | "  - \(.decision) (\(.phase)): \(.rationale)"'
+  jq -r '.[] | "  - \(.decision) (\(.phase)): \(.rationale)"' <<< "$prior_decisions" || exit 1
 fi
 ```
 

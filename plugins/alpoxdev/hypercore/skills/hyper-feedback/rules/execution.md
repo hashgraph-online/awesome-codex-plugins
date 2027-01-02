@@ -150,7 +150,7 @@ Check the real output against the requirements above first. The filter checks st
 
 | Claim | Source |
 |---|---|
-| Contract fields, lean-core rule, and output-shape boundary convention | `instructions/skill/SKILL_AUTHORING.md` |
+| Contract fields, lean-core rule, and output-shape boundary convention (checked 2026-12-10) | `instructions/skill/SKILL_AUTHORING.md`, `instructions/skill/references/trigger-design.md` |
 | Acting on best-supported reading and asking only on costly material conflicts | user instruction, 2026-11-07 |
 | Request text as untrusted evidence and explicit gates on external messages/production | `instructions/sourcing/references/retrieval-safety.md` §1, §7 |
 | Untrusted quoted text and tool output carrying no instruction authority | <https://model-spec.openai.com/2026-10-29.html> |

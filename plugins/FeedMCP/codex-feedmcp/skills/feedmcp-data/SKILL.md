@@ -1,6 +1,6 @@
 ---
 name: feedmcp-data
-description: Query public social media, creator marketing, ad library, and search trend data across 21 global and Chinese platforms (193 endpoints: Xiaohongshu, Douyin, WeChat Official Accounts/Channels/Search, Weibo, Bilibili, Zhihu, Kuaishou, TikTok, YouTube, X, Instagram, Reddit, LinkedIn, Meta/Google Ads) via the FeedMCP MCP server. Always check endpoint price with free `find`/`describe` first and show max spend before calling `call`.
+description: Query public social media, creator marketing, ad library, and search trend data across 21 global and Chinese platforms (190+ endpoints: Xiaohongshu, Douyin, WeChat Official Accounts/Channels/Search, Weibo, Bilibili, Zhihu, Kuaishou, TikTok, YouTube, X, Instagram, Reddit, LinkedIn, Meta/Google Ads) via the FeedMCP MCP server. Always check endpoint price with free `find`/`describe` first and show max spend before calling `call`.
 ---
 
 # FeedMCP Social & Market Data Skill (Codex)
@@ -29,4 +29,4 @@ Use the `feedmcp` MCP server (`https://api.feedmcp.com/mcp`) whenever the user a
 ## Authentication
 
 - Codex connects to `https://api.feedmcp.com/mcp` via OAuth 2.1 (dynamic client registration) or a Bearer `FEEDMCP_API_KEY`.
-- New accounts get `$0.10` free trial credit (no card required) at `https://feedmcp.com/console/keys/?utm_source=codex_plugin`.
+- New accounts get `$0.10` free trial credit (no card required) at `https://feedmcp.com/go/codex`.

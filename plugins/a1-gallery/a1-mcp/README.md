@@ -36,7 +36,7 @@ palette taken off the rendered page — not guessed from a picture.
 | **Transport** | Streamable HTTP |
 | **Auth** | OAuth 2.1 with PKCE, dynamic client registration |
 | **Registry name** | `gallery.a1/a1-gallery` |
-| **Tools** | 23 · 21 read-only, 2 that change your own boards |
+| **Tools** | 24 · 22 read-only, 2 that change your own boards |
 
 Access is free with an A1 account — 30 tool calls a week. [A1 Pro](https://www.a1.gallery/pricing)
 raises that to 2,000 a day with a higher per-minute allowance.
@@ -167,7 +167,7 @@ If A1 saves you a round of screenshots, a ⭐ on this repo helps other designers
 
 ## Tools
 
-21 tools are read-only and annotated `readOnlyHint: true`. Two board tools, `save_to_board` and `remove_from_board`, change the signed-in person’s own boards and nothing else.
+22 tools are read-only and annotated `readOnlyHint: true`. Two board tools, `save_to_board` and `remove_from_board`, change the signed-in person’s own boards and nothing else.
 
 ### Start here
 
@@ -202,6 +202,7 @@ If A1 saves you a round of screenshots, a ⭐ on this repo helps other designers
 |---|---|
 | `search_pages` | One page type across the whole gallery — every pricing page, every about page. Full-text searchable. |
 | `get_website_pages` | The sub-pages captured for one site. |
+| `search_og_images` | Real OG images (share images, social cards) by industry, company or the words on the card. Filter by dark or light, site type or technology. |
 
 ### Fonts and creators
 
@@ -218,9 +219,9 @@ If A1 saves you a round of screenshots, a ⭐ on this repo helps other designers
 | Tool | What it does |
 |---|---|
 | `list_boards` | The signed-in person’s own A1 boards: name, item count, link, last change. |
-| `get_board` | The websites on one of their boards, newest first, paged. |
-| `save_to_board` | Saves websites by slug to one of their boards, found by id or name. A new name makes a new board. Free plan limits apply. |
-| `remove_from_board` | Removes websites from one board. They stay in the person’s saves and other boards. |
+| `get_board` | The websites or OG images on one of their boards, newest first, paged. |
+| `save_to_board` | Saves websites or their OG images by slug to one of their boards, found by id or name. A new name makes a new board. Free plan limits apply. |
+| `remove_from_board` | Removes websites or OG images from one board. They stay in the person’s saves and other boards. |
 
 List tools page with `offset`, and return `total`, `hasMore` and `nextOffset`.
 
@@ -228,7 +229,7 @@ Full descriptions, parameters and response shapes come back from `tools/list`.
 
 ## Plugin
 
-Installing the connector gives an agent 23 tools. It does not tell the agent that
+Installing the connector gives an agent 24 tools. It does not tell the agent that
 `analyze_design_tokens` answers "how big should this be" better than five screenshots, or
 that a `lowSample` flag means stop generalising. The plugin carries that.
 

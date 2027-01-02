@@ -9,12 +9,12 @@ metadata:
 
 # Scaffold Cost Check
 
-Measure the token cost of Mycelium's stable scaffolding — the context surface loaded at SessionStart and on routine canvas/memory reads — so claims about "negligible overhead" are auditable. Datadog's *State of AI Engineering* (2026) reports ~69% of input tokens across production agents are system prompts; this skill makes Mycelium's analogous number visible.
+Measure the token cost of Mycelium's stable scaffolding — every file the agent can be sent to read, not what one session loads: at SessionStart only `engine/agent-operating-contract.md` is delivered, and the rest of `engine/`, `harness/`, canvas and memory is read when a skill or rule names it — so claims about "negligible overhead" are auditable. Datadog's *State of AI Engineering* (2026) reports ~69% of input tokens across production agents are system prompts; this skill makes Mycelium's analogous number visible.
 
 ## When to Use
 
 - First-time audit on a project to compare actual scaffold cost against any "~6K negligible" claim in landscape/positioning.
-- Periodic refresh via `/mycelium:framework-health` (see Wiring below).
+- Periodic refresh, run by hand alongside `/mycelium:framework-health` (see Wiring below).
 - Before adding a new canvas file or harness doc that joins the stable load surface, to surface the marginal cost.
 
 ## Preflight: Read target canvas file(s) before any Write/Edit
@@ -57,7 +57,7 @@ If `--write` was passed, before claiming "✅ persisted to dora-metrics.yml", us
 | Memory (.claude/memory/) | <b> | <t> |
 | **Total stable surface** | <B> | **<T>** |
 
-**Honest framing**: compare against any documented "~6K negligible" or similar claim in landscape/positioning. If actual is materially above (>2×), surface as a positioning correction.
+**Honest framing**: compare against any documented "~6K negligible" or similar claim in landscape/positioning. The total is the size of everything that can be read, not what a session loads, so compare like with like: a claim about what loads at session start is compared with the size of `engine/agent-operating-contract.md`, not with the total. If actual is materially above (>2×), surface as a positioning correction.
 
 **Goodhart pair**: scaffold_token_estimate ↔ first-pass-success-rate. Cutting scaffold to lower the number is only a win if first-pass quality doesn't drop. Track the pair.
 
@@ -92,7 +92,7 @@ If persisting to canvas, append a decision-log entry referencing this skill's ru
 ## Wiring
 
 - Standalone: invoke as `/mycelium:scaffold-cost-check` (print-only) or `/mycelium:scaffold-cost-check --write` (persist).
-- Trend tracking via `/mycelium:framework-health`: that skill's "Goodhart pair" check may reference this surface once a baseline exists. Not auto-invoked in v0.39.19 (sequenced for next minor); operator invokes manually until then.
+- Trend tracking beside `/mycelium:framework-health`: that skill does not read or invoke this one. It was sequenced for the minor after v0.39.19 and has not been built; the operator invokes this skill manually.
 
 ## Rules
 

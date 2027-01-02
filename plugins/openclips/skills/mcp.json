@@ -1,0 +1,16 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "oc-mcp": {
+      "type": "stdio",
+      "command": "bash",
+      "args": [
+        "${PLUGIN_ROOT}/scripts/run-mcp.sh"
+      ],
+      "cwd": "${PLUGIN_ROOT}",
+      "env": {
+        "OPENCLIPS_PLUGIN_DATA": "${PLUGIN_DATA}"
+      }
+    }
+  }
+}

@@ -1,14 +1,14 @@
 ---
 name: okdata-kuaishou
-description: "Public Kuaishou data through okdata: videos, comment replies, accounts, trending board, live, hotspots, brands, music. 16 endpoints, $0.0025–$0.06 a call. Use when a task needs Kuaishou data. 通过 okdata 取快手公开数据：视频、评论回复、账号、热榜、live、hotspots、brands、music。16 个接口，每次 $0.0025–$0.06。"
+description: "Public Kuaishou data through okdata: videos, comment replies, accounts, trending board, live, hotspots, brands, music, home, images, products, shops. 24 endpoints, $0.0025–$0.06 a call. Use when a task needs Kuaishou data. 通过 okdata 取快手公开数据：视频、评论回复、账号、热榜、live、hotspots、brands、music、home、images、products、shops。24 个接口，每次 $0.0025–$0.06。"
 license: MIT
 ---
 
 # Kuaishou data with okdata
 
-> Videos, accounts, comments, live rooms and the hot list. (快手：视频、账号、评论、直播和热榜。)
+> Videos, accounts, comments, live rooms and the hot list, and shop products with their photo reviews and shops. (快手：视频、账号、评论、直播和热榜，以及小店商品、带图评价和店铺。)
 
-16 endpoints, $0.0025–$0.06 a call. Nothing here needs a Kuaishou account, cookie or QR login.
+24 endpoints, $0.0025–$0.06 a call. Nothing here needs a Kuaishou account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -16,7 +16,7 @@ license: MIT
 |---|---|---|---|
 | Kuaishou video search (快手视频搜索): Videos matching keywords, newest or most liked first, filtered by time posted and length: caption, author, plays, likes, comments and shares. | `kuaishou.search.videos` | `query` | $0.022 per call · about 10 videos per page |
 | Kuaishou video detail (快手作品详情): One video by ID or link (a v.kuaishou.com short link works too): caption, author, plays, likes, comments and shares. | `kuaishou.get.video` | `id` or `url` | $0.0025 per call |
-| Kuaishou video comments (快手作品评论): Top-level comments on a video: text, commenter, likes, time posted and IP location. The first page is bigger, often 30 to 40: Kuaishou's featured comments, then the newest; later pages hold about 10 each, newest first. A featured comment can come again on a later page, so dedupe by id. | `kuaishou.list.video_comments` | `id` or `url` | $0.0025 per call · about 20 comments per page |
+| Kuaishou video comments (快手作品评论): Top-level comments on a video: text, commenter, likes, time posted and IP location. The first page is bigger, often 30 to 40: Kuaishou's featured comments, then the newest; later pages hold about 20 each, newest first. A featured comment can come again on a later page, so dedupe by id. | `kuaishou.list.video_comments` | `id` or `url` | $0.0025 per call · about 20 comments per page |
 | Kuaishou comment replies (快手评论回复): The replies under a top-level comment, by the comment's ID and its video's ID: text, replier, likes, time posted and IP location. | `kuaishou.list.comment_replies` | `id`, `post_id` | $0.0025 per call · about 20 comments per page |
 | Kuaishou account profile (快手账号信息): An account by user ID: name, handle, bio, followers, following, video count, total likes, verification and IP location. | `kuaishou.get.user` | `id` | $0.022 per call |
 | Kuaishou account search (快手账号搜索): Find accounts by keyword, optionally only verified ones or those live now, by gender, or ordered by followers: user ID, name, handle, bio, followers and verification. | `kuaishou.search.users` | `query` | $0.022 per call · about 20 accounts per page |
@@ -30,6 +30,14 @@ license: MIT
 | Kuaishou themed hot boards (快手分类热榜): One of Kuaishou's themed boards, about 50 entries with heat: entertainment, society, useful (how-to and knowledge) or challenges. The main hot list is kuaishou.trends.list. | `kuaishou.hotspots.list` | nothing | $0.0025 per call · about 50 board entries per page |
 | Kuaishou brand board (快手品牌榜): Kuaishou's brand board for one industry, up to 50 brands in the board's order, each with its heat. | `kuaishou.brands.trending` | nothing | $0.0025 per call · about 50 board entries per page |
 | Kuaishou music chart (快手音乐榜): Kuaishou's hot music chart in its own order, about 25 a page: music ID, title, artist, length, cover and audio links, and the chart's heat in ext. | `kuaishou.music.trending` | nothing | $0.0025 per call · about 25 results per page |
+| Kuaishou live room search (快手直播搜索): Find Kuaishou live rooms on air by keyword, 10 a page: the room's ID, title, cover, start time and likes, and its host (user ID, the one kuaishou.get.user takes, name and avatar). | `kuaishou.search.live_rooms` | `query` | $0.022 per call · about 10 results per page |
+| Kuaishou hot people board (快手热搜人物榜): Kuaishou's hot people board: the 50 accounts people search for most right now, in board order, each with its user ID (the one kuaishou.get.user takes) and name; ext has the place on the board, the heat and why it is on the board (a new video, a surge in searches). | `kuaishou.trending.users` | nothing | $0.0025 per call · about 50 accounts per page |
+| Kuaishou featured feed (快手精选推荐): What Kuaishou's featured feed (精选) serves a visitor, a few videos a call: caption, link, author, views, likes, comments, shares and publish time. Kuaishou picks what goes in. | `kuaishou.list.home_videos` | nothing | $0.0025 per call · about 4 videos per page |
+| Kuaishou music search (快手音乐搜索): Music on Kuaishou by keyword, a song or singer, about 48 a page: music ID, title, artist, length, cover, the audio file and how many videos use it. The music board is kuaishou.music.trending. | `kuaishou.search.music` | `query` | $0.022 per call · about 48 results per page |
+| Kuaishou picture post search (快手图文作品搜索): Kuaishou's picture posts (图集: several pictures in one post) that match keywords, about 20 a page: caption, every picture of the post as WebP, views, likes, comments, shares and saves, time posted and the author; ext has the number of pictures. | `kuaishou.search.images` | `query` | $0.022 per call · about 20 posts per page |
+| Kuaishou shop product (快手小店商品详情): One Kuaishou shop (小店) product by its ID or app.kwaixiaodian.com link: title, link, price in yuan (and the struck-through price when there is one), units sold and how many reviewed it, the main picture, and its shop's seller ID, name and link (shop.id is what kuaishou.get.shop takes). Kuaishou rounds large counts (237.6万): ext.sold_estimated and ext.reviews_estimated are true when it did. ext also has the selling points, short quotes from reviews (the text only), and the shop's logo, experience score with its level, and its sales and followers as Kuaishou words them (1564.3万). No price per variant, no stock and no rating. The product ID is the id of a kuaishou.live.products.trending row. | `kuaishou.get.product` | `id` | $0.035 per call |
+| Kuaishou product photo reviews (快手小店商品带图评价): The reviews of one Kuaishou shop product that come with pictures or a video, 10 a page, page after page: text, pictures, the variant bought and likes; ext has the video links and cover, the review's tags (很满意, 味道好) and the variant's SKU ID. Reviews with text only are not in it, none has stars or a date, and who wrote it is not given. A product without such reviews comes back empty. A short page is not the end. | `kuaishou.list.product_reviews` | `id` | $0.035 per call · about 10 reviews per page |
+| Kuaishou shop profile (快手小店店铺资料): One Kuaishou shop (小店) by its seller's user ID or link: name, link, logo, followers, its experience score (ratings.店铺体验分, out of 5) and the tags buyers gave it; ext has the score's level (优秀), the shop's stars, total units sold, repeat buyers as Kuaishou words them (273.3万), how many buyers gave each tag, and what people search for in the shop. Kuaishou rounds the sales and follower counts: ext.sold_estimated and ext.followers_estimated are true when it did. An account without a shop comes back not found. The seller ID is a product's shop.id (kuaishou.get.product), the same as the user ID kuaishou.get.user takes. | `kuaishou.get.shop` | `id` | $0.012 per call |
 
 ## How to call it
 
@@ -89,4 +97,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Kuaishou endpoint with its full contract: https://okdata.online/apis/kuaishou/?src=skill-okdata-kuaishou
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

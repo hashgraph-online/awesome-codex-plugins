@@ -1,0 +1,44 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "mac-tune",
+  "version": "2.1.0",
+  "description": "Find what fills your MacBook and drains its battery in sleep. Review Claude Code, Codex and Cursor storage, then compare free space after a cleanup with a local report.",
+  "author": {
+    "name": "Rodrigo Campos",
+    "url": "https://github.com/rodrigomcps"
+  },
+  "homepage": "https://github.com/rodrigomcps/mac-tune",
+  "repository": "https://github.com/rodrigomcps/mac-tune",
+  "license": "MIT",
+  "keywords": [
+    "macos",
+    "macbook",
+    "disk-space",
+    "battery",
+    "claude-code",
+    "codex",
+    "cursor"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "mac-tune",
+        "shortDescription": "See what fills your MacBook and drains its battery",
+        "longDescription": "Checks storage, memory and battery drain during sleep on your Mac, including Claude Code, Codex and Cursor folders. Opens a local report, saves a snapshot to compare after a cleanup, and exports a storage card without usernames or paths. Needs the mac-tune CLI (brew install rodrigomcps/tap/mac-tune).",
+        "developerName": "Rodrigo Campos",
+        "category": "Productivity",
+        "capabilities": [
+          "Read"
+        ],
+        "websiteURL": "https://github.com/rodrigomcps/mac-tune",
+        "defaultPrompt": [
+          "Use mac-tune to check what is filling my Mac and show me the report.",
+          "Use mac-tune to see how much space Claude Code, Codex and Cursor take on this Mac."
+        ],
+        "brandColor": "#5EE6C0",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png"
+      }
+    }
+  }
+}

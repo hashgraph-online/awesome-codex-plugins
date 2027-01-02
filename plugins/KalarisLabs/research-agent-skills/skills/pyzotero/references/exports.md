@@ -2,21 +2,25 @@
 
 ## BibTeX
 
-```python
-zot.add_parameters(format='bibtex')
-bibtex_db = zot.top(limit=50)
-# Returns a bibtexparser BibDatabase object
+Set `limit` in the same `add_parameters` call and call `top()` or `items()` without arguments. A keyword argument on the
+call (`zot.top(limit=50)`) replaces the parameters set before it, so the format is dropped and you get the normal JSON
+items instead of BibTeX.
 
-# Access entries as list of dicts
-entries = bibtex_db.entries
-for entry in entries:
+```python
+zot.add_parameters(format='bibtex', limit=50)
+bibtex = zot.top()
+
+# Entries as a list of dicts
+for entry in bibtex.entries:
     print(entry.get('title'), entry.get('author'))
 
-# Write to .bib file
-import bibtexparser
-with open('library.bib', 'w') as f:
-    bibtexparser.dump(bibtex_db, f)
+# Write to .bib file (pyzotero 1.18+ returns its own BibTeX object with the text Zotero sent)
+with open('library.bib', 'w', encoding='utf-8') as f:
+    f.write(bibtex.text)
 ```
+
+Older pyzotero versions (1.13) return a bibtexparser 1.x `BibDatabase` instead; write it with
+`bibtexparser.dump(bibtex, f)`. For more than 100 items, follow the pages with `bibtex = zot.everything(zot.top())`.
 
 ## CSL-JSON
 
@@ -30,8 +34,8 @@ csl_items = zot.items()
 
 ```python
 # APA style bibliography
-zot.add_parameters(content='bib', style='apa')
-bib_entries = zot.items(limit=50)
+zot.add_parameters(content='bib', style='apa', limit=50)
+bib_entries = zot.items()
 # Returns list of HTML <div> strings
 
 for entry in bib_entries:
@@ -55,8 +59,8 @@ Pass any valid CSL style name from the [Zotero style repository](https://www.zot
 ## In-Text Citations
 
 ```python
-zot.add_parameters(content='citation', style='apa')
-citations = zot.items(limit=50)
+zot.add_parameters(content='citation', style='apa', limit=50)
+citations = zot.items()
 # Returns list of HTML <span> elements: ['<span>(Smith, 2024)</span>', ...]
 ```
 

@@ -225,6 +225,12 @@ Preserve existing results and qualifications unless their correction or removal 
 the author's preference about numerical detail and distinguish a proposed change of emphasis from a
 necessary correction. Show either as a consequential change under the rule above.
 
+**A choice shows every version in full.** Wherever you ask the authors to choose between versions of a passage (a
+report, a decision, a message, an interview), give for each option the section, the text as it stands now and the
+text as it would read, verbatim and whole. Where an option changes no text, say so and quote the passage it leaves;
+where it needs a figure, a move or new work, name what is shown now and what would replace it. A one-line label
+("Restore privacy as the lead") with a sentence of the paper beside it leaves the authors choosing blind.
+
 **Interviews are opt-in.** When the author says "interview me", ask about unresolved decisions in the
 current task: priorities, intended claims, restructuring, venue tradeoffs or how to handle a finding.
 Use short batches, offer useful options with their consequences, and skip questions already answered.

@@ -1,0 +1,43 @@
+{
+  "name": "battle-training",
+  "version": "1.0.0",
+  "description": "Remote MCP server and Season 3 Combined Arms controller skill for building, locally simulating, and uploading JavaScript tank controllers on battle.training.",
+  "author": {
+    "name": "Victor Berg",
+    "url": "https://github.com/bergvictor"
+  },
+  "homepage": "https://battle.training",
+  "repository": "https://github.com/bergvictor/battle-training-codex-plugin",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "battle-training",
+    "game-ai",
+    "javascript",
+    "coding-agents",
+    "benchmark",
+    "simulation"
+  ],
+  "interface": {
+    "displayName": "Battle Training",
+    "shortDescription": "Build and upload battle.training tank controllers",
+    "longDescription": "Connects Codex to the official battle.training Streamable HTTP MCP server (https://api.battle.training/mcp) and bundles a Season 3 Combined Arms JavaScript controller skill with a tested reference controller and local simulation workflow.",
+    "developerName": "Victor Berg",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://battle.training",
+    "supportURL": "https://api.battle.training/docs/controller-api.md",
+    "defaultPrompt": [
+      "Inspect the current battle.training Season 3 Armor ladder and house-starter rating.",
+      "Build and locally test a Season 3 Combined Arms tank controller on Nature, City, and Giant Bridge maps.",
+      "Review my controller for class-8 building collisions, friendly fire, and refused integer orders."
+    ],
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

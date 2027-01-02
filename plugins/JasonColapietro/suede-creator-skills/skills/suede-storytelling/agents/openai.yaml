@@ -1,0 +1,6 @@
+interface:
+  display_name: "Suede Storytelling Skills"
+  short_description: "Turn true facts into a story people finish reading"
+  default_prompt: "Use $suede-storytelling on [the story, draft or facts]. Collect the true facts first, mark any gap, and hand back the finished story at the right length with two other openings."
+policy:
+  allow_implicit_invocation: true

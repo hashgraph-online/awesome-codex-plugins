@@ -244,11 +244,19 @@ def cmd_send(argv):
                 tx = f.read().strip()
         except OSError as e:
             c.die(f"cannot read {tx[1:]}: {e}")
-    d = c.api("/v1/sol/trade/send", body={"tx": tx}, retries=0, timeout=60)
+    unsure = ("Nobody can say yet whether it went out. Run this same command again with the SAME signed transaction (it stays one trade however often it is sent), "
+              "or look at the wallet. Never quote and sign a new one before the status says failed or expired, or the wallet shows that nothing moved.")
+    try:
+        d = c.api("/v1/sol/trade/send", body={"tx": tx}, retries=0, timeout=60)
+    except SystemExit:  # no answer, or a 5xx (SEND_FAILED, RESULT_UNKNOWN): the reason is already printed
+        print(json.dumps({"what_to_do": unsure}), file=sys.stderr)
+        raise
     if isinstance(d, dict) and "__http_error__" in d:
         hint = {"UNKNOWN_TRANSACTION": "Older than three minutes, or changed before signing: quote again.",
                 "NOT_SIGNED": "Not signed by the quoted wallet.", "BAD_SIGNATURE": "Not signed by the quoted wallet.",
-                "SEND_FAILED": "No RPC accepted it: quote again and sign the new one.", "BAD_TRANSACTION": "Pass the signed transaction as base64."}
+                "STILL_PENDING": "An earlier one like it has not ended yet, so this one was not sent. Wait for the first to end; do not sign another.",
+                "TOO_MANY_PENDING": "This one was not sent. Wait until some of the wallet's transactions are done.",
+                "BAD_TRANSACTION": "Pass the signed transaction as base64."}
         c.die(f"not sent: {d.get('message') or d.get('error')}", 2, status=d["__http_error__"], apiError=d.get("error"), what_to_do=hint.get(d.get("error")))
     sig = d.get("signature")
     c.out({"ok": d.get("ok"), "signature": sig, "status": (d.get("status") or {}).get("status") if isinstance(d.get("status"), dict) else d.get("status"),

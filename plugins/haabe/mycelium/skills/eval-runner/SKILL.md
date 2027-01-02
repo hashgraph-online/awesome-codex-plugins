@@ -9,7 +9,7 @@ metadata:
 
 # Eval Runner
 
-Benchmark the agent's performance against defined scenarios. Adapted from n-trax eval system.
+Benchmark the agent's performance against defined scenarios. Adapted from n-trax eval system. These scenarios are authored and scored by this framework, so their scores are never evidence that the framework works.
 
 ## Commands
 
@@ -23,6 +23,14 @@ Benchmark the agent's performance against defined scenarios. Adapted from n-trax
 7. Validate ALL success criteria
 8. Write result JSON to `.claude/evals/results/<timestamp>-<name>.json`
 9. Report summary
+
+**Then record the run (v0.339.10), after `run`, `run-all` or `run-split`.** Eval runs are on the review schedule (`engine/review-schedule.yml`, every 90 days), and since v0.339.10 the schedule reads this record and not the file names under `.claude/evals/results/`, where any other dated JSON was read as a run. Run:
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/scripts/review_schedule.py" --record eval-runner --project-dir .
+```
+
+Without it, session start reports eval runs as past their cadence. A project that ran evals before v0.339.10 has no such record: run the line once, with `--date` set to the day of its last real run.
 
 ### `run-all [category]`
 1. Glob `.claude/evals/scenarios/**/*.yml`
@@ -68,9 +76,9 @@ Analyze audit logs to propose new eval scenarios from observed failure patterns.
 2. Read `.claude/state/diamond-state-audit.jsonl` (all entries)
 3. Group change-log entries by `session_id`, identify:
    a. **Correction clusters**: 3+ edits to same file in one session (agent struggled)
-   b. **Skill friction**: edits to `.claude/skills/*/SKILL.md` during a session (instructions unclear)
+   b. **Skill friction**: edits to `.claude/skills/*/SKILL.md` during a session (instructions unclear). Only where the skills are in the project (a legacy install, or the opencode scaffold); a plugin install keeps them outside the project, and this pattern cannot appear there
    c. **Missing test coverage**: 5+ files changed with no test file edits
-4. Count diamond bypass entries from audit log
+4. Count the entries in the audit log. The hook logs every edit to a diamonds file and cannot tell one made through `/mycelium:diamond-progress` from a bypass, so this is a count of edits, not of bypasses
 5. Cross-reference with existing scenarios in pass-history.json to avoid duplicates
 6. For each pattern, output a proposed eval scenario as YAML template
 7. Tag proposals with `source: trace-mining` and originating `session_id`

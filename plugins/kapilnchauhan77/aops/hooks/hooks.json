@@ -20,6 +20,16 @@
             "timeout": 6
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|apply_patch|Bash|shell|exec_command|local_shell|run_shell_command|mcp__.*(playwright|screenshot).*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -z \"${AOPS_DEPTH+x}${AOPS_ROLE+x}\" ] && [ \"${AOPS_NO_TOOLS:-}\" != 1 ] && [ -d \"${AOPS_HOME:-$HOME/.agent-ops}/learn\" ]; then exec \"${CLAUDE_PLUGIN_ROOT:-$CODEX_PLUGIN_ROOT}/bin/aops\" learn hook; else printf \"{}\\n\"; fi",
+            "timeout": 4
+          }
+        ]
       }
     ],
     "SessionStart": [
@@ -42,6 +52,15 @@
             "timeout": 30
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -z \"${AOPS_DEPTH+x}${AOPS_ROLE+x}\" ] && [ \"${AOPS_NO_TOOLS:-}\" != 1 ] && [ -d \"${AOPS_HOME:-$HOME/.agent-ops}/learn\" ]; then exec \"${CLAUDE_PLUGIN_ROOT:-$CODEX_PLUGIN_ROOT}/bin/aops\" learn hook; else printf \"{}\\n\"; fi",
+            "timeout": 8
+          }
+        ]
       }
     ],
     "UserPromptSubmit": [
@@ -51,6 +70,15 @@
             "type": "command",
             "command": "if [ -z \"${AOPS_DEPTH+x}\" ] && [ -f \"${AOPS_HOME:-$HOME/.agent-ops}/tools/100x/install.json\" ]; then exec \"${CLAUDE_PLUGIN_ROOT}/bin/aops\" tools 100x hook; else printf \"{}\\n\"; fi",
             "timeout": 6
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if [ -z \"${AOPS_DEPTH+x}${AOPS_ROLE+x}\" ] && [ \"${AOPS_NO_TOOLS:-}\" != 1 ] && [ -d \"${AOPS_HOME:-$HOME/.agent-ops}/learn\" ]; then exec \"${CLAUDE_PLUGIN_ROOT:-$CODEX_PLUGIN_ROOT}/bin/aops\" learn hook; else printf \"{}\\n\"; fi",
+            "timeout": 4
           }
         ]
       }

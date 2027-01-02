@@ -627,8 +627,8 @@ def dispatch_task(
             swallowed, never allowed to fail the attempt.
         changed_files: The write lane's pre-retry check. Called only for an
         ``agent-write`` attempt that the adapter's
-            structural check classified ``runner_error`` (a turn ended by an
-            auto-rejected permission, so no result exists and ``after_result``
+            structural check classified ``runner_error`` (a turn a refused
+            permission ended, so no result exists and ``after_result``
             never runs), with ``{task, task_id, kind, attempt, cwd, outcome}``;
             it returns the paths whose bytes moved against the task's pre-batch
             snapshot. Any → the attempt is recorded ``partial_application`` and

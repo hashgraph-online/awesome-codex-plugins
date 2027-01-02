@@ -18,6 +18,8 @@ and the scheduler can both build on it.
 
 from __future__ import annotations
 
+from . import task_decisions as _decisions
+
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
@@ -55,27 +57,27 @@ __all__ = [
 
 #: The recorded reason of a human task the user declined at pause-and-ask.
 #: A decline, not a deferral: nobody owes the task afterwards.
-USER_DECLINED_REASON = "skipped by user during pause-and-ask"
+USER_DECLINED_REASON = _decisions.USER_DECLINED_REASON
 
 #: The prefix of the recorded reason of a task the user answered
 #: ``--human-task <id>=skip``: a failed code task (the sentence ends
 #: ``<id>=skip after it failed``) or a manual task declined under a skip
 #: strategy (``human_task_plan.MANUAL_DECLINED_TAIL``). A decline too.
-ANSWERED_SKIP_PREFIX = "skipped — you answered --human-task "
+ANSWERED_SKIP_PREFIX = _decisions.ANSWERED_SKIP_PREFIX
 
 #: The prefix of the recorded reason of a failed task the user answered
 #: ``--human-task <id>=done`` (``human_task_plan.resolve_human_task_plan``
 #: writes the whole sentence into ``HumanTaskPlan.accepted``).
-ACCEPTED_REASON_PREFIX = "accepted — "
+ACCEPTED_REASON_PREFIX = _decisions.ACCEPTED_REASON_PREFIX
 
 #: The words in the recorded reason of a check accepted with its findings
 #: (``--human-task <id>=done`` on a check that reported problems): read apart
 #: from a task accepted after failing.
-ACCEPTED_WITH_FINDINGS_MARK = "after its check reported problems"
+ACCEPTED_WITH_FINDINGS_MARK = _decisions.ACCEPTED_WITH_FINDINGS_MARK
 
 #: The recorded reason of a manual task answered ``--human-task <id>=done``
 #: (``human_task_plan.persist_human_task_plan``; the ``<id>`` is literal).
-COMPLETED_MANUAL_REASON = "answered --human-task <id>=done"
+COMPLETED_MANUAL_REASON = _decisions.COMPLETED_MANUAL_REASON
 
 
 # -- the words a task's outcome is named by ----------------------------------
@@ -160,7 +162,8 @@ def is_declined_reason(reason: Any) -> bool:
     pause-and-ask "Skip", a ``--human-task <id>=skip`` answer), not a
     deferral. A task skipped because it depends on a declined one is declined
     too (:func:`chain_declined`)."""
-    return str(reason or "").startswith((USER_DECLINED_REASON, ANSWERED_SKIP_PREFIX))
+    return (reason if isinstance(reason, _decisions.Decision) else
+            _decisions.legacy("skipped", reason)).code == "declined"
 
 
 def skip_chain_root(task_id: str, parent_of: ParentOf) -> Optional[str]:
@@ -276,12 +279,13 @@ def classify(state: Any) -> TaskLedger:
     for task_id in [str(t) for t in record.get("implement_task_ids") or []]:
         status = statuses.get(task_id)
         reason = str(reasons.get(task_id) or "")
+        decision = _decisions.read(record, task_id)
         waits_on: Optional[str] = None
         if status == "completed":
-            if reason.startswith(ACCEPTED_REASON_PREFIX):
-                bucket = ("accepted_findings" if ACCEPTED_WITH_FINDINGS_MARK in reason
+            if decision.accepted:
+                bucket = ("accepted_findings" if decision.code == "accepted-findings"
                           else "accepted_failed")
-            elif task_id in human and "--human-task" in reason:
+            elif task_id in human and decision.code == "completed-manual":
                 bucket = "completed_manual"
             elif task_id in findings:
                 bucket = "check_findings"
@@ -291,7 +295,7 @@ def classify(state: Any) -> TaskLedger:
             bucket = "failed"
         elif status == "skipped":
             bucket, waits_on = skip_bucket(
-                task_id, reason,
+                task_id, decision,
                 declined=lambda task_id=task_id: not state._deferred_to_user(task_id),
                 root=lambda task_id=task_id: state.deferral_root(task_id),
             )

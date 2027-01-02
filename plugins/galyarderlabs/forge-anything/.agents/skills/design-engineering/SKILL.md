@@ -1,6 +1,6 @@
 ---
 name: design-engineering
-description: "Use when building or reviewing UI motion and polish: animations, transitions, press and hover states, popover origin, timing, and the invisible details that make an interface feel right. Every session's design corrections become rules in DESIGN.md."
+description: "Use when building or reviewing UI motion and polish, and when iterating a web or app design with the operator: animations, transitions, press and hover states, timing, size calibration from nudges, image-to-container fit, and mobile verification. Every session's design corrections become rules in DESIGN.md."
 ---
 ## Forge Anything operating protocols
 
@@ -218,6 +218,77 @@ Present the report, then stop. The report has: rules to add (number, operator's 
 ## Part 4: Accessibility Standards
 
 The floor under the motion: keyboard reach with a visible focus ring, 4.5:1 contrast, semantics before `aria-*`, 24x24 targets, reduced motion that keeps comprehension. Skipping it approves a regression. Per-element checks: `references/accessibility-standards.md`.
+
+## Part 5: Iterating a Design With the Operator
+
+Finding the right design is ribet by nature: it is calibrated through
+rounds, not produced in one pass. The loop is the method, not a sign
+the first attempt failed. The operator is the sole grader, side by
+side with the reference; never self-grade a render good, and never
+present a stream of candidates hoping one passes. One judged version,
+measured, then the next nudge.
+
+### The loop
+
+1. Reference first, opened live: the shipped site or screen, compared
+   for structure before skin. Pattern library unreachable or
+   paywalled: say so in one line and use the product's own live site.
+   Memory dressed as a reference is slop.
+2. Build the smallest complete version and look at it yourself:
+   desktop and mobile (390px) screenshots of the actual page. A
+   builder report, a CSS diff, or a passing audit is not visual
+   evidence. Desktop-only verification is not verification.
+3. Report measured numbers, not adjectives: card width x height,
+   inset, heading and button sizes, image dimensions. Numbers let
+   the operator answer in numbers ("footer only 700").
+4. Small change, direct ship: commit, deploy, verify the live asset
+   actually changed (hash or version marker), hand over a
+   cache-busted URL. No PR ceremony for a size nudge. If the operator
+   says it did not change, check the deploy and the cache before
+   doubting them; their screen wins over your logs.
+5. On landing, write the landed values into DESIGN.md the same
+   session (Part 3). Calibration that is not recorded is repeated.
+
+### Reading size nudges
+
+- "Too big" / "too small" (kegedean / kekecilan) scales everything:
+  width, height, padding, font, buttons, radius, inset. Adjusting
+  one dimension and reporting it as smaller is the defect that earns
+  the next correction.
+- "Only X" is literal scope: only that component, only that
+  dimension. Touching the sibling card "for consistency" breaks it.
+- "A little" (dikit) is a small step from the current measured
+  value; "a quarter more" (seperempat lagi) is about a quarter of
+  the remaining distance. Move, measure, report the new number.
+  Overshoot and come back is normal; the sequence of nudges is the
+  operator converging, and the total distance travelled is the rule
+  to record (Part 3, repeated nudge).
+- An exact number is a target: land within a couple of px and
+  report the measured value, not the intended one.
+
+### Image-to-container fit
+
+- Generate or crop background images at the container's exact aspect
+  ratio, per breakpoint. A landscape image in a portrait card crops
+  the subject out, and `object-position` cannot repair an aspect
+  mismatch; regenerating at the right ratio is the fix, not another
+  position tweak.
+- Compose for the overlay: empty space where heading, command,
+  buttons, and panels sit; subject visible between and below them.
+  Judge the image in the finished card screenshot. A figure hidden
+  behind a frosted fact panel failed, however good it looks alone.
+- Backgrounds are full-bleed inside the card, never a small band or
+  thumbnail. Compress to display size; metered connections are real.
+
+### Mobile defect sweep
+
+Check every web iteration at 390px: gutter collapsing to zero, grid
+blowout from fixed-width figures or nowrap code, navbar action
+off-screen, copy button overlapping command text, a card covering
+the content above it, clipped tab or chip text, tap targets under
+44px, decoration cut under the navbar, dark-mode phones inverting a
+light design without `color-scheme`. Navbar stays normal: one row,
+brand, one action, hamburger; no floating pill, no two-row pill.
 
 ## Never Ship
 

@@ -106,8 +106,8 @@ Example: `python3 scripts/robinhood_smart_buys.py`
 
 One call for the lists, plus one security report for each of the top 3 bought tokens the screen does not flag scam
 or suspect: 1 to 4 calls with the defaults (2 on 03/12: one bought token), 1 with `--no-check`. Robinhood's stock-token
-list is free. `billableCalls` says how many it used (a report that did not come back is not counted). 300 calls a month
-are free; then $0.006 a call from your ChordSI credit. If the script exits with code 4, show the person the message:
+list is free. `billableCalls` says how many it used (a report that did not come back is not counted). 10,000 calls a month
+are free; then $0.0003 a call from your ChordSI credit. If the script exits with code 4, show the person the message:
 their credit is empty or a limit was reached, and chordsi.xyz/me is where they top up.
 
 ## Traps (measured 03/12/2026)

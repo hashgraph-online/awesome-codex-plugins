@@ -54,12 +54,13 @@ if (r && !e) return { ask: r.ask };
 const id = ID ?? e.id;
 const assumed = Boolean(r?.suggested), why = r?.suggested?.evidence ?? null;
 const after = arcmira.daysAgo(90);   // the user's window when they name one ("this week": 7)
-const [m, occ, notes] = await Promise.all([
+const [m, occ, notes, initialQuotes] = await Promise.all([
   arcmira.momentum(id),
   arcmira.occurrences({ entityIds: [id], after, limit: 10 }),
   arcmira.mentions({ entityId: id, after, limit: 8 }),
+  e ? arcmira.search({ query: e.name, about: [id], after, limit: 5 }) : null,
 ]);
-let quotes = await arcmira.search({ query: m.entity.name, about: [id], after, limit: 5 });
+let quotes = initialQuotes ?? await arcmira.search({ query: m.entity.name, about: [id], after, limit: 5 });
 const quotesTagged = quotes.chunks.length > 0;   // false: the fallback matched the words, which can be a namesake; say so
 if (!quotesTagged) quotes = await arcmira.search({ query: m.entity.name, after, limit: 5 });
 return {

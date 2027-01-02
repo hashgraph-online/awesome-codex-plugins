@@ -1,0 +1,21 @@
+{
+  "name": "codex-mcp-http-plugin",
+  "version": "1.2.0",
+  "private": true,
+  "description": "本地 MCP HTTP（Streamable HTTP /mcp）服务与 Codex 插件：为 Codex 及任何支持 Streamable HTTP 的 MCP 客户端提供 17 个 Windows 本机与 Codex 任务/会话工具、零依赖 CLI、默认仅回环监听、显式启用的 HTTPS 局域网访问与登录静默自启动，零 npm 依赖",
+  "license": "MIT",
+  "author": "ydalzcynebr520",
+  "type": "module",
+  "main": "server.mjs",
+  "bin": {
+    "codex-mcp-http": "cli.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "cli": "node cli.mjs",
+    "test": "node test-client.mjs"
+  }
+}

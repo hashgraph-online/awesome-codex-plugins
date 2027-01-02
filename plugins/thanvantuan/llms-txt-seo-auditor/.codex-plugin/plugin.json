@@ -1,0 +1,35 @@
+{
+  "name": "llms-txt-seo-auditor",
+  "version": "1.2.0",
+  "description": "Audit and fix Technical SEO and AI-Search readiness (/llms.txt, robots.txt AI crawlers, Schema.org JSON-LD, sitemap.xml, SPA Soft-200 fallbacks) via remote Streamable HTTP MCP and zero-dependency Node.js CLI.",
+  "author": {
+    "name": "thanvantuan",
+    "url": "https://github.com/thanvantuan"
+  },
+  "homepage": "https://github.com/thanvantuan/llms-txt-seo-auditor",
+  "repository": "https://github.com/thanvantuan/llms-txt-seo-auditor",
+  "license": "MIT",
+  "keywords": [
+    "llms-txt",
+    "seo-audit",
+    "json-ld",
+    "robots-txt",
+    "mcp",
+    "web-development"
+  ],
+  "interface": {
+    "displayName": "LLMs.txt & Technical SEO Auditor",
+    "shortDescription": "10-point AI-Search & SEO auditor",
+    "longDescription": "Zero-auth remote Streamable HTTP MCP server and CLI/skill to audit /llms.txt, robots.txt AI crawlers (GPTBot, ClaudeBot, PerplexityBot), Schema.org JSON-LD, sitemap.xml, and SPA Soft-200 fallbacks.",
+    "developerName": "thanvantuan",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read"
+    ],
+    "websiteURL": "https://github.com/thanvantuan/llms-txt-seo-auditor",
+    "composerIcon": "./assets/mcp-logo-400.png",
+    "logo": "./assets/mcp-logo-400.png"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

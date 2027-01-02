@@ -96,9 +96,30 @@ decision instrument per sequencing rule 8 of `skills/_shared/delta-routing.md`.
 6. `<commit sha>` is 7 to 40 hexadecimal characters and ends the line.
 7. `<commit sha>` MUST name the first commit at which the check passes, so that
    the revert probe undoes only this task's change.
-8. A checked task whose proof line has another form is a **claim**. Every skill
-   MUST report a claim as unproven.
+8. A proof in this form at the end of the task line counts too. A checked task
+   with a proof in another form is a **claim**. Every skill MUST report a claim
+   as unproven.
 9. The agent MUST NOT delete, move, or collapse a checked task.
+
+## Closing the plan
+
+The agent that proves the last task closes the plan in the same task. No later
+session owns it.
+
+1. The agent checks each acceptance criterion against the working tree. IF one
+   does not hold, THEN the agent keeps the plan and reports that criterion.
+2. The agent moves each fact a later reader needs into the `adr`, `spec`, or
+   `rule` that owns its subject, through `update_document`.
+3. IF a **Waiting on** bullet is open, THEN the agent asks the user which
+   document takes it before any removal.
+4. WHEN the agent may commit, it commits the plan with its proofs, so git keeps
+   the final text.
+5. WHEN git holds the plan's current text and no **Waiting on** bullet is open,
+   the agent MUST call `remove_document` without asking and name the plan and
+   its last commit in the result.
+6. IF git does not hold the current text, THEN the agent asks before the
+   removal.
+7. An import plan keeps its own confirmation (`skills/_shared/tracks/import.md`).
 
 ## Proof verification
 

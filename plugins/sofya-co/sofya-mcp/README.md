@@ -15,7 +15,7 @@ Eligible GitHub accounts (a year or older) get free monthly credits; everyone el
 
 | Tool | What it does | Cost |
 |------|--------------|------|
-| `search` | Search the web and get extracted page content (not just snippets). Supports `news` topic, domain filters, freshness, and an optional AI-synthesized `answer`. | 1-2 credits (+2 for `include_answer`) |
+| `search` | Search the web. Results carry the matching passages of each page; `search_depth: "basic"` adds the page text. Supports `news` topic, domain filters, freshness, and an optional AI-synthesized `answer`. | 1-2 credits (+2 for `include_answer`) |
 | `fetch` | Fetch up to 10 URLs as clean markdown. Also handles PDF, DOCX, XLSX, PPTX, EPUB, and more. | 1 credit / URL |
 | `extract` | Fetch a page and pull specific information from it using AI. | 10 credits |
 | `research` | Decompose a question into sub-queries, read many sources in parallel, and synthesize a cited report. | 50 credits |
@@ -203,12 +203,12 @@ npm run watch        # recompile on change
 npm run inspector    # debug with @modelcontextprotocol/inspector
 ```
 
-The server is a single file, [`src/index.ts`](src/index.ts). Tool definitions
-mirror Sofya's hosted MCP server exactly (same names, parameters, and defaults).
+The server is a single file, [`src/index.ts`](src/index.ts). It has the four core tools of Sofya's hosted MCP server.
+The hosted server is updated first, so defaults and tool descriptions can differ; current prices are in the table above and at [sofya.co/pricing](https://sofya.co/pricing).
 
 ## Privacy and support
 
-The hosted server receives the tool arguments (queries, URLs, prompts) to answer each request and keeps them only in server logs, up to 30 days. [Privacy policy](https://sofya.co/privacy) · [Terms](https://sofya.co/terms)
+The hosted server receives the tool arguments (queries, URLs, prompts) to answer each request. It doesn't store them, and they are never written to logs. Server logs hold the IP address, client type, time, endpoint, status and duration of each request, plus the site's name if a page fails to load, and are kept up to 30 days. [Privacy policy](https://sofya.co/privacy) · [Terms](https://sofya.co/terms)
 
 Support: support@sofya.co or [sofya.co/contact](https://sofya.co/contact).
 

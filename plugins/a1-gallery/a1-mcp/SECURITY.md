@@ -15,7 +15,7 @@ This repository holds no server code. The plugin points your client at one hoste
 
 - URL: `https://www.a1.gallery/api/mcp` (Streamable HTTP, HTTPS only)
 - Sign-in: OAuth in the browser with a free A1 account. There is no API key to store.
-- Tools: read-only tools for the A1 gallery (websites, sections, pages, fonts, creators and measured design values), plus `save_to_board` and `remove_from_board`, which change only the signed-in user's own A1 boards.
+- Tools: read-only tools for the A1 gallery (websites, sections, pages, OG images, fonts, creators and measured design values), plus `save_to_board` and `remove_from_board`, which change only the signed-in user's own A1 boards.
 
 ## Reporting a vulnerability
 

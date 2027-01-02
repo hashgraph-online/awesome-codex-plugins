@@ -1,6 +1,6 @@
 ---
 name: okdata-douyin-shop
-description: "Public Douyin Shop data through okdata: products, shops. 5 endpoints, $0.06–$0.095 a call. Use when a task needs Douyin Shop data. 通过 okdata 取抖音电商公开数据：products、shops。5 个接口，每次 $0.06–$0.095。"
+description: "Public Douyin Shop data through okdata: products. 4 endpoints, $0.06–$0.095 a call. Use when a task needs Douyin Shop data. 通过 okdata 取抖音电商公开数据：products。4 个接口，每次 $0.06–$0.095。"
 license: MIT
 ---
 
@@ -8,7 +8,7 @@ license: MIT
 
 > Affiliate-marketplace products with commission rates, sales, reviews and shops. (抖音电商：精选联盟商品和佣金比例、销量、评价和店铺。)
 
-5 endpoints, $0.06–$0.095 a call. Nothing here needs a Douyin Shop account, cookie or QR login.
+4 endpoints, $0.06–$0.095 a call. Nothing here needs a Douyin Shop account, cookie or QR login.
 
 ## Which endpoint answers which question
 
@@ -17,7 +17,6 @@ license: MIT
 | Douyin Shop product search (抖音电商商品搜索): Search Douyin Shop products in the creator affiliate marketplace (精选联盟) by keyword: title, final price, monthly sales, the shop and its score, and the commission rate a creator earns per sale. | `douyin_shop.products.search` | `query` | $0.095 per call · about 30 products per page |
 | Douyin Shop product details (抖音电商商品详情): One Douyin Shop product by ID: title, total units sold, the share of good reviews, all images and detail images, service promises (free returns, freight insurance) and the shop. The price is not in this answer; search gives it. | `douyin_shop.products.get` | `id` | $0.06 per call |
 | Douyin Shop product reviews (抖音电商商品评价): Buyers' reviews of a Douyin Shop product: stars, text, date, the variant bought, photos and likes, with the shop's reply. | `douyin_shop.products.reviews.list` | `id` | $0.06 per call · about 20 reviews per page |
-| Douyin Shop store products (抖音电商店铺商品): The products a Douyin Shop store sells, by shop ID: title, price, monthly sales, cover image and service tags. | `douyin_shop.shops.products.list` | `id` | $0.075 per call · about 10 products per page |
 | Douyin Shop product variants (抖音电商商品规格): The variants (SKUs) of a Douyin Shop product: the options that make each (colour, size, bundle), its price and its picture. Some products answer with only some of their variants, or none; stock is not given. | `douyin_shop.products.skus.list` | `id` | $0.095 per call · about 8 results per page |
 
 ## How to call it
@@ -69,4 +68,4 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 Every Douyin Shop endpoint with its full contract: https://okdata.online/apis/douyin_shop/?src=skill-okdata-douyin-shop
 
-Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.
+Generated from okdata catalog e29664c3bcb4cf28, price book d43a02810b4f5b67.

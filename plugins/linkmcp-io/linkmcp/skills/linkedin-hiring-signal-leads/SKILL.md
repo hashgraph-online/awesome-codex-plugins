@@ -50,7 +50,7 @@ Ask only for what you do not know yet:
 
 1. Get the jobs.
    - If the user gave job links, use them (15 or fewer, unless the user agrees to more).
-   - If not, call `linkedin_search_jobs` with `keywords` set to the signal title, `location` set to the region, `date_posted` set to "past_week" (or "past_month" for a small market) and `sort_by` set to "date". Show how many jobs you found. Ask before you read the next page (with `cursor`).
+   - If not, call `linkedin_search_jobs` with `keywords` set to the signal title, `location` set to the region and `date_posted` set to "past_week" (or "past_month" for a small market). Show how many jobs you found. Ask before you read the next page (with `cursor`).
    - If the search answers that it needs the user's own LinkedIn account, tell the user that answer in your own words, with its link. Then ask the user to paste job links: the user can copy them from a LinkedIn job search in the browser.
 2. Read each job. Call `linkedin_get_job` with `job` set to the link. Keep the title, company name and company link, location, posted date, number of applicants, the description and the `hiringTeam`. Skip a job only when `closed` is true.
 3. Group the jobs by company. A company with more than one matching job is a stronger signal.
