@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "llms-txt-seo-auditor": {
+      "type": "http",
+      "url": "https://radar-day-gia.radardaygia.workers.dev/mcp/seo"
+    }
+  }
+}

@@ -1,7 +1,7 @@
 {
   "name": "placecall",
-  "version": "6.7.4",
-  "description": "PlaceCall makes AI phone calls that book, confirm, and reach US businesses. It places a real outbound call and returns a structured outcome plus a full transcript. Sign in on first use, no API key needed.",
+  "version": "6.7.19",
+  "description": "PlaceCall makes AI phone calls that book, confirm, and reach businesses in the US, UK, Canada, Australia and 31 more countries. It places a real outbound call and returns a structured outcome plus a full transcript. Sign in on first use, no API key needed.",
   "author": {
     "name": "VOYGR",
     "email": "support@voygr.tech",
@@ -11,19 +11,27 @@
   "repository": "https://github.com/voygr-tech/placecall",
   "license": "MIT",
   "keywords": [
-    "phone",
-    "calls",
-    "voice",
-    "telephony",
+    "phone-call",
+    "ai-phone-call",
+    "phone-calls",
+    "outbound-calls",
+    "call-business",
+    "voice-agent",
     "booking",
     "reservations",
-    "appointments"
+    "appointments",
+    "quotes",
+    "customer-service",
+    "phone-menu",
+    "hold",
+    "transcript",
+    "telephony"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "PlaceCall",
     "shortDescription": "Real phone calls to businesses",
-    "longDescription": "PlaceCall places real outbound phone calls to US businesses for your agent: book or cancel a table or an appointment, ask a question, check stock, get a quote. It works through phone menus and hold, then returns a verified outcome and the full transcript. With no number at hand, it can find places worth calling first. It connects to the PlaceCall MCP server at api.voygr.tech, where you sign in once in a browser; no API key needed to find places and place calls. An API key from https://api.voygr.tech/checkout adds recording options and cancelling. US numbers only. By default, every call opens with a notice that the line is recorded.",
+    "longDescription": "PlaceCall places real outbound phone calls to businesses for your agent: book or cancel a table or an appointment, ask a question, check stock, get a quote. It works through phone menus and hold, then returns a verified outcome and the full transcript. With no number at hand, it can find places worth calling first. It connects to the PlaceCall MCP server at api.voygr.tech, where you sign in once in a browser; no API key needed to find places and place calls. An API key from https://api.voygr.tech/checkout lets you switch off recording, change the opening notice and list your calls. It calls businesses in the United States, United Kingdom, Canada, Australia, New Zealand, Brazil, Mexico, Colombia, Argentina (landlines), Germany, France, Spain, Netherlands, Austria, Switzerland (landlines), Belgium, Sweden, Norway, Denmark, Ireland, Portugal, Poland, Luxembourg, South Korea, Japan (landlines), Israel (landlines), Indonesia, Singapore, Malaysia, India, Hong Kong, the United Arab Emirates, Kuwait, Bahrain and Qatar (current list at api.voygr.tech/docs/placecall). Outside the US, each call follows that country's rules: PlaceCall refuses sales calls, and in some countries it never records the call. By default, calls are recorded where the country allows it, and a recorded call opens by telling the business it is on a transcribed line.",
     "developerName": "VOYGR",
     "category": "Productivity",
     "capabilities": [

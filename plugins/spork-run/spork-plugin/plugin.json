@@ -1,0 +1,60 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "spork",
+  "version": "1.0.2",
+  "description": "More tools than you can shake a fork or spoon at. Hosted OAuth 2.1 MCP server and workflow skills for screenshots, URL to Markdown, JSON extraction, HTML to PDF, background removal, image transforms, Whisper audio transcription, and FLUX.2 image generation.",
+  "author": {
+    "name": "Family Media LLC",
+    "email": "support@spork.run",
+    "url": "https://spork.run"
+  },
+  "homepage": "https://spork.run",
+  "repository": "https://github.com/spork-run/spork-plugin",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "screenshots",
+    "pdf",
+    "markdown",
+    "json",
+    "background-removal",
+    "image-transform",
+    "transcription",
+    "image-generation",
+    "developer-tools"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Spork",
+        "shortDescription": "Web and media utility tools",
+        "longDescription": "More tools than you can shake a fork or spoon at. Connect your Spork account to run 8 everyday web and media utility tools: capture website screenshots with banner blocking, convert webpages and documents (PDF, DOCX, XLSX, CSV) to Markdown, extract schema-validated JSON from webpages, render HTML or URLs to print-ready PDF, remove image backgrounds, resize or convert and watermark images, transcribe audio with zero retention, and generate or edit images.",
+        "developerName": "Family Media",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Capture website screenshots",
+          "Extract webpage and document Markdown",
+          "Extract schema-validated JSON from webpages",
+          "Render HTML or URLs to PDF",
+          "Remove image backgrounds",
+          "Transform, convert, and watermark images",
+          "Transcribe audio with zero data retention",
+          "Generate and edit images"
+        ],
+        "websiteURL": "https://spork.run",
+        "supportURL": "https://spork.run/contact",
+        "privacyPolicyURL": "https://spork.run/legal/privacy",
+        "termsOfServiceURL": "https://spork.run/legal/terms",
+        "defaultPrompt": [
+          "Take a desktop screenshot of https://example.com with banners blocked and extract its Markdown.",
+          "Extract the main headings and summary from https://example.com as structured JSON.",
+          "Turn this summary into clean HTML and render it to an A4 PDF using Spork."
+        ],
+        "brandColor": "#141413",
+        "brandColorDark": "#FFE24A",
+        "composerIcon": "./assets/spork-icon-400.png",
+        "logo": "./assets/spork-icon-512.png"
+      }
+    }
+  }
+}

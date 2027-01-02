@@ -6,7 +6,7 @@ metadata: { "os": ["win32"], "requires": { "anyBins": ["python", "py"], "pythonP
 
 # AutoCAD 自动化技能（autocad-mcp-pro）
 
-通过 MCP 工具操控本机 AutoCAD（2026/2027 已验证，2023–2025 预期可用）。工具不预加载：服务器处于 **discovery 模式**，会话中只有 `search_tools` 和 `call_tool` 两个元工具（空闲约 365 token），完整 242 工具目录按需检索。
+通过 MCP 工具操控本机 AutoCAD（2026/2027 已验证，2023–2025 预期可用）。工具不预加载：服务器处于 **discovery 模式**，会话中常驻 6 个入口工具——`search_tools`、`describe_tool`、`call_tool` 加 3 个固定高频工具 `cad_batch`、`drawing_info`、`entity_list`（实测空闲约 1,267 token），完整 260 工具目录按需检索。
 
 ## Codex 插件中的 CLI 调用
 
@@ -30,30 +30,34 @@ node "<插件根目录>\bin\dsh-sw-cad.mjs" <子命令>
 
 ## 交付模式（只在开工前问一次）
 
-默认 `normal`，**不要问**。只有同时满足这三条时才问一次：是出图/交付任务、提示词没说明交付用途、也没给材料或公差或表面要求。
+只有 `normal`（普通）和 `half`（半交付）两档，**没有 `full` 档**。
 
-只问一个问题，两个选项：
+触发规则（不要每张图重问，按任务定一次）：
 
-> 这张图是内部用，还是要按可核查的取值出？A 普通（现在这样，能画能标注）／B 半交付（材料、配合、粗糙度只能从标准表里选，我会核一遍；审签和尺寸链仍然要人看）
+1. **提示词已经给了材料、配合/公差或表面粗糙度要求** → 推荐（或默认）按 `half` 执行，不要留在 `normal` 跳过取值检查。
+2. **明确说明是内部打样、方案验证或内部结构稿** → 留在 `normal`。
+3. **出图/交付任务里既没说明用途、也没提材料/公差/表面要求** → 开工前只问一次：
 
-**不要每张图重问。** 用户选了 B 之后，批量跑剩下的零件一律沿用，中间不再打断。开工前执行一次：
+> 这张图是内部用，还是要按可核查的取值出？A 普通（`normal`，只核文件站不站得住）／B 半交付（`half`，材料与 Ra 必填、配合若写则必须在标准表内；审签、尺寸链和选型对不对仍然要人看）
 
+**优先用目录级绑定，避免全局粘性**：在交付目录写入 `.dsh-sw-cad-mode`（单行 `half` 或 `normal`，优先级高于全局配置）：
+
+```powershell
+Set-Content -Path "<输出目录>\.dsh-sw-cad-mode" -Value half
 ```
-dsh-sw-cad mode half      # 之后 deliver 自动沿用，不需要每张图加 --profile
-```
 
-半交付模式下取值来自上游 `cad-deliver-mcp`（PyPI，pin `1.1.1`）随包分发的标准取值表，本仓库不再持有副本（包含配合、材料牌号、热处理、表面处理、粗糙度优先数系）。**表里没有的值不要自创**——要么换成表内的，要么告诉用户需要上游扩展标准表。图纸上要出现材料栏和一个 Ra 值，否则交付检查会判失败。
+优先级：`--profile` > 交付目录内 `.dsh-sw-cad-mode` > `~/.dsh/sw-cad.json` > `normal`。只有确实要改全局默认值时才运行 `dsh-sw-cad mode half` / `dsh-sw-cad mode normal`（无参 `dsh-sw-cad mode` 会显示生效值、来源与设置时间）。
 
-`dsh-sw-cad mode normal` 切回来。
+半交付模式下取值来自上游 `cad-deliver-mcp`（PyPI，pin `1.7.1`）随包分发的标准取值表（本仓库不再持有副本）。**必填与可选声明**：材料牌号（按 `材料` 字段抽取）和至少一个 `Ra` 为**必填**（缺席判失败）；配合（含 `H7/g6` 与 `φ40H7`）、热处理、表面处理、未注公差为**可选声明**（缺席告警不罚，出现则必须在标准表内）。**表里没有的值不要自创**——要么换成表内的，要么告诉用户需要上游扩展标准表。`half` 只核取值是否在表内，不核选得对不对。
 
 ## 工具调用方式（按需检索）
 
-不要凭记忆猜工具名。先 `search_tools` 用关键词检索，再 `call_tool` 调用。
+不要凭记忆猜工具名。先 `search_tools` 用关键词检索，需要完整参数说明时用 `describe_tool`，再 `call_tool` 调用（`cad_batch`、`drawing_info`、`entity_list` 已固定常驻，可直接调用）。
 
 - 语料库覆盖 **206 个 AutoCAD 命令名 + 1439 个同义词**：`FILLET`（倒角/圆角）、`EXTRUDE`（拉伸）、`TRIM`（修剪）、`BPOLY`（边界）、`WBLOCK`（写块）、`QSELECT`（快速选择）、`OVERKILL`（删除重复）、`CHSPACE`（空间转换）等均排第 1。
 - 坐标系统一 **WCS**（唯一例外：TEXT 的 rotation 在实体坐标系，镜像文字无法用标量角度表达）。
 - 每个工具有 `_meta.cad` 锚点（cost/acad 命令/synonyms），检索时优先用 AutoCAD 命令名。
-- 工具目录为**全量 242 个**（服务器 env: `TOOL_PROFILE=full` + `TOOL_PACKS=all`）：机械、建筑、工艺、算量各包工具全部可检索；discovery 模式下空闲仍只广告 2 个元工具，目录大小不占常驻 token。
+- 工具目录为**全量 260 个**（服务器 env: `TOOL_PROFILE=full` + `TOOL_PACKS=all`；其中 255 个启用、5 个隐藏）：机械、建筑、工艺、算量各包工具全部可检索；discovery 模式下空闲只广告 6 个入口工具，目录大小不占常驻 token。
 
 ## 核心工具速查（按工作流，检索锚点）
 
@@ -77,8 +81,9 @@ dsh-sw-cad mode half      # 之后 deliver 自动沿用，不需要每张图加 
 2. **图框/标题栏**：用 `titleblock_apply_iso_a3`（ISO 7200），**绝不手画**；标题文字原样传入，不要发明变体。
 3. **齿轮/键槽/剖面线**：用参数化工具 `gear_draw_*` / `keyway_draw_*`，**禁止**用基本图元手画齿形。
 4. **标注**：用 `dimension_*` 生成真实 DIMENSION 实体，**禁止**用 text+leader 冒充尺寸。
-5. **收尾**：`drawing_finalize` 是 8 步验证器 + 保存 + 截图，**不过它不能宣称完成**（验证失败会抛错）；随后 `drawing_critique` 应返回 0 issues，并重开 DXF 复核几何、核对 PDF `/MediaBox` 幅面。**工具返回成功 ≠ 任务完成。**
-6. **交付门禁**：最后跑 `dsh-sw-cad deliver <输出目录> --require drawing,pdf`。它读回落盘的文件（DIMENSION 实体、`$INSUNITS`、图纸空间是否有内容、PDF 幅面与文字层），判定不是 `pass` 就不算交付，把失败项原样报给用户，不要自行绕过。用户选了半交付模式就加 `--profile half`（或用 `dsh-sw-cad mode half` 设一次，之后自动沿用）。公差配合与材料/热处理仍要人工确认——这条命令只核它们是否取自标准表，不核选得对不对。**退出码 2 = 判不了**（缺 ezdxf / PyMuPDF，或 DWG 没有转换器），它不是通过：装上依赖、换有依赖的解释器重跑，绝不能把它当 pass 汇报。
+5. **写后必须读回（未读回不算完成）**：每次写入、编辑或导出后，必须用 `drawing_info` / `entity_list`（或重开文件）读回确认实体数、图层变化与目标几何；读回失败、结果为空或预览空白，一律视为 **未判定（UNKNOWN）**，不得宣称完成。
+6. **收尾**：`drawing_finalize` 是 8 步验证器 + 保存 + 截图，**不过它不能宣称完成**（验证失败会抛错）；随后 `drawing_critique` 应返回 0 issues，并重开 DXF 复核几何、核对 PDF `/MediaBox` 幅面。上游 1.7.0+ 还提供可选的 `drawing_deliver`（上游自己的验收与哈希打包工具，≠ `dsh-sw-cad deliver`）。**工具返回成功 ≠ 任务完成，只跑 `drawing_deliver` 也不能宣称交付完成。**
+7. **交付门禁**：最后**必须**跑 `dsh-sw-cad deliver <输出目录> --require drawing,pdf`（最终交付判定）。它读回落盘的文件（DIMENSION 实体、`$INSUNITS`、图纸空间是否有内容、PDF 幅面与文字层），并对声明生成的预览图做像素级空白检测，判定不是 `pass` 就不算交付，把失败项原样报给用户，不要自行绕过。用户选了半交付模式就加 `--profile half`（或用 `dsh-sw-cad mode half` 设一次，之后自动沿用）。配合 `--mutations warn|strict|off`（默认 `warn`）核对改前检查点差异。公差配合与材料/热处理仍要人工确认——这条命令只核它们是否取自标准表，不核选得对不对。**退出码 2 = 判不了**（缺 ezdxf / PyMuPDF、DWG 没有转换器、或预览图空白/`--mutations strict` 缺检查点），它不是通过：装上依赖、补齐证据或重出非空白预览后重跑，绝不能把它当 pass 汇报。
 
 ## 已验证能力要点
 
@@ -93,10 +98,11 @@ dsh-sw-cad mode half      # 之后 deliver 自动沿用，不需要每张图加 
 3. pywin32 类型库缓存会导致所有实体返回裸 `IAcadEntity`（无线端点）→ 重启 MCP 服务器。
 4. WIPEOUT、MTEXT 背景色在 AutoCAD 2026 实测缺失 → 此类需求走无头引擎。
 5. 无头 CHSPACE 仅限顶视未扭曲视口；尺寸/ACIS/代理实体/表格会被拒绝。
-6. 版本说明：COM 路径在 **AutoCAD 2026 真机验证**，2027 的 ActiveX API 兼容；2025/2024/2023 走同一套 ActiveX 接口，预期可用但未验证——首次使用先跑服务器仓库的 `scripts\smoke_*_com.py` 确认。ezdxf 无头后端与 CAD 版本无关（不需要 AutoCAD）。
+6. `autocad-mcp-pro >= 1.8.0` 起 `LISP_POLICY` 默认为 `read`（写类 LISP 表单会被拒，返回 `policy_refused`）；这是上游默认收紧，不是故障。
+7. 版本说明：COM 路径在 **AutoCAD 2026 真机验证**，2027 的 ActiveX API 兼容；2025/2024/2023 走同一套 ActiveX 接口，预期可用但未验证——首次使用先跑服务器仓库的 `scripts\smoke_*_com.py` 确认。ezdxf 无头后端与 CAD 版本无关（不需要 AutoCAD）。
 
 ## 边界
 
 - 不用于：纯效果图渲染、BIM/Revit、STEP-first 三维建模、CAM 刀路。
-- 修改既有 DWG 前先另存副本。
+- **改前检查点（checkpoint）**：修改既有 DWG/DXF 或交付目录前，先把目标文件复制到 `<job>\.dsh-sw-cad-checkpoints\<UTC时间戳>\`，并写入 `manifest.json`（含 `created_at`、`cad: "autocad"`、`files` 相对路径→`{ sha256, bytes }`，以及 `drawing_info` / `entity_list` 读回的实体数与图层表 `baseline`）。随后 `dsh-sw-cad deliver` 会对比最新检查点写入 `mutations[]`（可用 `--mutations warn|strict|off` 控制缺检查点行为；git 仓库也可直接用上游 `--new-from-rev <REV>`）。
 - 无人值守交付前，机械图纸至少人工目视一遍 `view_screenshot` 预览图。

@@ -1,6 +1,6 @@
 ---
 name: validation-harness-design
-description: Use when designing repository validation commands, doctor scripts, test matrices, JSON or JUnit outputs, CI gates, smoke checks, or harness command surfaces.
+description: Use when assessing change impact across consumers, maintaining verification coverage, or designing repository validation commands, doctor scripts, test matrices, JSON or JUnit outputs, CI gates, smoke checks, or harness command surfaces.
 license: MIT
 ---
 
@@ -11,6 +11,8 @@ license: MIT
 Define the smallest repeatable command surface that proves repository changes are safe enough for review.
 
 This skill turns scattered checks into commands agents can run, CI can reuse, and failures can diagnose. For shared harness terms, see `../../references/harness-patterns.md`; when validation commands are absent, use `references/build-when-missing.md`. For setup probes and CI-safe fallbacks, see `references/environment-bootstrap.md`.
+
+For change impact or periodic verification upkeep, use `references/impact-and-upkeep.md` and `scripts/coverage.py`. Trace downstream consumers, then check critical assumptions on the real surface. Separate stale checks, product regressions, environment blockers and unverified cleanup.
 
 ## When To Use
 

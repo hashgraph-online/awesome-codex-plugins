@@ -1,0 +1,197 @@
+{
+  "schema_version": 1,
+  "scope": "developer_project",
+  "currency": "USD",
+  "minor_units_per_major": 100,
+  "period_start": "2027-01-01",
+  "as_of": "2026-12-21",
+  "assumptions": [
+    {
+      "id": "fictional-model",
+      "source": "synthetic",
+      "as_of": "2026-12-21",
+      "statement": "Fictional developer project only; all figures and launch checks are invented test inputs, not a forecast or approval.",
+      "source_ref": "Fictional built-in example (no external source)"
+    }
+  ],
+  "scenarios": {
+    "base": {
+      "source_ids": [
+        "fictional-model"
+      ],
+      "units": 100,
+      "revenue_minor": 100000,
+      "variable_cost_minor": 40000,
+      "contribution_minor": 60000,
+      "cash_in_minor": 100000,
+      "cash_out_minor": 150000,
+      "net_cash_flow_minor": -50000,
+      "opening_cash_minor": 1000000,
+      "closing_cash_minor": 950000,
+      "runway_months_floor": 19
+    },
+    "downside": {
+      "source_ids": [
+        "fictional-model"
+      ],
+      "units": 50,
+      "revenue_minor": 50000,
+      "variable_cost_minor": 20000,
+      "contribution_minor": 30000,
+      "cash_in_minor": 50000,
+      "cash_out_minor": 150000,
+      "net_cash_flow_minor": -100000,
+      "opening_cash_minor": 1000000,
+      "closing_cash_minor": 900000,
+      "runway_months_floor": 9
+    },
+    "upside": {
+      "source_ids": [
+        "fictional-model"
+      ],
+      "units": 150,
+      "revenue_minor": 150000,
+      "variable_cost_minor": 60000,
+      "contribution_minor": 90000,
+      "cash_in_minor": 150000,
+      "cash_out_minor": 180000,
+      "net_cash_flow_minor": -30000,
+      "opening_cash_minor": 1000000,
+      "closing_cash_minor": 970000,
+      "runway_months_floor": 32
+    }
+  },
+  "budget": {
+    "source_ids": [
+      "fictional-model"
+    ],
+    "limit_minor": 300000,
+    "categories_minor": {
+      "engineering": 100000,
+      "product": 50000,
+      "operations": 30000,
+      "acquisition": 20000,
+      "contingency": 30000
+    },
+    "allocated_minor": 230000
+  },
+  "staffing": {
+    "source_ids": [
+      "fictional-model"
+    ],
+    "required_fte_tenths": 20,
+    "available_fte_tenths": 20,
+    "gap_fte_tenths": 0
+  },
+  "checks": {
+    "customer_problem": {
+      "status": "pass",
+      "source_ids": [
+        "fictional-model"
+      ],
+      "evidence": "Fictional checker fixture; no actual evaluation was performed."
+    },
+    "business_model": {
+      "status": "pass",
+      "source_ids": [
+        "fictional-model"
+      ],
+      "evidence": "Fictional checker fixture; no actual evaluation was performed."
+    },
+    "pricing_evidence": {
+      "status": "pass",
+      "source_ids": [
+        "fictional-model"
+      ],
+      "evidence": "Fictional checker fixture; no actual evaluation was performed."
+    },
+    "procurement": {
+      "status": "pass",
+      "source_ids": [
+        "fictional-model"
+      ],
+      "evidence": "Fictional checker fixture; no actual evaluation was performed."
+    },
+    "staffing": {
+      "status": "pass",
+      "source_ids": [
+        "fictional-model"
+      ],
+      "evidence": "Fictional checker fixture; no actual evaluation was performed."
+    },
+    "engineering": {
+      "status": "pass",
+      "source_ids": [
+        "fictional-model"
+      ],
+      "evidence": "Fictional checker fixture; no actual evaluation was performed."
+    },
+    "security": {
+      "status": "pass",
+      "source_ids": [
+        "fictional-model"
+      ],
+      "evidence": "Fictional checker fixture; no actual evaluation was performed."
+    },
+    "quality": {
+      "status": "pass",
+      "source_ids": [
+        "fictional-model"
+      ],
+      "evidence": "Fictional checker fixture; no actual evaluation was performed."
+    },
+    "operations": {
+      "status": "pass",
+      "source_ids": [
+        "fictional-model"
+      ],
+      "evidence": "Fictional checker fixture; no actual evaluation was performed."
+    },
+    "risk_contingency": {
+      "status": "pass",
+      "source_ids": [
+        "fictional-model"
+      ],
+      "evidence": "Fictional checker fixture; no actual evaluation was performed."
+    },
+    "launch_recovery": {
+      "status": "pass",
+      "source_ids": [
+        "fictional-model"
+      ],
+      "evidence": "Fictional checker fixture; no actual evaluation was performed."
+    }
+  },
+  "milestones": {
+    "30": {
+      "source_ids": [
+        "fictional-model"
+      ],
+      "owner_role": "Product owner",
+      "objective": "Fictional review milestone",
+      "metric": "Synthetic acceptance cases",
+      "target": "All illustrative agreed cases",
+      "stop_condition": "Stop if a fictional hold is detected"
+    },
+    "60": {
+      "source_ids": [
+        "fictional-model"
+      ],
+      "owner_role": "Product owner",
+      "objective": "Fictional review milestone",
+      "metric": "Synthetic acceptance cases",
+      "target": "All illustrative agreed cases",
+      "stop_condition": "Stop if a fictional hold is detected"
+    },
+    "90": {
+      "source_ids": [
+        "fictional-model"
+      ],
+      "owner_role": "Product owner",
+      "objective": "Fictional review milestone",
+      "metric": "Synthetic acceptance cases",
+      "target": "All illustrative agreed cases",
+      "stop_condition": "Stop if a fictional hold is detected"
+    }
+  }
+}

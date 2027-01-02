@@ -1,6 +1,6 @@
 # Elicitation Contract — Bounded User Interview
 
-Plugin runtime asset. Loaded by every command skill (`init`, `plan`, `document`,
+Plugin runtime asset. Loaded by every command skill (`init`, `plan`,
 `review`) before any gate that may question the user. Normative for every command
 and every track gate (`sdd`, `decision`, `describe`,
 `actualize`). This contract defines when to ask, how many questions,

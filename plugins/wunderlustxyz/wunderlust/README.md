@@ -17,6 +17,8 @@
 
 Search in plain English, compare the cards in a shared Board, then bring one idea back to your build. In compatible apps, the connector can show cards with covers and short videos right in the chat.
 
+Already have a direction and need consistent visual tokens? Use the [Wunderlust DESIGN.md styles](https://github.com/wunderlustxyz/design-md) for ready-made palettes, typography and spacing. Use the connector when you need to discover and compare references.
+
 ## Install
 
 | Where you build | What you get |

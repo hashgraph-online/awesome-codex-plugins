@@ -26,6 +26,10 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
+from .write_interfaces import AccountingInput
+
+from . import task_decisions as _decisions
+
 from . import batch_prompt as _batch_prompt
 from . import check_records as _check_records
 from . import human_task_plan as _human_task_plan
@@ -49,7 +53,6 @@ from .task_outcome import (
 from .failure_capture import _atomic_write_json
 from .subagent_tasks import SHARED_ARTIFACT_WRITE_KINDS
 from .task_ledger import (
-    ACCEPTED_WITH_FINDINGS_MARK,
     COMPLETED_BY_HAND_LABEL,
     is_declined_reason,
 )
@@ -96,8 +99,8 @@ class WriteReports:
         check_findings_fate: Callable[..., Any],
         task_by_id: Callable[[str], Optional[Dict[str, Any]]],
         started_a_runner: Callable[..., bool],
-        accounting: Callable[..., Any],
-        manual_gates: Callable[[], Any],
+        accounting: Callable[[AccountingInput], Dict[str, Any]],
+        manual_gates: Callable[[Optional[_human_task_plan.HumanTaskPlan]], Optional[Dict[str, Any]]],
     ) -> None:
         self._ctx = ctx
         self._plan_file = plan_file
@@ -560,6 +563,8 @@ class WriteReports:
                 f"`{os.path.join(self._ctx.safety_dir, 'pre_batch')}/`.",
             ]
         text = "\n".join(lines) + "\n"
+        if self._ctx.summary_file is None:
+            raise ValueError("A summary output path is required")
         target = Path(self._ctx.summary_file)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text, encoding="utf-8")
@@ -879,10 +884,10 @@ class WriteReports:
                         **({"accepted_with_findings_task_ids": sorted(
                             task_id for task_id, reason
                             in result.human_plan.accepted.items()
-                            if ACCEPTED_WITH_FINDINGS_MARK in str(reason or "")
+                            if _decisions.from_plan(result.human_plan, task_id).code == "accepted-findings"
                         )} if any(
-                            ACCEPTED_WITH_FINDINGS_MARK in str(reason or "")
-                            for reason in result.human_plan.accepted.values()
+                            _decisions.from_plan(result.human_plan, task_id).code == "accepted-findings"
+                            for task_id in result.human_plan.accepted
                         ) else {}),
                         **({"stop": copy.deepcopy(result.stop)}
                            if result.stop else {}),

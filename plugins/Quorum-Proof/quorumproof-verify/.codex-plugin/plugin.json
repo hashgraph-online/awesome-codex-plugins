@@ -1,6 +1,6 @@
 {
   "name": "quorumproof-verify",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Deterministic zero-LLM verification CLI (stdlib SHA-256/MANIFEST.sha256, optional cryptography extra for Ed25519, .NET vs SQL Server rounding tie-outs) and free read-only Streamable HTTP MCP server (com.quorumproof/quorumproof-mcp).",
   "author": {
     "name": "QuorumProof",

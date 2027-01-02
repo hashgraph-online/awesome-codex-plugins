@@ -183,6 +183,19 @@ def _rule_layer_names(layers: list[dict] | None) -> list[str]:
     return names
 
 
+def _rule_layer_aliases(layers: list[dict] | None) -> dict[str, tuple[str, ...]]:
+    """The other names a custom rule's (layer ...) can use for each board layer, keyed by the
+    name items carry: the board's user name and the other KiCad name of a renamed layer."""
+    aliases: dict[str, tuple[str, ...]] = {}
+    for layer in layers or []:
+        name = layer.get("name")
+        others = tuple(n for n in (layer.get("alias"), _LEGACY_LAYER_NAMES.get(name),
+                                   _STANDARD_LAYER_NAMES.get(name)) if n and n != name)
+        if name and others:
+            aliases[name] = others
+    return aliases
+
+
 def assemble_result(board: "BoardData", analyses: "PcbAnalyses", *, proximity: bool,
                     include_trace_segments: bool, schematic_data: dict | None,
                     resolved_power_rails: set[str] | None,
@@ -196,7 +209,7 @@ def assemble_result(board: "BoardData", analyses: "PcbAnalyses", *, proximity: b
     pcb.pipeline.BoardData and *analyses* a pcb.pipeline.PcbAnalyses.
     """
     facts, checks = analyses.facts, analyses.checks
-    diagnostics: list = list(board.diagnostics)
+    diagnostics: list = list(board.diagnostics) + checks.diagnostics
     layers = board.layers
     setup = board.setup
     net_names = board.net_names
@@ -272,7 +285,8 @@ def assemble_result(board: "BoardData", analyses: "PcbAnalyses", *, proximity: b
         "setup": setup,
         "nets": {str(k): v for k, v in net_names.items() if v},  # net_id -> net_name
         "net_name_to_id": {v: k for k, v in net_names.items() if v},  # net_name -> net_id
-        "board_outline": outline,
+        "board_outline": {**outline, "edges": [{k: v for k, v in e.items() if not k.startswith("_")}
+                                               for e in outline.get("edges") or []]},
         "component_groups": component_groups,
         "footprints": footprint_summary,
         "tracks": {
@@ -288,7 +302,7 @@ def assemble_result(board: "BoardData", analyses: "PcbAnalyses", *, proximity: b
             **({"via_analysis": via_analysis} if via_analysis else {}),
         },
         "zones": [{k: v for k, v in z.items() if k != "_outline_polys"} for z in zones],
-        "keepout_zones": [{k: v for k, v in kz.items() if k != "_outline_polys"}
+        "keepout_zones": [{k: v for k, v in kz.items() if not k.startswith("_")}
                           for kz in facts.keepout_zones],
         "connectivity": connectivity,
         "net_lengths": net_lengths,
@@ -369,7 +383,7 @@ def assemble_result(board: "BoardData", analyses: "PcbAnalyses", *, proximity: b
         tracks, vias, project_settings or {}, footprints=footprints,
         minima=facts.board_minima, board_layers=_rule_layer_names(layers),
         ignored_checks=ignored_checks, microvia_minima=facts.microvia_minima,
-        board_rules=board_rules)
+        board_rules=board_rules, layer_aliases=_rule_layer_aliases(layers))
     result["design_rule_compliance"] = design_compliance or {}
 
     # Manufacturing and assembly analysis
@@ -419,7 +433,8 @@ def assemble_result(board: "BoardData", analyses: "PcbAnalyses", *, proximity: b
 
         result["tracks"]["segments"] = tracks.get("segments", [])
         result["tracks"]["arcs"] = tracks.get("arcs", [])
-        result["vias"]["vias"] = vias.get("vias", [])
+        result["vias"]["vias"] = [{k: v for k, v in via.items() if not k.startswith("_")}
+                                  for via in vias.get("vias", [])]
 
         # Build copper connectivity graph (requires full track/via data)
         try:

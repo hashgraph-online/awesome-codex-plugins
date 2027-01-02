@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "krouter-memory"
+version = "4.0.3"
+description = "100%-offline permanent memory & shared federated Markdown + Git brain for all your personal AIs (optional Obsidian UI): passive subconscious recall, 0 write tokens, superseded-rule hiding, and honest 2B refusal via KRouter-Gate-2B."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.9"
+authors = [{name = "KRouter contributors"}]
+keywords = ["memory", "agent-memory", "persistent-memory", "long-term-memory", "mcp", "mcp-server", "claude-code", "codex", "cursor", "obsidian", "second-brain", "sqlite-fts5", "local-first", "zero-llm", "rag", "longmemeval", "locomo"]
+classifiers = ["License :: OSI Approved :: MIT License", "Programming Language :: Python :: 3", "Operating System :: OS Independent"]
+
+[project.urls]
+Homepage = "https://krouter-memory.github.io/KRouter/"
+Source = "https://github.com/krouter-memory/KRouter"
+Changelog = "https://github.com/krouter-memory/KRouter/blob/main/CHANGELOG.md"
+
+[project.scripts]
+krouter = "krouter.cli:main"
+
+[project.optional-dependencies]
+llamaindex = ["llama-index-core>=0.12"]
+langgraph = ["langgraph>=1.0,<2"]   # krouter.integrations.langgraph：LangGraph 的长期记忆存储（需要 Python 3.10+）
+semantic = ["fastembed>=0.6,<0.8", "numpy"]  # 语义召回 + 段落重排（semantic.py、rerank.py）；模型另下：python -m krouter_router.semantic setup
+rerank = ["fastembed>=0.6,<0.8", "numpy"]    # 同上，旧名
+
+[tool.setuptools]
+packages = ["krouter", "krouter.integrations", "krouter_router", "krouter_template", "krouter_template_zh"]
+
+[tool.setuptools.package-dir]
+krouter = "sdk/krouter"
+"krouter.integrations" = "sdk/krouter/integrations"
+krouter_router = "skill/krouter/scripts"
+krouter_template = "template"
+krouter_template_zh = "template-zh"
+
+[tool.setuptools.package-data]
+krouter = ["view_ui/*"]  # krouter view: the page, hand-written, no external file
+krouter_router = ["*.sh", "*.txt", "*.psv"]
+krouter_template = ["**/*"]       # krouter demo 用的示例库
+krouter_template_zh = ["**/*"]

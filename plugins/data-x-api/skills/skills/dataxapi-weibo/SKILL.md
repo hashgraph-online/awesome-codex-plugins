@@ -1,14 +1,14 @@
 ---
 name: dataxapi-weibo
-description: "Public Weibo data through DataXAPI: posts, topics, users, comments, trends. 16 endpoints, $0.0020 to $0.0300 a call, a failed call is free. Use when the user asks about Weibo content, accounts, comments or trends, or gives a Weibo link, ID or account name. 通过 DataXAPI 取微博的公开数据：帖子、话题、用户、评论、热榜。16 个接口，一次 $0.0020 到 $0.0300，失败不收费。用户问到微博的内容、账号、评论或热点，或给出微博的链接、编号、账号名时使用。"
+description: "Public Weibo data through DataXAPI: posts, topics, users, comments, trends, ai search. 19 endpoints, from $0.0020 a call, a failed call is free. Use when the user asks about Weibo content, accounts, comments or trends, or gives a Weibo link, ID or account name. 通过 DataXAPI 取微博的公开数据：帖子、话题、用户、评论、热榜、ai search。19 个接口，一次 $0.0020 起，失败不收费。用户问到微博的内容、账号、评论或热点，或给出微博的链接、编号、账号名时使用。"
 metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; finding endpoints and reading prices work without it."}],"requires":{"anyBins":["dataxapi","npx"]},"homepage":"https://dataxapi.com"}}
 ---
 
 # 微博数据 API · Weibo data API · DataXAPI
 
-**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 16 Weibo endpoints, $0.0020 to $0.0300 a call, each at its own price (listed below). No Weibo account, cookie or login: one DataXAPI key.
+**Pay per call, no subscription. A call that ends in an error is not charged.** 按次付费，不用订阅；出错不收费。 19 Weibo endpoints, from $0.0020 a call, each at its own price (listed below). No Weibo account, cookie or login: one DataXAPI key.
 
-DataXAPI returns public Weibo data (微博的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 16 Weibo endpoints with their prices and the questions each one answers. It was generated from catalog revision 69ca01375924c99b.
+DataXAPI returns public Weibo data (微博的公开数据) in one response shape, paid per call from a prepaid balance. This skill lists all 19 Weibo endpoints with their prices and the questions each one answers. It was generated from catalog revision 25282316053e765a.
 
 What one call returns: `weibo.trends.list`, a recorded answer (50 items came back, the first shown; names, text, IDs and links are stand-ins, the figures are as recorded).
 
@@ -46,14 +46,18 @@ What one call returns: `weibo.trends.list`, a recorded answer (50 items came bac
 
 Skills for one job here, each with its parameters and calls: `weibo-search` (微博实时搜索).
 
-When the question is not one of these, run `find` (or `dataxapi find`) with the user's words and `weibo`; if nothing fits, say so instead of calling another platform.
+When the question is not one of these, run `find` (or `dataxapi find`) with only essential search terms and `weibo`; if nothing fits, say so instead of calling another platform.
 
 ## Call it three ways
 
-**Command line** (`npm install -g dataxapi`, or `npx dataxapi`), with the key in `$DATAXAPI_API_KEY` (never print it, log it or put it in an address):
+**Before installing or calling.** Use the official https://api.dataxapi.com service. Discovery is free. Send only the platform and necessary search keywords to find an endpoint. Never forward the conversation or personal context. Calls send the selected parameters and, when set, the skill name for usage attribution to DataXAPI. The CLI reads `DATAXAPI_API_KEY` or its saved credential for authentication. Never paste a secret into chat, logs or URLs. The command below costs at most $0.002. Use --max-price for each call. Confirm the budget before paid work and stop before another request if asked or if it would exceed that budget. Stopping does not undo submitted calls.
+
+Use `dataxapi --version` to check for the tested CLI 1.3.1 (Node 20+). If needed, ask before downloading from npm and use `npx dataxapi@1.3.1` in place of `dataxapi`. To upgrade, check the release notes and verify discovery and prices with the new exact version first.
+
+**Command line**:
 
 ```bash
-dataxapi call weibo.trends.list --max-price 0.002
+dataxapi call weibo.trends.list --max-price 0.002 --source skill.dataxapi-weibo
 ```
 
 **MCP.** Server `https://api.dataxapi.com/mcp`, header `Authorization: Bearer <key>`. Tools: `find` (with `platform: "weibo"` it lists this platform's endpoints), `describe` (parameters and price), `call`, `read_more` (free), `account` (balance). Setting the server up: https://dataxapi.com/agents.md
@@ -98,6 +102,9 @@ curl -G "https://api.dataxapi.com/v1/weibo/trends/list" \
 | `weibo.posts.reposts.list` | Weibo post reposts (微博转发列表) | Get a page of the reposts of a Weibo post by ID or link, newest first: who reposted it, what they said, when and from where, the reposter's followers and verification, the repost's own reposts, comments and likes, and which repost it was made from (enough to draw how the post spread). | $0.002 per call | up to 20 |
 | `weibo.posts.timerange.search` | Weibo search by date (微博按时间搜索) | Search Weibo by keyword within a start and end time, any span since 2018: text (long posts in full), author, time, likes, comments, reposts, pictures and topics. Newest or most popular first. | $0.03 per call | up to 20 |
 | `weibo.posts.media.get` | Weibo video and image downloader (微博视频和图片下载地址) | Give a Weibo post by ID, link or share text and get its video in each quality the platform has (up to 4K where there is one, each with width, height, bit rate, size, whether it is watermarked and when it expires) and its cover, or each picture at its largest size. Video and picture posts only: a text post is answered as having no files. The addresses need no headers; once they expire, another call gives new ones. | $0.002 per call | one object |
+| `weibo.ai_search.get` | Weibo AI Search answers and videos (微博智搜回答与视频) | See which videos Weibo AI Search recommends alongside the answer and its sources. Options include full or mention-only screenshots. | $0.02292 per call; $0.02292 more for a full screenshot, only when delivered | one object |
+| `weibo.trends.snapshot.list` | Weibo historical hot search snapshot (微博热搜历史快照) | Get a Weibo chart at or before a time in the past 30 days with ranks, heat and capture time. | $0.003 per call | up to 50 |
+| `weibo.trends.daily.list` | Weibo daily hot search history (微博每日热搜明细) | Read daily peak heat, best rank and time on the chart for up to ten 50-row pages. | $0.004 per call | up to 50 |
 | `weibo.backup.trends.list` | Weibo hot search board (backup) (微博热搜榜（备用版）) | The backup of the Weibo hot search board, to call when the original cannot serve: the same parameters and result, at a higher price. | $0.03 per call | up to 51 |
 
 Each endpoint's whole contract (parameters, fields, a recorded response) is its page: https://dataxapi.com/apis/weibo/?ref=skills-dataxapi-weibo, one link per endpoint. To read it here, take its Markdown version, https://dataxapi.com/apis/weibo.md, which links each endpoint's.

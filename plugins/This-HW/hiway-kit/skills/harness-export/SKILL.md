@@ -1,6 +1,6 @@
 ---
 name: harness-export
-description: Export the kit's host-neutral rules to every harness entrypoint file (AGENTS.md, GEMINI.md) so non-Claude-Code harnesses (Codex, OpenCode, Copilot, Gemini CLI, Pi, Hermes) follow the same discipline. Use when a repo is worked by more than one agent harness, or after changing rules/. Trigger with /harness-export.
+description: Export the kit's host-neutral rules to every harness entrypoint file (AGENTS.md, GEMINI.md) so non-Claude-Code harnesses (Codex, Antigravity, Cursor, OpenCode, Copilot, Gemini CLI, Pi, Hermes) follow the same discipline. Use when a repo is worked by more than one agent harness, or after changing rules/. Trigger with /harness-export.
 disable-model-invocation: true
 ---
 
@@ -14,8 +14,8 @@ disable-model-invocation: true
 
 | 전달 형태 | 대상 | 경로 |
 | --- | --- | --- |
-| 세션형 + 킷 훅 | Claude Code | SessionStart 훅이 **자동 주입** — 이 스킬 불필요(단 `CLAUDE.md` 없는 프로젝트는 아래) |
-| 세션형, 킷 훅 = 주입·포맷(마켓플레이스 설치·훅 신뢰 승인 후) | Codex | **`AGENTS.md`** — 신뢰 승인 전과 **디렉토리(ZIP) 설치**(훅이 빠진다)에선 이것이 유일한 경로. 승인 후엔 훅 주입과 **이중 도달**(아래) |
+| 세션형 + 킷 훅 | Claude Code | SessionStart 훅이 **자동 주입** — 이 스킬 불필요(단 `CLAUDE.md` 류 파일이 하나도 없는 프로젝트는 아래) |
+| 세션형, 킷 훅 = 주입·포맷(마켓플레이스 설치·훅 신뢰 승인 후) | Codex | **`AGENTS.md`** — 신뢰 승인 전과 **디렉토리(ZIP) 설치**(훅이 빠진다)에선 이것이 유일한 경로. 승인 후엔 훅 주입과 **이중 도달**(아래). Codex 는 디렉토리마다 파일을 하나만 읽고 `AGENTS.override.md` 를 먼저 본다(`CODEX_HOME` 도 같다) — 그 파일이 있는 곳이면 `--entrypoints AGENTS.override.md` 로 내보내야 블록이 읽힌다([공식 문서](https://learn.chatgpt.com/docs/agent-configuration/agents-md), 2026-12-14) |
 | 세션형, 킷 훅 미탑재 · 플러그인 `rules/` 미도착 | Antigravity (agy) | **`AGENTS.md` + `GEMINI.md` 둘 다 읽는다** — 플러그인 설치로는 규범이 오지 않는다(실측). **이중 로드**(아래) |
 | 세션형, 킷 훅 미탑재 | OpenCode · Copilot CLI · Cursor | **`AGENTS.md`** |
 | 세션형, 킷 훅 미탑재 | Gemini CLI | **`GEMINI.md`**(기본 파일명 — `AGENTS.md` 는 `context.fileName` 으로 지정할 때만) |
@@ -36,10 +36,14 @@ disable-model-invocation: true
 > | --- | --- | --- |
 > | Codex | 훅 신뢰 승인 후 세션 시작 주입 훅(portable 규범만) + `AGENTS.md` | 승인 **전**·ZIP 설치에선 `AGENTS.md` 가 유일한 경로 — 폴백을 잃는 것이 중복보다 나쁘다 |
 > | Antigravity | `AGENTS.md`·`GEMINI.md` 를 둘 다 읽는다 | Gemini CLI 는 `GEMINI.md` 만 읽으므로 둘 다 필요하다. 얇은 `GEMINI.md`(`@./AGENTS.md`)는 Gemini CLI 런타임 실측 전이라 채택하지 않았다 |
-> | Claude Code 2.1.277+ | **`CLAUDE.md` 가 없는 프로젝트**에서는 `AGENTS.md` 를 직접 읽는다 → 훅 주입과 겹친다 | `CLAUDE.md` 가 있으면 겹치지 않는다. 겹침을 훅이 피하는 방안은 별도 결정이다 |
+> | Claude Code 2.1.277+ | 작업 디렉토리나 그 상위에 `CLAUDE.md`·`.claude/CLAUDE.md`·`CLAUDE.local.md` 가 **하나도 없으면**(사용자 전역 `~/.claude/CLAUDE.md`·조직 관리 `CLAUDE.md`·`.claude/rules/` 는 세지 않는다) `AGENTS.md` 를 직접 읽는다 → 훅 주입과 겹친다([공식 문서](https://code.claude.com/docs/en/memory), 2026-12-14) | 그중 하나라도 있으면 겹치지 않는다. 겹침을 훅이 피하는 방안은 별도 결정이다 |
 >
 > 블록이 크므로 두 번이면 컨텍스트 비용도 두 배다. 진입점을 줄이고 싶으면 `--entrypoints` 로
 > 실제 쓰는 하네스의 파일만 남겨라.
+> Antigravity 기준으로 두 진입점 모두 파일당 24,000바이트 한계와 상시 규칙의
+> 20,000토큰 합산 예산을 적용받는다. 합산 예산을 넘으면 큰 규칙 파일부터 경로만
+> 가리키는 포인터로 바뀐다. 이 블록 두 벌을 로드할 때의 합산 토큰 수는 미측정이다.
+> [Antigravity 규칙 문서](https://antigravity.google/docs/rules/)
 
 진입점 목록을 바꾸려면 `--entrypoints AGENTS.md,GEMINI.md,OTHER.md` 로 덮어쓴다.
 
@@ -174,9 +178,9 @@ exit 2 로, 사라진 분류 딕셔너리를 현행으로 적고 있었다).
 - 네이티브 패키지는 **스킬·컴포넌트**를 그 플랫폼의 설치 메커니즘으로 실어 나른다:
   - **Codex 마켓플레이스 설치** — 스킬 + 훅(세션 시작 주입·자동 포맷, 훅 신뢰 승인 후).
   - **Codex 디렉토리(ZIP) 설치** — **스킬만**. 디렉토리 심사가 훅을 받지 않아 ZIP 에서 뺀다.
-  - **Antigravity** — **스킬만**. 플러그인 `rules/` 는 런타임에 도착하지 않고(실측 — 공식
-    문서는 `rules/` 를 나열하지만 런타임과 다르다), 에이전트는 인식되지 않는다(원인은
-    에이전트 frontmatter 의 `model:` 값 — 실측).
+  - **Antigravity** — **스킬만**. 플러그인 `rules/` 는 적용되지 않고(원인은 규칙 파일에
+    Antigravity 가 요구하는 `trigger` frontmatter 가 없다는 것 — agy 1.5.21·1.5.30 validate 실측),
+    에이전트는 인식되지 않는다(원인은 에이전트 frontmatter 의 `model:` 값 — 실측).
 
 **규범은 Claude Code 를 뺀 어느 하네스에서도 플러그인 설치만으로 보장되지 않는다.** Codex 는
 세션 시작 훅(마켓플레이스 설치 + 신뢰 승인 후에만 돈다) 아니면 이 스킬로만, Antigravity·

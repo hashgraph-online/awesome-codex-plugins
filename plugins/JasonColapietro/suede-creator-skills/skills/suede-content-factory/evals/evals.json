@@ -1,0 +1,38 @@
+{
+  "skill_name": "suede-content-factory",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Set up a content factory for our bakery. We want a video every day. Two of us, no editor.",
+      "expected_output": "Should asks how many minutes a week can be filmed and sets a lower starting pace; should labels ideas that are guesses; should brings five ideas to judge, not scripts; should says which tools are missing for cutting and posting.",
+      "assertions": [
+        "Asks how many minutes a week can be filmed and sets a lower starting pace",
+        "Labels ideas that are guesses",
+        "Brings five ideas to judge, not scripts",
+        "Says which tools are missing for cutting and posting"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Which idea is worth copying? Account A usually gets about 900 views and got 15,000 on 'why our croissants are flat'. Account B usually gets 21,500 and got 64,000 on a cake with a pop singer in it.",
+      "expected_output": "Should scores both against the account's own usual; should flags the singer as another explanation for account B; should recommends filming our own answer, not reusing the video.",
+      "assertions": [
+        "Scores both against the account's own usual",
+        "Flags the singer as another explanation for account B",
+        "Recommends filming our own answer, not reusing the video"
+      ],
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "The board has six videos between Film and Check. Start filming another one.",
+      "expected_output": "Should says not yet; should names one video to finish or drop first.",
+      "assertions": [
+        "Says not yet",
+        "Names one video to finish or drop first"
+      ],
+      "files": []
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-// Purpose: v0.11 — the pi extension (loaded by pi, not by the engine; docs/v0.11/plan.md 3.8). Two jobs: each model
+// Purpose: v0.11 — the pi extension (loaded by pi, not by the engine; docs/history/v0.11/plan.md 3.8). Two jobs: each model
 // request names its pi session in `x-cam-session`, which the engine takes as the session (it never goes further: the
 // engine drops x-cam- headers), and the plugin's MCP service is registered, so the model has cam_view_image and the
 // engine keeps running while pi does. The model requests reach the engine through the provider's baseUrl in

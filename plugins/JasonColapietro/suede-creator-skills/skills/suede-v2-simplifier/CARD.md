@@ -9,7 +9,7 @@ Release record for the `suede-v2-simplifier` skill, following the NVIDIA skill-c
 
 Suede V2 Simplifier Skills.
 
-Status: production. Ships in the `suede-skills` plugin (the full pack) at release 0.19.4; loads as a Claude Code / Codex agent skill from this directory's [SKILL.md](./SKILL.md).
+Status: production. Ships in the `suede-skills` plugin (the full pack) at release 0.20.10; loads as a Claude Code / Codex agent skill from this directory's [SKILL.md](./SKILL.md).
 
 ## Owner
 
@@ -23,7 +23,7 @@ MIT ([LICENSE](../../LICENSE)). The pack's combined license expression is `MIT A
 
 Target users: developers and creators running the skill inside a Claude Code or Codex CLI session.
 
-Use when asked to \"simplify this code without breaking behavior\", remove duplicated logic, streamline a user flow or plan a smaller v2. Measure a baseline, compare test cases and explain what to keep.
+Use when asked to \"simplify this code without breaking behavior\", remove duplicated logic, streamline a user flow, plan a smaller v2 or \"check my AI-built app for security holes\". Measure a baseline, compare test cases, explain what to keep and run 20 security checks on a test copy.
 
 Out of scope — grading a pull request (suede-code), synchronizing platform constants (suede-parity-contract), or setting up CI (suede-ci-gate).
 
@@ -34,7 +34,7 @@ Global. The skill is a prompt-and-script package that runs locally inside the in
 ## Requirements / Dependencies
 
 - A Claude Code or Codex CLI session with the `suede-skills` plugin installed (install options: <https://skills.suedeai.ai/>).
-- Bundled files loaded relative to this directory: `agents/` (1 file), `scripts/` (2 files), `references/` (1 file).
+- Bundled files loaded relative to this directory: `agents/` (1 file), `scripts/` (2 files), `references/` (2 files).
 - Credentials: none are bundled or required by the skill files. Any tool or API credentials come from the host session; never paste credentials into skill files, prompts, or outputs.
 
 ## Known Risks and Mitigations
@@ -61,7 +61,7 @@ Markdown analysis and recommendations returned in the agent's response. The skil
 
 ## Skill Version
 
-0.19.4 — the pack is single-versioned, so every skill releases together; see [VERSION](../../VERSION) and [CITATION.cff](../../CITATION.cff) for the release identifier this card describes.
+0.20.10 — the pack is single-versioned, so every skill releases together; see [VERSION](../../VERSION) and [CITATION.cff](../../CITATION.cff) for the release identifier this card describes.
 
 ## Ethical Considerations
 

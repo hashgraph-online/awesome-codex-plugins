@@ -4,30 +4,36 @@ import { closeSync, openSync, readSync } from "node:fs";
 
 export type VisitLine = (line: Buffer, offset: number) => void;
 
-export function readLines(file: string, start: number, end: number, visit: VisitLine): number {
+// The descriptor and the slice passed to visit are borrowed. Keep one window
+// across reads so multi-megabyte media lines do not need a copy of every
+// chunk followed by another copy of the entire line. Use explicit positions.
+export function readLines(file: string | number, start: number, end: number, visit: VisitLine): number {
   if (start >= end) return start;
-  const fd = openSync(file, "r");
+  const fd = typeof file === "number" ? file : openSync(file, "r");
   try {
-    const buffer = Buffer.allocUnsafe(Math.min(end - start, 256 * 1024));
-    let pieces: Buffer[] = [];
-    let offset = start;
-    for (let position = start; position < end;) {
-      const read = readSync(fd, buffer, 0, Math.min(buffer.length, end - position), position);
-      if (!read) break;
-      const chunk = buffer.subarray(0, read);
-      let from = 0;
-      for (let newline = chunk.indexOf(10); newline >= 0; newline = chunk.indexOf(10, from)) {
-        const last = chunk.subarray(from, newline);
-        visit(pieces.length ? Buffer.concat([...pieces, last]) : last, offset);
-        pieces = [];
-        from = newline + 1;
-        offset = position + from;
+    const block = 256 * 1024;
+    let buffer = Buffer.allocUnsafe(Math.min(end - start, block));
+    let position = start, pending = 0;
+    while (position < end) {
+      if (pending === buffer.length) {
+        const larger = Buffer.allocUnsafe(pending + Math.min(pending, end - position));
+        buffer.copy(larger);
+        buffer = larger;
       }
-      if (from < read) pieces.push(Buffer.from(chunk.subarray(from)));
+      const read = readSync(fd, buffer, pending, Math.min(block, buffer.length - pending, end - position), position);
+      if (!read) break;
+      const chunk = buffer.subarray(0, pending + read);
+      let from = 0;
+      for (let newline = chunk.indexOf(10, pending); newline >= 0; newline = chunk.indexOf(10, from)) {
+        visit(chunk.subarray(from, newline), position - pending + from);
+        from = newline + 1;
+      }
+      if (from && from < chunk.length) chunk.copyWithin(0, from);
+      pending = chunk.length - from;
       position += read;
     }
-    return offset;
-  } finally { closeSync(fd); }
+    return position - pending;
+  } finally { if (typeof file !== "number") closeSync(fd); }
 }
 
 export function readRecord(file: string, offset: number, length: number,

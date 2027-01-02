@@ -1,0 +1,29 @@
+{
+  "skill_name": "suede-storytelling",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Repair this: 'Our company was founded in 2016 by two brothers with a passion for boats. In 2022 a storm destroyed our workshop and we lost 11 boats belonging to customers. It was devastating. We rebuilt in 5 months and every customer stayed.'",
+      "expected_output": "Should opens on the storm or later, not on 2016; should invents no quote, name, cost or feeling; should marks missing facts in brackets and lists them; should removes the named feeling; should offers two other openings.",
+      "assertions": [
+        "Opens on the storm or later, not on 2016",
+        "Invents no quote, name, cost or feeling",
+        "Marks missing facts in brackets and lists them",
+        "Removes the named feeling",
+        "Offers two other openings"
+      ],
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Turn this into a case study: a dental office moved to our booking page. Before, 40 calls a day to book. Now 12.",
+      "expected_output": "Should hands back a short version instead of padding; should asks for a source for both numbers; should marks what the office wanted as missing or as a reading to confirm.",
+      "assertions": [
+        "Hands back a short version instead of padding",
+        "Asks for a source for both numbers",
+        "Marks what the office wanted as missing or as a reading to confirm"
+      ],
+      "files": []
+    }
+  ]
+}

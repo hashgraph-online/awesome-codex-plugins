@@ -45,6 +45,8 @@ Evidence to capture while it is live: the listener on the port, a listing of the
 - **Order dependence** → find the leaking fixture using the recorded seed, reset it at teardown, verify the recorded failing order deterministically, then keep shuffle coverage in the final checks.
 - **Real race** → return to the normal hypothesis loop. The fix ships with a failing-first test that reproduces the race deterministically, using an event subscription or an injected clock instead of a longer wait.
 
+One green run proves nothing about a flake. Before the fix, declare a run count at which the unfixed code fails; the fix and its toggle proof hold only when every run at that count passes, and the report states `passed/total`.
+
 ## 5. Forbidden Fixes
 
 These four are forbidden as the remedy for a flaky failure, regardless of the classification. Each one hides a bug report instead of answering it.

@@ -1,0 +1,12 @@
+# Local lab configuration and private data (never bundle or upload)
+lab.config.json
+.env
+.env.*
+*.local.*
+
+# Python bytecode and backup artifacts
+__pycache__/
+*.pyc
+*.bak-*
+.DS_Store
+Thumbs.db

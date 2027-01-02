@@ -1,0 +1,7 @@
+# Files that should never ship with the TokenOps Codex plugin.
+__pycache__/
+*.py[cod]
+.env
+.env.*
+*.log
+.DS_Store

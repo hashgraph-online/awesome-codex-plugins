@@ -1,6 +1,6 @@
 # rhost CLI reference
 
-The installed binary's `--help` is the source of truth for commands and flags (request help without `--json`; `--help --json` is a `USAGE_ERROR`). All `--json` responses use schema v9 (`schema_version`, `operation`, `ok`, `data`, `error`). Branch on `error.code`, never English text—see [RECOVERY.md](RECOVERY.md). After upgrading or hitting a flag mismatch, check `rhost version --json` and `rhost <command> --help`, since a symlinked skill can drift from the binary.
+Omit `--json` for routine `exec`, single-file `fs` reads/edits, and transfers to keep output clean and compact; pass `--json` when you need schema-v10 fields (`brief`, `read-many`, pagination cursors, or `error.code`/`error.recovery`). The installed binary's `--help` is the source of truth for commands and flags (request help without `--json`; `--help --json` is a `USAGE_ERROR`). All `--json` responses use schema v10 (`schema_version`, `operation`, `ok`, `data`, `error`). Branch on `error.code`, never English text—see [RECOVERY.md](RECOVERY.md). After upgrading or hitting a flag mismatch, check `rhost version --json` and `rhost <command> --help`, since a symlinked skill can drift from the binary.
 
 ## Host brief
 
@@ -8,7 +8,7 @@ Start an unfamiliar session with `brief` to inspect OS/hardware facts, tool avai
 
 ```bash
 rhost brief gpu --json
-rhost brief gpu --refresh --max-instructions-bytes 4096
+rhost brief gpu --refresh --max-instructions-bytes 4096 --json
 ```
 
 Static facts are cached per remote `boot_id` unless `--refresh` is passed. Remote instructions default to 8192 bytes (max 32768).
@@ -21,8 +21,7 @@ Use `rhost exec` for short one-off commands, read-only system probes, stdin pipe
 rhost exec gpu --command '<shell-program>'
 rhost exec gpu --command-file ./inspect.sh
 rhost exec gpu --cwd '<remote-dir>' --env KEY=value --command '<shell-program>'
-rhost exec gpu --json --timeout 30s --command '<shell-program>'
-rhost exec gpu --json --stream --command-file ./inspect.sh
+rhost exec gpu --timeout 30s --command '<shell-program>'
 rhost exec gpu --fresh --command '<shell-program>'
 ```
 
@@ -51,7 +50,7 @@ df -h
 '
 ```
 
-When quoting gets nested or branching gets non-trivial, put the script in a local file and run `--command-file` (stdin stays free for the remote program; no remote script file is created):
+For a diagnostic capture with live progress, keep the script in a local file and save the envelope separately. Stdin stays free for the remote program.
 
 ```bash
 rhost exec gpu --json --stream --command-file ./inspect.sh > result.json
@@ -112,7 +111,7 @@ scp ./local-file user@example-host:/path/to/file
 scp user@example-host:/path/to/file ./local-file
 ```
 
-Direct `ssh`/`scp` gives raw terminal text (no schema-v9 JSON, no CAS editing, no durable `rhost session`, and a PTY is never a reliable byte-transfer channel). Inspect source/destination before mutations and check [SAFETY.md](SAFETY.md).
+Direct `ssh`/`scp` gives raw terminal text (no schema-v10 JSON, no CAS editing, no durable `rhost session`, and a PTY is never a reliable byte-transfer channel). Inspect source/destination before mutations and check [SAFETY.md](SAFETY.md).
 
 ## Sessions
 
@@ -125,8 +124,8 @@ For native file reading, searching, CAS editing, and changesets, see [FILES.md](
 ```bash
 rhost fs put gpu ./local-file '~/remote-file' [--parents] [--resume] [--checksum]
 rhost fs get gpu '~/remote-file' ./local-file [--resume] [--checksum]
-rhost fs sync gpu ./local-dir '~/remote-dir' --dry-run --json
-rhost fs mirror gpu '~/remote-dir' ./local-dir --dry-run --json
+rhost fs sync gpu ./local-dir '~/remote-dir' --dry-run
+rhost fs mirror gpu '~/remote-dir' ./local-dir --dry-run
 ```
 
 - Quote leading `~`. Plain `put`/`get` use `scp`; `--resume` or `--checksum` switches to `rsync`.

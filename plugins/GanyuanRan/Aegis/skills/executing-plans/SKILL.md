@@ -1,6 +1,6 @@
 ---
 name: executing-plans
-description: "Use when executing a written implementation plan across sessions or with review checkpoints. Small or single-slice plans stay inline. For same-session independent tasks, use subagent-driven-development instead."
+description: "Use when executing a written implementation plan. Runs inline by default, also across sessions; use subagent-driven-development only when the user asks for subagents or one part alone would overflow your context."
 ---
 
 # Executing Plans
@@ -16,10 +16,12 @@ slice to its plan, checkpoint, drift or verification boundary. At completion,
 pass plan adherence, evidence, complexity and residual risk to
 `verification-before-completion` for the unified receipt.
 
-If subagents are available and the plan has genuinely independent tasks,
-prefer `subagent-driven-development`; lack of subagent support does not block
-inline execution. Same-task agents share one workspace, and the coordinator
-remains the only Git mutation owner.
+Execute inline by default. A plan that spans sessions stays inline with
+checkpoints. Use `subagent-driven-development` only when the user asks for
+subagents or one part alone would overflow your context. Independent tasks or
+available subagents are not reasons by themselves; delegation can cost several
+times more. Choose the route before the first task and keep it. Same-task agents
+share one workspace, and the coordinator remains the only Git mutation owner.
 
 ## The Process
 
@@ -84,7 +86,8 @@ edits and verify the plan's scoped experience criteria at the relevant user seam
 
 For each task:
 1. Mark as in_progress
-2. Follow each step exactly (plan has bite-sized steps)
+2. Follow each step exactly (plan has bite-sized steps). If a step migrates or
+   destroys data you cannot restore, request a review before it runs
 3. Before any new source-code path is added by a task, restate the plan's
    `Change Necessity` or create a compact one if the plan failed to carry it
    forward. Plan approval is not by itself proof that a new helper, small guard,
@@ -158,6 +161,18 @@ For each task:
 
 After all tasks complete and verified:
 
+- reread the plan and every document it refers to (conventions, specs,
+  contracts) instead of relying on memory or the todo list. List each
+  requirement, including those stated outside the tasks, with its evidence: a
+  check you ran, or a file and line. Passing tests are evidence only for what
+  they cover; for a rule about the tests, inspect the tests. For a requirement
+  without evidence: if the work is wrong or missing, fix it; if only the evidence
+  is missing, get it; if it cannot be checked here, report it as unverified;
+- run the plan's own Verification and acceptance checks. A failure returns to
+  diagnosis. Commit closeout fixes like task work;
+- request one review of the whole change (`requesting-code-review`) when the plan
+  or user asks for it, or the change alters an existing public contract or
+  security boundary, or migrates data;
 - if Aegis created a branch/worktree or the user requests integration handling,
   use `aegis:finishing-a-development-branch`;
 - otherwise use `verification-before-completion`, report the local task commit

@@ -1,0 +1,16 @@
+.git/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.local-archive/
+.local-tools/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+node_modules/
+*.sqlite
+*.sqlite3
+*.db
+bench/subconscious/results/

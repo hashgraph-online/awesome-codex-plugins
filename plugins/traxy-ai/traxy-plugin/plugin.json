@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "traxy",
-  "version": "1.6.28",
+  "version": "1.6.29",
   "description": "Find warm leads, run outreach, check today's lead pace, and manage the account, creators, lead lists and workspace in traxy. Connects to the traxy MCP server with OAuth.",
   "author": {
     "name": "traxy",

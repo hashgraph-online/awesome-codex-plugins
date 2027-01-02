@@ -1,0 +1,32 @@
+namespace b2m_bloodshot
+
+test "landscape_1080p_enforces_five_percent_safe_margins" {
+    let s = DeliverySpec.landscape_1080p(30)
+    assert s.safe_width() == 1728
+    assert s.safe_height() == 972
+    assert s.frame_at_ms(4000) == 120
+}
+
+test "vertical_1080p_scales_to_60fps_by_default" {
+    let s = DeliverySpec.vertical_1080p(0)
+    assert s.fps == 60
+    assert s.safe_width() == 972
+    assert s.safe_height() == 1728
+    assert s.frame_at_ms(1500) == 90
+}
+
+test "plan_shot_clamps_minimum_one_frame" {
+    let s = DeliverySpec.landscape_1080p(30)
+    let cue = plan_shot(s, 500, 1)
+    assert cue.from_frame == 15
+    assert cue.to_frame == 16
+}
+
+test "build_starter_json_emits_valid_bloodshot_contract" {
+    let wide = build_starter_json("landscape")
+    let tall = build_starter_json("vertical")
+    assert wide.contains("\"width\":1920")
+    assert wide.contains("\"to_frame\":240")
+    assert tall.contains("\"width\":1080")
+    assert tall.contains("\"height\":1920")
+}

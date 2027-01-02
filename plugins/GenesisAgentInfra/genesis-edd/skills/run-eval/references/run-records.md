@@ -218,7 +218,7 @@ started:
 | `reward` | The reward the verifier wrote, or `null`; in a package with steps, that of the last step that wrote one. |
 | `rewards` | Packages with steps: the reward each step's verifier wrote, by step. Each is compared with the gating checks at that step, 0 for a step with none, and a reward that does not match gives a warning. |
 | `started_at`, `finished_at` | As Harbor recorded them, or `null`. |
-| `usage` | Only when the adapter reported it: `n_input_tokens`, `n_cache_tokens`, `n_output_tokens` and `cost_usd`. |
+| `usage` | Reported `n_input_tokens`, `n_cache_tokens`, `n_output_tokens` and `cost_usd`. Application tokens carry `token_source: "verifier.observed.usage"`. |
 
 A base and a head attempt with the same number are never paired: each side is
 combined on its own.
@@ -229,18 +229,28 @@ A run adds up its attempts in `usage`, for each case and in total; so does
 `eval check` in `check.json`. `minutes` sums each attempt's time, to a tenth
 of a minute; the run's own `minutes` is its wall time, with the seconds the
 image builds took before it started (`identity_seconds`). `reported` counts the
-attempts whose adapter reported any usage. `cost_usd` and each token count sum
+attempts with any usage. `cost_usd` and each token count sum
 only the attempts that reported them, and are `null` when none did: unknown is
 never 0. Fixtures make no model call, so `eval check` reports none.
 
-An attempt's `usage` is what its adapter set on the context Harbor gives its
-`run`: `n_input_tokens` (cached tokens included), `n_cache_tokens`,
-`n_output_tokens` and `cost_usd`, in US dollars. Harbor keeps them as the
-trial's `agent_result`, or one per step in a package with steps, which the
-CLI adds up. The CLI reads only numbers in these four fields and works out
-none of them: it has no prices, so a cost is there only when the adapter
-set one. Where usage is shown as `tokens`, that is input plus output. The
-write-eval module's `references/harbor.md` shows the adapter's side.
+Harbor's `agent_result` takes precedence over step results. The CLI adds up
+step values only for a missing trial figure. The adapter alone reports
+`cost_usd` in US dollars. An explicit zero is retained. Input tokens include
+cached tokens, so the token total adds only input and output.
+
+For a completed single-step attempt with a selected model or model access
+and no adapter token figures, the CLI can also read the verifier's
+`behavior.json` at `observed.usage`. A complete pair of `prompt_tokens` and
+`completion_tokens` or `input_tokens` and `output_tokens` is required. An
+optional `total_tokens` must agree, and `cached_tokens` in the corresponding
+input details must fit within input. Only these counters enter the report.
+They do not determine the verdict, the tier, the price or the model call count.
+
+When used, `verifier_token_attempts` counts the attempts contributing these
+diagnostic counters. In those summaries `partial_fields` names any subtotals
+reported by only some attempts. Always flag these as partial. A token report
+without a price leaves cost unknown. The write-eval module's
+`references/harbor.md` describes the adapter contract.
 
 A loop's budget adds up the full runs and the run minutes of its head runs,
 its trials and its lost or interrupted runs, and, with a cost cap, the cost

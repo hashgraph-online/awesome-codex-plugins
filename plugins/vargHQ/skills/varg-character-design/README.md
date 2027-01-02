@@ -10,7 +10,7 @@ How to make AI characters people remember, on varg: define the character (premis
 ```bash
 npx skills add vargHQ/skills --skill varg-character-design                # Claude Code, Codex, Cursor, Grok, Gemini CLI, OpenCode…
 gh skill install vargHQ/skills varg-character-design --agent github-copilot --scope user
-# or all 85 skills as a Claude Code plugin:
+# or all 91 skills as a Claude Code plugin:
 claude plugin marketplace add vargHQ/skills
 claude plugin install varg@varg
 ```
@@ -40,6 +40,10 @@ claude plugin install varg@varg
 - [AI sprite sheet generator for games: GPT Image 2.6 to Phaser and Godot](../how-to/make-game-sprite-sheets-with-ai/README.md)
 - [How to make an AI virtual try-on video from a flat-lay clothing photo](../how-to/ai-virtual-try-on-video/README.md)
 - [How to make AI parody videos of movie scenes with Claude Code](../how-to/make-ai-parody-videos/README.md)
+- [How to use Seedance 2.6: timed prompts, references, 4K](../how-to/use-seedance-2-6/README.md)
+- [How to use Muse Video 2: AI video with people who talk](../how-to/use-muse-video-2/README.md)
+- [How to use FLUX 3.1 Video: references, swaps and prices](../how-to/use-flux-3-1-video/README.md)
+- [How to use Nano Banana 3: edits, exact text, clean PNGs](../how-to/use-nano-banana-3/README.md)
 
 ## Works well with
 
@@ -56,4 +60,4 @@ claude plugin install varg@varg
 </tr>
 </table>
 
-More: [all 85 skills](../README.md#all-85-skills) · [this skill on varg how to](https://varg.ai/how-to/skills/varg-character-design) · [varg.ai](https://varg.ai)
+More: [all 91 skills](../README.md#all-91-skills) · [this skill on varg how to](https://varg.ai/how-to/skills/varg-character-design) · [varg.ai](https://varg.ai)

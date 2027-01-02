@@ -13,8 +13,10 @@ so the reply was lost (2026-12-02: three of the owner's replies vanished that wa
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -80,13 +82,34 @@ def has_live_rewake(host: str, conversation_id: str | None, *, config_path: Path
 # ── which app a Claude Code session runs in ─────────────────────────────────
 
 
-def _transcript_surface(conversation_id: str, projects_root: Path) -> str | None:
-    """The ``entrypoint`` Claude Code stamps on transcript lines (``cli``, ``claude-desktop``)."""
+def _transcripts(conversation_id: str, projects_root: Path | None) -> list[Path]:
+    root = projects_root or Path(os.environ.get("CLAUDE_CONFIG_DIR") or (Path.home() / ".claude")) / "projects"
     try:
-        matches = list(projects_root.glob(f"*/{conversation_id}.jsonl"))
+        return list(root.glob(f"*/{conversation_id}.jsonl"))
     except OSError:
-        return None
-    for path in matches:
+        return []
+
+
+def claude_session_folder(conversation_id: str | None, *, projects_root: Path | None = None) -> Path | None:
+    """The folder a Claude Code session belongs to: ``claude --resume`` finds it from there only."""
+    first: Path | None = None
+    for path in _transcripts(conversation_id, projects_root) if conversation_id else []:
+        with contextlib.suppress(OSError), path.open(encoding="utf-8", errors="replace") as fh:
+            for line in fh:
+                if '"cwd"' not in line:
+                    continue
+                with contextlib.suppress(ValueError, AttributeError):
+                    cwd = str(json.loads(line).get("cwd") or "")
+                    # A session may move about; its transcript is filed under the folder it is kept in.
+                    if re.sub(r"[^A-Za-z0-9]", "-", cwd) == path.parent.name:
+                        return Path(cwd)
+                    first = first or (Path(cwd) if cwd else None)
+    return first
+
+
+def _transcript_surface(conversation_id: str, projects_root: Path | None) -> str | None:
+    """The ``entrypoint`` Claude Code stamps on transcript lines (``cli``, ``claude-desktop``)."""
+    for path in _transcripts(conversation_id, projects_root):
         try:
             with path.open("rb") as fh:
                 fh.seek(0, os.SEEK_END)
@@ -120,8 +143,7 @@ def claude_session_surface(
     known = routing.conversation_surface("claude", conversation_id, config_path=config_path)
     if known:
         return known
-    root = projects_root or Path(os.environ.get("CLAUDE_CONFIG_DIR") or (Path.home() / ".claude")) / "projects"
-    return _transcript_surface(conversation_id, root)
+    return _transcript_surface(conversation_id, projects_root)
 
 
 def headless_resume_reaches(surface: str | None) -> bool:

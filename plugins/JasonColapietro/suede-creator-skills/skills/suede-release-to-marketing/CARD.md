@@ -9,7 +9,7 @@ Release record for the `suede-release-to-marketing` skill, following the NVIDIA 
 
 Turn Git changes and verified deployments into accurate release notes and channel-specific drafts.
 
-Status: production. Ships in the `suede-skills` plugin (the full pack) at release 0.19.4; loads as a Claude Code / Codex agent skill from this directory's [SKILL.md](./SKILL.md).
+Status: production. Ships in the `suede-skills` plugin (the full pack) at release 0.20.10; loads as a Claude Code / Codex agent skill from this directory's [SKILL.md](./SKILL.md).
 
 ## Owner
 
@@ -25,7 +25,7 @@ Target users: developers and creators running the skill inside a Claude Code or 
 
 Use when asked \"What actually shipped this week?\" Separate merged, deployed, rolled out and directly verified changes.
 
-Out of scope — deployment (use suede-launch-packaging), editorial team production (use suede-newsroom), or posting announcements.
+Out of scope — deployment (use release preparation), editorial team production (use suede-newsroom), or posting announcements.
 
 ## Deployment Geography
 
@@ -59,7 +59,7 @@ Markdown analysis and recommendations returned in the agent's response. The skil
 
 ## Skill Version
 
-0.19.4 — the pack is single-versioned, so every skill releases together; see [VERSION](../../VERSION) and [CITATION.cff](../../CITATION.cff) for the release identifier this card describes.
+0.20.10 — the pack is single-versioned, so every skill releases together; see [VERSION](../../VERSION) and [CITATION.cff](../../CITATION.cff) for the release identifier this card describes.
 
 ## Ethical Considerations
 

@@ -1,0 +1,63 @@
+# Re-check each value at `source` before relying on it. If `expires` has passed or the
+# source differs, write [UNVERIFIED: <reason>] instead of the value. Venue content: 90-day review.
+facts:
+  - key: joss.word_range
+    value: "750-1750 words"
+    source: https://joss.readthedocs.io/en/latest/paper.html
+    quote: "The paper should be between 750-1750 words. Authors submitting papers significantly longer than 1750 words may be asked to reduce the length of their paper."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: joss.required_sections
+    value: "Summary; Statement of need; State of the field; Software design; Research impact statement; AI usage disclosure; plus authors and affiliations, key references, Acknowledgements"
+    source: https://joss.readthedocs.io/en/latest/paper.html
+    quote: "sections for Summary, Statement of need, State of the field, Software design, Research impact statement, AI usage disclosure, Acknowledgements, and References."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: joss.ai_disclosure_content
+    value: "Tools/models used with versions and where; nature and scope of assistance; confirmation that human authors reviewed, edited and validated outputs and made core design decisions"
+    source: https://joss.readthedocs.io/en/latest/submitting.html
+    quote: "Authors must assert that human authors reviewed, edited, validated all AI-assisted outputs and made the core design decisions."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: joss.no_new_results
+    value: "A JOSS paper must not focus on new research results obtained with the software"
+    source: https://joss.readthedocs.io/en/latest/submitting.html
+    quote: "Your paper must not focus on new research results accomplished with the software."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: joss.research_use_evidence
+    value: "Evidence the software is used in research; aspirational statements are not enough"
+    source: https://joss.readthedocs.io/en/latest/submitting.html
+    quote: "Aspirational statements about future use are not sufficient; JOSS will not publish papers that are meant to advertise software that is not yet being used in research."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: joss.repo_requirements
+    value: "OSI-approved open source; repository cloneable and issue tracker readable without registration; paper.md and .bib hosted in the software repository"
+    source: https://joss.readthedocs.io/en/latest/submitting.html
+    quote: "The software must be open source as per the OSI definition."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: sdata.data_descriptor_sections
+    value: "Abstract (recommended max 170 words); Background & Summary (700 words max); Methods; Data Records; Data Overview (optional); Technical Validation; Usage Notes (optional); Data Availability; Code Availability"
+    source: https://www.nature.com/sdata/submission-guidelines
+    quote: "We recommend the Abstract should not exceed 170 words."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: sdata.no_results
+    value: "Data Descriptors contain no results, discussion or analyses; summary statistics discouraged (one short Data Overview allowed: 1-2 figures/tables and one paragraph)"
+    source: https://www.nature.com/sdata/submission-guidelines
+    quote: "Data Descriptors should not contain results, discussion, or analyses."
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: sdata.background_limit
+    value: "Background & Summary 700 words maximum, no subheadings"
+    source: https://blogs.nature.com/blog/scientific-data-releases-two-sample-data-descriptors/
+    quote: "Background & Summary (700 words max.)"
+    verified: 2026-12-22
+    expires: 2027-03-22
+  - key: sdata.code_availability
+    value: "A Code Availability statement is required even if no custom code was used (then say so)"
+    source: https://www.nature.com/sdata/submission-guidelines
+    quote: "If no custom code has been used then the statement is still required in order to state this."
+    verified: 2026-12-22
+    expires: 2027-03-22

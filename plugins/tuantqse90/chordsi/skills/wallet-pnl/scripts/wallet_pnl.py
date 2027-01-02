@@ -75,7 +75,7 @@ def call(path, params, what):
     return d, None
 
 
-# Monad, Robinhood Chain, Arc: /v1/portfolio/{wallet}/pnl (average cost over every swap Chord indexed on the chain)
+# Monad, Robinhood Chain, Arc: /v1/portfolio/{wallet}/pnl (every swap Chord indexed on the chain, in time order)
 
 def tape_token(ch, t):
     return clean({
@@ -88,13 +88,16 @@ def tape_token(ch, t):
 
 
 def tape_chain(ch, d):
-    toks = [tape_token(ch, t) for t in d.get("tokens") or []]
+    rows = d.get("tokens") or []
+    toks = [tape_token(ch, t) for t in rows]
     ex = d.get("exitedWithoutSale")
     return clean({
-        "chain": label(ch), "status": "ok" if toks or d.get("realized") else "no swaps seen",
+        "chain": label(ch), "status": "ok" if rows or d.get("realized") or d.get("tradesThroughContract") else "no swaps seen",
         "counts": "every swap Chord indexed on this chain (all venues, all history it holds)",
         "realizedUsd": r2(d.get("realized")), "openUsd": r2(d.get("unrealized")), "totalUsd": r2(d.get("total")),
-        "heldUsd": r2(sum(t.get("heldUsd") or 0 for t in toks)),
+        "heldUsd": None if d.get("realized") is not None and d.get("total", 0) is None else r2(sum(t.get("curValue") or 0 for t in rows)),
+        "openUnread": "some balances could not be read" if d.get("realized") is not None and d.get("total", 0) is None else None,
+        "notes": d.get("notes") or None,
         "leftWithoutSale": clean({"tokens": ex.get("tokens"), "costUsd": r2(ex.get("costUsd")),
                                   "top": ex.get("top")}) if isinstance(ex, dict) else None,
         "_tokens": toks,
@@ -116,7 +119,7 @@ def read_tape(w, chains):
     return out
 
 
-# Avalanche, Base, BNB Chain, Arbitrum, Ethereum: /v1/chains/{chain}/wallet/{address} (the chain's raw tape window)
+# Avalanche, Base, BNB Chain, Arbitrum, Ethereum: /v1/chains/{chain}/wallet/{address} (swaps: the tape's window; profit: the figure of /v1/portfolio/{w}/pnl, since profit.fromTs)
 
 def keyed_chain(ch, d):
     toks = [clean({
@@ -131,9 +134,12 @@ def keyed_chain(ch, d):
     return clean({
         "chain": label(ch), "status": "ok" if d.get("trades") else "no swaps seen",
         "counts": f"swaps on this chain since {utc(win.get('fromTs')) or 'the start of the index'} ({win.get('days')} days), every venue Chord indexes",
+        "profitFrom": utc((d.get("profit") or {}).get("fromTs")), "sayBesideProfit": (d.get("profit") or {}).get("notes"),
         "history": d.get("history"), "trades": d.get("trades"), "truncatedToNewest5000": d.get("truncated") or None,
         "realizedUsd": r2(d.get("realizedUsd")), "openUsd": r2(d.get("unrealizedUsd")), "totalUsd": r2(d.get("totalUsd")),
-        "heldUsd": r2(sum(t.get("heldUsd") or 0 for t in toks)), "volumeUsd": r2(d.get("volumeUsd")),
+        # Null, not 0, when the wallet's balances could not be read: the open part is then unknown.
+        "heldUsd": None if (d.get("balances") or {}).get("reason") else r2(sum(t.get("heldUsd") or 0 for t in toks)),
+        "openUnread": (d.get("balances") or {}).get("reason"), "volumeUsd": r2(d.get("volumeUsd")),
         "soldWithoutCostUsd": r2(d.get("soldWithoutBasisUsd")) or None,
         "tradesUnderUsdSkipped": floor if floor else None,
         "_tokens": toks, "_recent": d.get("recent") or [],
@@ -177,23 +183,30 @@ def pnl_view(w, sol, chains, sol_days, limit, every_token):
     rows = [per[ch] for ch in chains if ch in per]
     ok_rows = [r for r in rows if r.get("status") == "ok"]
     tokens = [t for r in ok_rows for t in r.get("_tokens", [])]
+    # One chain whose balances did not answer: what is open is unknown, so no open, held or total figure is summed (`openUnread` says why).
+    unread = [f"{r['chain']}: {r['openUnread']}" for r in ok_rows if r.get("openUnread")]
+    # It trades through a contract there: no profit is told, so no sum either.
+    untold = [r["chain"] for r in ok_rows if r.get("realizedUsd") is None]
+    whole = lambda key, without: None if without else r2(sum(r.get(key) or 0 for r in ok_rows))
     totals = clean({
-        "realizedUsd": r2(sum(r.get("realizedUsd") or 0 for r in ok_rows)), "openUsd": r2(sum(r.get("openUsd") or 0 for r in ok_rows)),
-        "totalUsd": r2(sum(r.get("totalUsd") or 0 for r in ok_rows)), "heldUsd": r2(sum(r.get("heldUsd") or 0 for r in ok_rows)),
+        "realizedUsd": whole("realizedUsd", untold), "openUsd": whole("openUsd", unread or untold),
+        "totalUsd": whole("totalUsd", unread or untold), "heldUsd": whole("heldUsd", unread), "noProfitToTell": untold or None,
         "chainsWithSwaps": [r["chain"] for r in ok_rows],
         "chainsWithoutSwaps": [r["chain"] for r in rows if r.get("status") == "no swaps seen"],
         "chainsUnread": [f"{r['chain']}: {r.get('reason')}" for r in rows if r.get("status") == "unavailable"],
+        "openUnread": unread or None,
     })
     res = {"totals": totals, "chains": [{k: v for k, v in r.items() if not k.startswith("_")} for r in rows if r.get("status") != "no swaps seen"]}
     if not ok_rows and not totals.get("chainsUnread"):
         res["note"] = ("No swaps by this wallet in Chord's index on these chains, so there is no profit to measure. This skill counts "
                        "swaps only: holding, receiving, sending, staking or bridging tokens is not a trade. For what the wallet holds "
                        "use the wallet-xray skill.")
+    known = lambda t: (t["totalUsd"] if t.get("totalUsd") is not None else t.get("realizedUsd")) or 0  # the open part unread: ranked by its sales
     if every_token:
-        res["tokens"] = sorted(tokens, key=lambda t: -abs(t.get("totalUsd") or 0))[:limit]
+        res["tokens"] = sorted(tokens, key=lambda t: -abs(known(t)))[:limit]
     else:
-        res["bestTokens"] = [t for t in sorted(tokens, key=lambda t: -(t.get("totalUsd") or 0)) if (t.get("totalUsd") or 0) > 0][:limit]
-        res["worstTokens"] = [t for t in sorted(tokens, key=lambda t: t.get("totalUsd") or 0) if (t.get("totalUsd") or 0) < 0][:limit]
+        res["bestTokens"] = [t for t in sorted(tokens, key=lambda t: -known(t)) if known(t) > 0][:limit]
+        res["worstTokens"] = [t for t in sorted(tokens, key=known) if known(t) < 0][:limit]
     return res, per
 
 
@@ -203,6 +216,9 @@ def calendar_view(w, chains, days):
         d, err = call(f"/v1/portfolio/{w}/pnl-calendar", {"chain": ch}, "PnL calendar")
         if d is None:
             out.append({"chain": label(ch), "status": "unavailable", "reason": err})
+            continue
+        if d.get("tradesThroughContract"):
+            out.append({"chain": label(ch), "status": "no profit to tell: this wallet trades through a contract, Chord may see only part of its trades"})
             continue
         all_days = d.get("days") or []
         if not all_days:
@@ -330,11 +346,10 @@ def main(argv):
     if view in ("trades", "all"):
         res["recent"] = trades_view(w, sol, chains, limit, per)
     res["notes"] = [
-        "Profit counts swaps only, at average cost: realized = sale proceeds minus the average buy price of what was sold; "
-        "open = what is still held from those buys at the current price, minus its cost.",
-        "Transfers in or out are not trades: a token that arrived by transfer has no cost and is left out of profit; "
-        "a sale of tokens never bought on the tape is not counted as profit.",
-        "Monad, Robinhood Chain and Arc read the live balance; the other chains count bought minus sold as what is held.",
+        "Realized = sale proceeds minus the average cost of what the wallet held before that sale; open = what is still held "
+        "at the current price, minus its cost. A sale of tokens never bought on the tape is not counted as profit.",
+        "Tokens moved in count from the last price on record before the hour they arrived; on Solana they have no cost and are left out of profit.",
+        "Held = what the wallet holds now; on Solana, bought minus sold in the window.",
     ]
     c.out(res)
 

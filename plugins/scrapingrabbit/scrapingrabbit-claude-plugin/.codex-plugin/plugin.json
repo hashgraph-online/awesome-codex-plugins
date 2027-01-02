@@ -1,7 +1,7 @@
 {
   "name": "scrapingrabbit",
-  "version": "0.2.0",
-  "description": "Public web data through the ScrapingRabbit MCP server: YouTube, TikTok and X transcripts, YouTube comments and channels, Instagram and TikTok profiles, Amazon, Walmart and App Store data, Google News, Maps, Trends and autocomplete, and SEO checks. Read-only; calls cost credits only when they return data.",
+  "version": "0.3.6",
+  "description": "Public web data through the ScrapingRabbit MCP server: YouTube, TikTok and X transcripts, YouTube comments and channels, Instagram, TikTok, Facebook and LinkedIn profiles, Amazon, Walmart and App Store data, Google News, Maps, Trends and autocomplete, and SEO checks. Read-only. You pay only for successful calls.",
   "author": {
     "name": "ScrapingRabbit",
     "url": "https://scrapingrabbit.com"
@@ -22,7 +22,7 @@
   "interface": {
     "displayName": "ScrapingRabbit",
     "shortDescription": "Public web data as JSON",
-    "longDescription": "ScrapingRabbit gives Codex real public web data through the ScrapingRabbit MCP server, one read-only tool per API endpoint.\n\nWhat it covers:\n- YouTube, TikTok and X video transcripts, YouTube comments, tags and channels.\n- Instagram, TikTok and Snapchat profiles and username checks.\n- Amazon, Walmart and App Store products, search terms and reviews.\n- Google News, Maps businesses, Trends and autocomplete.\n- SEO checks: domain age, authority and traffic.\n\nIt needs a ScrapingRabbit API key in the SCRAPINGRABBIT_API_KEY environment variable. New accounts get 1,000 free credits, no card. Calls cost credits only when they return data; failed calls are free. The tools only read public data and change nothing.",
+    "longDescription": "ScrapingRabbit gives Codex real public web data through the ScrapingRabbit MCP server, one read-only tool per API endpoint.\n\nWhat it covers:\n- YouTube, TikTok and X video transcripts, YouTube comments, tags and channels.\n- Instagram, TikTok, Snapchat, Facebook and LinkedIn profiles, and username checks.\n- Facebook and LinkedIn ad libraries, Facebook Marketplace and LinkedIn jobs.\n- Amazon, Walmart and App Store products, search terms and reviews.\n- Google News, Maps businesses, Trends and autocomplete.\n- SEO checks: domain age, authority and traffic.\n\nIt needs a ScrapingRabbit API key in the SCRAPINGRABBIT_API_KEY environment variable. New accounts get 1,000 free credits, no card. You pay only for successful calls. Failed calls are free, and so is a 404 (not found). A successful call with an empty result, such as a profile without posts, is charged like any other. The tools only read public data and change nothing.",
     "developerName": "ScrapingRabbit",
     "category": "Data & Analytics",
     "capabilities": [

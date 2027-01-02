@@ -71,7 +71,7 @@ Buttons: `["Skip plan -- implement directly", "Create a plan anyway"]`
 
 5. **Detect review-fix context.** Check if the task references a review report:
    - If `$ARGUMENTS` contains a path matching `.claude/reports/review-*.md` or `review-*_*-*-*.md`, this is a **review-fix plan**.
-   - If a review report path is detected, read it and extract the findings.
+   - If a review report path is detected, read it and extract the findings under its `## Findings` section. Its `## Notes` and `## Filtered Findings` sections are not findings to plan for.
    - Check `.claude/plans/` for existing plans with the same `review_source` frontmatter. Count them to determine the `review_iteration` number (first fix plan = 1, second = 2).
    - If `review_iteration` would be 3 or higher, warn the user:
      > This would be iteration {N} of the review-fix cycle. The maximum is 2 iterations. Consider addressing remaining findings manually or accepting them as-is.
@@ -96,21 +96,19 @@ Agent identifiers use `quiver:{name}` for plugin agents, bare `{name}` for proje
 
 Before dispatching agents, detect navigation capabilities once.
 
-**CodeGraph:** Check if `.codegraph/` exists at project root. Set `codegraph_available` to `true` or `false`. No user prompt.
-
 **LSP:** Run the LSP detection flow in `skills/code-navigation/SKILL.md` (cached preference, one probe, no prompt); it yields `lsp_available`.
 
-Pass both `codegraph_available` and `lsp_available` to all agents dispatched in Step 3.
+Pass `lsp_available` to all agents dispatched in Step 3.
 
 ### Navigation tier (use in all codebase searches from Step 4 onward)
 
 After agents return, the main orchestrator verifies file paths, checks symbol locations, and reads code. Use the highest available tier:
 
-When `codegraph_available: true`: call ToolSearch with query `"select:mcp__codegraph__codegraph_search,mcp__codegraph__codegraph_context,mcp__codegraph__codegraph_callers,mcp__codegraph__codegraph_callees,mcp__codegraph__codegraph_impact,mcp__codegraph__codegraph_node"` to load schemas. Then use `codegraph_search` for symbol lookups, `codegraph_callers`/`codegraph_callees` for reference finding. Fall through to grep if codegraph returns insufficient results. For file discovery and text patterns: always use Grep/Glob regardless.
+A code-index tool the project installed comes first: use it the way its own description says.
 
-When `codegraph_available: false` and `lsp_available: true`: use LSP `goToDefinition`/`findReferences` first, grep as fallback.
+When `lsp_available: true`: use LSP `goToDefinition`/`findReferences` first, grep as fallback.
 
-When both unavailable: use Grep, Glob, and Read.
+Otherwise use Grep, Glob, and Read.
 
 ## Step 3 -- Parallel Agent Dispatch
 
@@ -126,7 +124,6 @@ Agent(
   description="Map codebase for planning: {short task summary}",
   prompt="Task: {full task description from Step 1}
 
-  codegraph_available: {true|false from Step 2.5}
   lsp_available: {true|false from Step 2.5}
 
   Search this codebase for all files related to this task. For each file found, report:
@@ -201,7 +198,7 @@ If agent discovery found project/user agents whose description matches the task 
 
 ## Step 4 -- Synthesize Research
 
-After **all** agents return, merge findings into a unified research brief. Use the navigation tier from Step 2.5 for any codebase verification -- symbol lookups via codegraph when available, grep as fallback.
+After **all** agents return, merge findings into a unified research brief. Use the navigation tier from Step 2.5 for any codebase verification.
 
 1. **Deduplicate** -- If multiple agents report the same file or pattern, keep the most detailed version.
 2. **Organize:**
@@ -220,7 +217,7 @@ Derive the rules that bind every task in this plan before any task is written. C
 2. **`architecture-strategist` boundary findings** from Step 3 -- structural lines the change must not cross.
 3. **`best-practices-researcher` deprecation findings** from Step 3 -- "do not use X, it is removed in v5".
 4. **The brainstorm spec's "Out of scope" section**, when the plan has a `spec_source` -- read the spec and treat each out-of-scope item as a candidate.
-5. **`CLAUDE.md` and `.claude/rules/*.md` invariants** that apply to the files in the File Map.
+5. **`CLAUDE.md` and `.claude/rules/*.md` invariants**, and the rules in `REVIEW.md`, that apply to the files in the File Map.
 
 **Relevance filter.** A candidate becomes a constraint only if a task in this plan could plausibly violate it. "Use HTTPS for all requests" in a plan that touches no network code is noise, and noise in an attention lens is worse than an empty lens -- it dilutes the constraints that matter. Drop every candidate that fails this test before the approval gate; never show it to the user.
 
@@ -298,7 +295,20 @@ Worked example:
 
 **Files:** Create `src/manifest.py`, Test `tests/test_manifest.py`
 **Provides:** `parse_manifest(path: str) -> dict` in `src/manifest.py` -- raises `ManifestError` on malformed input
+
+### Task 4 -- Add the check command
+
+**Files:** Create `src/cli.py`, Test `tests/test_cli.py`
+blockedBy: [3]
 ```
+
+Task 4 calls `parse_manifest`, so it waits for Task 3.
+
+**Task order (per task):**
+- The field is a line `blockedBy: [<task numbers>]` below the task's `**Files:**` line, after `**Provides:**` when there is one. `/work` starts the task only after those tasks are merged.
+- Write it when the task's code or its tests cannot run until the other task's change is in place: it imports, calls, extends, or reads something that task creates. A task that only mentions a name, such as a docs task, does not need it.
+- Tasks that list the same file need no line: `/work` runs those in plan order by itself.
+- Name direct dependencies only, always lower task numbers. A task that waits for nothing carries no line, never `blockedBy: []`. Each needless entry makes the build slower.
 
 **Test-first task ordering (when the project has tests):**
 If the code-navigator agent found an existing test framework, order each task's steps as `skills/tdd/SKILL.md` describes: the test step comes first and names the test file, the test name, the behavior it asserts, and the failure it is expected to produce; the implementation step follows it; each of the two names the run that proves it. `/plan` orders the steps and does not resolve the test command -- `/work` decides at its Phase 2.5 resolution whether the cycle binds and reports `skipped:` with the reason when it does not.
@@ -307,7 +317,7 @@ Not every task produces testable behavior (config changes, docs, migrations). Or
 
 **No placeholders rule:** Every step must have actionable content. Never write: "TBD"/"TODO"/"implement later", "add appropriate handling"/"handle edge cases", "similar to Task N" (repeat details), "write tests" without scenarios, steps without file paths or expected outcomes, references to undefined symbols.
 
-**Language rule:** Always write plan documents in English, regardless of the conversation language. Only write in another language if the user explicitly requests it.
+**Language rule:** Always write plan documents in English, regardless of the conversation language. Only write in another language if the user explicitly requests it; a language recorded in the user's instructions counts as an explicit request. Headings, field names, and frontmatter keys stay as the templates write them.
 
 **Research integration (mandatory):**
 - If best-practices-researcher flagged a deprecation, the plan must avoid the deprecated pattern
@@ -367,14 +377,16 @@ If the plan has no `## Global Constraints` section, this check is a no-op -- pro
 
 ### Check 8: Interface declaration
 
-If no symbol in the plan is named by more than one task, this check is a no-op -- produce no finding and move on. Otherwise reuse the cross-task symbol set Check 2 already extracted; this check asks a second question of that same set rather than building its own. For every symbol one task creates and another task names, verify the creating task carries a `**Provides:**` entry for it with a full signature and the file path it lives in, and add the entry when it is missing. If two tasks each declare an entry for the same symbol, keep the one in the earlier task and delete the other -- the task that creates the symbol owns its declaration. (ADD)
+If no symbol in the plan is named by more than one task and the plan has no `blockedBy` line, this check is a no-op -- produce no finding and move on. A plan with a `blockedBy` line is always checked. Otherwise reuse the cross-task symbol set Check 2 already extracted; this check asks a second question of that same set rather than building its own. For every symbol one task creates and another task names, verify the creating task carries a `**Provides:**` entry for it with a full signature and the file path it lives in, and add the entry when it is missing. If two tasks each declare an entry for the same symbol, keep the one in the earlier task and delete the other -- the task that creates the symbol owns its declaration. (ADD)
+
+Then check task order. For every task that needs another task's symbol to run, add the missing `blockedBy` entry unless the two share a file. (ADD) An entry that names no task, or a later one, is fixed by moving the task or correcting the number. (REORDER)
 
 ### Action routing
 
 After running all 8 checks:
 - **FIX:** auto-fix by editing the plan content inline.
 - **ADD:** draft and insert missing content (tasks, acceptance criteria, file map entries).
-- **REORDER:** move affected tasks to satisfy dependency ordering.
+- **REORDER:** move affected tasks to satisfy dependency ordering. After a move that changes task numbers, correct every `blockedBy` entry and every "Task N" reference.
 - **NOTE:** accumulate silently. If any NOTE findings exist, insert a `### Plan Guard Notes` subsection in the plan's Context section before the user sees the plan.
 
 After applying fixes, proceed to Step 6.5. No re-run of checks. The human review gate (Step 7) is the convergence anchor.
@@ -420,9 +432,11 @@ Agent(
 
 1. Parse the agent's structured findings.
 2. **Zero findings** -- proceed to Step 7.
-3. **Findings exist** -- apply edits:
-   - **FIX/ADD/REORDER:** edit the plan content inline.
+3. **Findings exist** -- check each FIX, ADD, and REORDER against the plan, the source specification, and the files it names before applying it; the reviewer can misread them:
+   - **FIX/ADD/REORDER that holds:** edit the plan content inline.
+   - **FIX/ADD/REORDER that they contradict** (the plan or file does not say what the finding claims, or the specification requires what it wants changed): leave the plan as it is and record the finding under `### Plan Guard Notes` with the contradicting line quoted.
    - **NOTE:** append to the `### Plan Guard Notes` subsection in the plan's Context section (create it if it does not exist from Step 6).
+   - After any edit here that changes task numbers, correct every `blockedBy` entry and every "Task N" reference.
 4. Do NOT re-dispatch the agent. One pass only. Proceed to Step 7.
 
 ## Step 7 -- Review Gate
@@ -441,7 +455,7 @@ If the plan exceeds 15 steps, append to the question: " Consider splitting into 
 
 Handle each response:
 - **Approve** -- move to Step 8. Do NOT stop after approval.
-- **Modify** -- ask which steps to change, revise the plan, and re-present with `AskUserQuestion` again.
+- **Modify** -- ask which steps to change, revise the plan, correct every `blockedBy` entry and every "Task N" reference when task numbers change, and re-present with `AskUserQuestion` again.
 - **Reject** -- abandon the plan. **Stop here.**
 
 ## Step 8 -- Save and Follow-up
@@ -477,8 +491,6 @@ Handle each response:
 ---
 
 ## Anti-Patterns
-
-Follow all rules in `.claude/rules/skill-rules.md`. Additionally:
 
 - **Don't** start writing implementation code -- this command plans only.
 - **Don't** run agents sequentially -- always dispatch independent agents in parallel (multiple Agent tool calls in one response).

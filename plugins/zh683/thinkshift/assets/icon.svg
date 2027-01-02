@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 120 120" role="img" aria-label="ThinkShift plugin icon">
+  <rect x="6" y="6" width="108" height="108" rx="26" fill="#121316" stroke="#18181b" stroke-width="4" />
+  <rect x="13" y="13" width="94" height="94" rx="20" fill="none" stroke="#e4e4e7" stroke-opacity="0.22" stroke-width="2" stroke-dasharray="5 5" />
+  <path d="M 22 76 C 20 65 29 55 39 51 C 35 41 47 33 58 40 C 68 35 81 34 90 37 C 94 26 107 29 107 42 C 110 46 111 58 106 72 C 103 80 96 82 86 82 C 66 83 34 83 26 81 C 23 80 22 78 22 76 Z" transform="translate(-5 4) scale(0.92)" fill="#fafafa" stroke="#121316" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="53" cy="58" r="3.4" fill="#121316" />
+  <circle cx="76" cy="55" r="3.4" fill="#121316" />
+  <ellipse cx="65" cy="64" rx="7.2" ry="3.5" transform="rotate(-8 65 64)" fill="#fafafa" stroke="#121316" stroke-width="3" />
+  <path d="M 46 58 Q 54 63 59 70" fill="none" stroke="#121316" stroke-width="3.2" stroke-linecap="round" />
+  <path d="M 92 22 L 95 30 L 103 33 L 95 36 L 92 44 L 89 36 L 81 33 L 89 30 Z" fill="#ff5a26" />
+</svg>

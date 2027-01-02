@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "resharper-cli-mcp",
+  "description": "JetBrains ReSharper inspection and cleanup for C#, over MCP. Unofficial — not affiliated with or endorsed by JetBrains.",
+  "version": "1.10.0",
+  "author": { "name": "Andrew Gray" },
+  "homepage": "https://github.com/andypgray/resharper-cli-mcp",
+  "repository": "https://github.com/andypgray/resharper-cli-mcp",
+  "license": "MIT",
+  "keywords": ["resharper", "inspectcode", "cleanupcode", "csharp", "dotnet", "code-quality", "static-analysis", "mcp", "codex", "openai-codex"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "ReSharper CLI (Unofficial)",
+        "shortDescription": "Inspect and clean up C# using your solution's settings.",
+        "longDescription": "Run ReSharper locally to find C# issues and apply cleanup profiles using your .DotSettings and .editorconfig files. Requires the .NET 10 SDK or later and JetBrains ReSharper Command Line Tools (jb). Unofficial — not affiliated with or endorsed by JetBrains.",
+        "developerName": "Andrew Gray",
+        "category": "Developer Tools",
+        "capabilities": ["Read", "Write"],
+        "websiteURL": "https://github.com/andypgray/resharper-cli-mcp",
+        "privacyPolicyURL": "https://github.com/andypgray/resharper-cli-mcp/blob/main/PRIVACY.md",
+        "defaultPrompt": [
+          "Inspect this solution for ReSharper warnings using its absolute path as solutionPath. Leave the files unchanged."
+        ],
+        "brandColor": "#0E635B",
+        "composerIcon": "./assets/icon-512.png",
+        "logo": "./assets/icon-512.png"
+      }
+    }
+  }
+}

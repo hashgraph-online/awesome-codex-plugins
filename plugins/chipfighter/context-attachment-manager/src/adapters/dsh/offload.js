@@ -3,12 +3,14 @@
 // Input: a dsh session (eventAt, deriveEventMessage, append) and its surface's event sequence numbers. Output: one
 // image/offload event.
 
-// Marks up to `count` retained input images, in request order (assistant messages hold no input images). Image indexes
-// count every image of a message, marked ones included, as dsh's own plugin does. False when none was left.
+// Mark exactly `count` retained input images in request order, or all of them at a turn boundary.
+// Image indexes count every image of a message, marked ones included, as dsh's own plugin does.
 export function offloadImages(session, seqs, count) {
   const targets = [];
+  const seen = new Set();
   for (const seq of seqs) {
     if (count <= 0) break;
+    if (seen.has(seq)) continue;
     const event = session.eventAt(seq);
     if (!event || (event.type !== "user/message" && event.type !== "tool/result")) continue;
     const message = session.deriveEventMessage(event);
@@ -21,9 +23,13 @@ export function offloadImages(session, seqs, count) {
       if (block.offloaded !== true) { imageIndexes.push(index); count--; }
       index++;
     }
-    if (imageIndexes.length) targets.push({ seq, imageIndexes });
+    if (imageIndexes.length) {
+      seen.add(seq);
+      targets.push({ seq, imageIndexes });
+    }
   }
-  if (!targets.length) return false;
+  // A partial offload would persist even when the retry cannot meet the reported budget.
+  if (!targets.length || (count !== Number.POSITIVE_INFINITY && count !== 0)) return false;
   session.append("image/offload", { targets });
   return true;
 }

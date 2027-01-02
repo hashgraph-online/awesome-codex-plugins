@@ -16,8 +16,6 @@ for _ras_stream in (_ras_sys.stdout, _ras_sys.stderr):
         _ras_stream.reconfigure(encoding="utf-8", errors="replace")
 
 import argparse
-import deepchem as dc
-import numpy as np
 import sys
 
 
@@ -33,6 +31,8 @@ def train_solubility_model(data_path=None, smiles_col='smiles', target_col='meas
     Returns:
         Trained model, test dataset, and transformers
     """
+    import deepchem as dc
+
     print("=" * 60)
     print("DeepChem Solubility Prediction")
     print("=" * 60)
@@ -133,6 +133,8 @@ def predict_new_molecules(model, smiles_list, transformers=None):
     Returns:
         Array of predictions
     """
+    import deepchem as dc
+
     print("\n" + "=" * 60)
     print("Predicting New Molecules")
     print("=" * 60)
@@ -198,6 +200,10 @@ def main():
             smiles_col=args.smiles_col,
             target_col=args.target_col
         )
+    except ModuleNotFoundError as exc:
+        if exc.name == "deepchem":
+            parser.error("Install DeepChem with: pip install deepchem")
+        parser.error(f"Missing dependency: {exc.name}")
     except Exception as e:
         print(f"\nError during training: {e}", file=sys.stderr)
         return 1

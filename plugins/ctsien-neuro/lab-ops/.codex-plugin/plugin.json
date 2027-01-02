@@ -1,0 +1,38 @@
+{
+  "name": "lab-ops",
+  "displayName": "Lab Ops",
+  "version": "2.1.0",
+  "description": "Plain-Markdown lab record kit for PIs — people, projects, ideas, equipment, and versioned group Protocols — with an offline read-only five-module dashboard, local validation scripts, and zero cloud uploads.",
+  "author": {
+    "name": "Cheng Qian",
+    "url": "https://orcid.org/0000-0001-7573-3717"
+  },
+  "homepage": "https://github.com/ctsien-neuro/lab-ops",
+  "repository": "https://github.com/ctsien-neuro/lab-ops",
+  "license": "MIT",
+  "keywords": [
+    "lab-management",
+    "research-lab",
+    "markdown",
+    "local-first",
+    "bilingual",
+    "mcp-app",
+    "sop"
+  ],
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Lab Ops",
+    "shortDescription": "Plain-Markdown lab records (5 books) with offline read-only dashboard.",
+    "developerName": "Cheng Qian",
+    "category": "Science & Research",
+    "logo": "./assets/logo.svg",
+    "composerIcon": "./assets/logo.svg",
+    "websiteURL": "https://github.com/ctsien-neuro/lab-ops",
+    "defaultPrompt": [
+      "Open the Lab Ops dashboard and summarize any items needing attention",
+      "Check who is due to graduate this year and verify current student years",
+      "Turn our discussion into a versioned group Protocol and file it"
+    ]
+  }
+}

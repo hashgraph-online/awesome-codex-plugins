@@ -34,3 +34,4 @@ export const childrenDirOf = (root = dataDir()) => join(root, "state", "children
 export const proxyLogDirOf = (root = dataDir()) => join(root, "proxy");
 export const bindingsDirOf = (root = dataDir()) => join(root, "bindings");
 export const pixelCacheDirOf = (root = dataDir()) => join(root, "cache", "pixels");
+export const panelCacheDirOf = (root = dataDir()) => join(root, "cache", "panel-v1");

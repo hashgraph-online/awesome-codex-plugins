@@ -6,10 +6,13 @@ Use when the owner names a persona, goal, starting state, and route to exercise.
 gaps the journey surfaces and retest. Error experience, responsive/cross-browser behavior, and
 accessibility observations are modes on this entry — not separate catalog items.
 
+Supported on projects with a local app, static preview, or browser evidence the owner supplies.
+
+## For the agent
+
 Write receipts from `$NIGHTSHIFT_PLUGIN_ROOT/skills/nightshift/references/receipts/cycle-specialist-evidence.md`.
 The model writes the receipt. Unparsed tool output is `unavailable`, never "no findings".
 
-Supported on projects with a local app, static preview, or browser evidence the owner supplies.
 Never select this entry in artifact mode. Do not `git init` a notes folder to make journey evidence
 commitable. Never claim whole-product usability or accessibility certification from one script.
 

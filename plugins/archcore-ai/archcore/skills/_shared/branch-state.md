@@ -9,7 +9,7 @@ the whole procedure runs offline.
 
 Determine the branch work boundary: the current branch, the default branch,
 the merge base, and the files changed since divergence. The `review` skill
-uses the boundary as its review scope. The `plan` and `document` skills embed
+uses the boundary as its review scope. The `plan` skill embeds
 the boundary into grounding.
 
 A **sentinel** is a named terminal state. When a step yields a sentinel, stop

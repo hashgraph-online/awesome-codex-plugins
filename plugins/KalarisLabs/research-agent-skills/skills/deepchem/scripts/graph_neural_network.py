@@ -17,7 +17,6 @@ for _ras_stream in (_ras_sys.stdout, _ras_sys.stderr):
         _ras_stream.reconfigure(encoding="utf-8", errors="replace")
 
 import argparse
-import deepchem as dc
 import sys
 
 
@@ -49,6 +48,8 @@ MOLNET_LOADERS = {
 
 def molnet_loader(dataset_name):
     """Return the dc.molnet loader function for a MoleculeNet dataset name."""
+    import deepchem as dc
+
     return getattr(dc.molnet, MOLNET_LOADERS.get(dataset_name, f'load_{dataset_name}'))
 
 
@@ -64,6 +65,8 @@ def create_model(model_type, n_tasks, mode='classification'):
     Returns:
         DeepChem model
     """
+    import deepchem as dc
+
     if model_type == 'gcn':
         return dc.models.GCNModel(
             n_tasks=n_tasks,
@@ -116,6 +119,8 @@ def train_on_molnet(dataset_name, model_type, n_epochs=50):
     Returns:
         Trained model and test scores
     """
+    import deepchem as dc
+
     print("=" * 70)
     print(f"Training {AVAILABLE_MODELS[model_type]} on {dataset_name.upper()}")
     print("=" * 70)
@@ -193,6 +198,8 @@ def train_on_custom_data(data_path, model_type, task_type, target_cols, smiles_c
     Returns:
         Trained model and test dataset
     """
+    import deepchem as dc
+
     print("=" * 70)
     print(f"Training {AVAILABLE_MODELS[model_type]} on Custom Data")
     print("=" * 70)
@@ -345,6 +352,10 @@ def main():
         print("=" * 70)
         return 0
 
+    except ModuleNotFoundError as exc:
+        if exc.name == "deepchem":
+            parser.error("Install DeepChem with: pip install deepchem")
+        parser.error(f"Missing dependency: {exc.name}")
     except Exception as e:
         print(f"\nError: {e}", file=sys.stderr)
         import traceback

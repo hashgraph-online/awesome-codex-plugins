@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "fieldgrid": {
+      "type": "http",
+      "url": "https://fg-api.viewcourier.com/mcp"
+    }
+  }
+}

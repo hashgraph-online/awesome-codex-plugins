@@ -1,6 +1,9 @@
 """Component, IC-function, connector and jumper classification policies (kicad_core)."""
 import re
 
+from kicad_core.parts import (fixed_vout_is_table_code, is_r78_module, match_known_switching,
+                              regulator_vref_key)
+
 
 # Component types that are not physical BOM parts (symbols, markers, mechanicals).
 NON_COMPONENT_TYPES = frozenset({"power_symbol", "power_flag", "flag", "test_point",
@@ -24,14 +27,45 @@ def _v_prefix_jumper_or_connector(val: str, lib: str, fp: str) -> str | None:
 _TOUCH_MARKERS = ("touch", "capacitive", "captouch", "cap_touch")
 
 
-def is_active_low_enable(pin_name: str) -> bool:
-    """True when an enable pin's overbar marks it active-low, so ground enables it.
+# Parts whose plain-named EN / CE pin is active-low (ground enables it), by Value prefix:
+#   XL1509  XLSEMI XL1509 datasheet Rev 2.0, Table 1 (p. 2): "Drive ON/OFF pin low to turn on the
+#           device, drive it high to turn it off. Floating is default low."
+#   XL7015  XLSEMI XL7015 datasheet Rev 1.7, Table 1 (p. 2): EN works at low level, shuts down at
+#           high level, floating reads low.
+#   BQ25628, BQ25629  TI SLUSEG4C, Table 6-1 (p. 6): CE "Active Low Charge Enable Pin".
+#   BQ25628E          TI SLUSFA4C (rev. Feb 2025), Table 6-1 (p. 6): CE "Active Low Charge Enable Pin".
+_ACTIVE_LOW_EN_PARTS = re.compile(r"^(?:XL1509|XL7015|BQ2562[89])", re.IGNORECASE)
+
+# Active-low enable pin names spelled without an overbar, upper-cased.
+ACTIVE_LOW_ENABLE_NAMES = ("CE#", "CE_N", "/CE", "NCE", "EN#", "EN_N", "/EN", "NEN")
+
+
+def is_active_low_enable(pin_name: str, part_value: str = "") -> bool:
+    """True when an enable pin is active-low, so ground enables it: an overbar or one of the
+    ``ACTIVE_LOW_ENABLE_NAMES`` spellings (``CE#``, ``CE_N``, ``/CE``, ``nCE`` and the ``EN``
+    forms) marks it, or *part_value* names a part whose plain ``EN`` / ``CE`` pin is active-low.
 
     An overbar shutdown (``~{SHDN}``, ``~{SHUTDOWN}``) is asserted by ground instead.
     Any other enable pin's polarity is not known from its name. The caller passes
     *pin_name* upper-cased.
     """
+    if pin_name in ("EN", "CE") and _ACTIVE_LOW_EN_PARTS.match((part_value or "").strip()):
+        return True
+    if pin_name in ACTIVE_LOW_ENABLE_NAMES:
+        return True
     return pin_name.startswith("~") and "SHDN" not in pin_name and "SHUTDOWN" not in pin_name
+
+
+# A GPIO pin on a port other than H (PA0, PG12); H is left out because a multi-phase
+# regulator's PH1/PH2 would match it.
+_GPIO_PORT_PIN_LETTER = re.compile(r"^P([A-GI-K])\d{1,2}$")
+
+
+def gpio_port_pins(pin_names) -> set[str]:
+    """The GPIO-named pins of a part whose such pins span two or more ports (PA0 + PB1): a
+    microcontroller. A regulator's power-good pins PG1/PG2 sit on one letter and are not GPIOs."""
+    by_name = {n: m.group(1) for n in pin_names if (m := _GPIO_PORT_PIN_LETTER.match(n.upper()))}
+    return set(by_name) if len(set(by_name.values())) >= 2 else set()
 
 
 def is_touch_pad(reference: str, value: str, footprint: str) -> bool:
@@ -62,9 +96,175 @@ def _led_lib_evidence(lib_low: str, val_low: str) -> bool:
     return bool(_LED_WORD.search(nick))
 
 
-_DEVICE_PASSIVE_SYMBOL = re.compile(
-    r'^device:(c|cp|c_small|cp_small|c_polarized|c_polarized_small|c_us|cp_us|'
-    r'r|r_small|r_us|l|l_small|l_us)$')
+_IC_LIB_PREFIXES = ("analog_", "audio", "battery_management",
+                    "comparator", "converter_",
+                    "driver_", "display_", "fpga_", "interface_",
+                    "logic_", "mcu_", "memory_", "motor_",
+                    "multiplexer", "power_management", "power_supervisor",
+                    "regulator_", "sensor_", "timer", "rf_")
+_SYMBOL_DESIGNATOR = (
+    (re.compile(r'^led(?![a-z])'), "D"),
+    (re.compile(r'^cp?(_|$)'), "C"),
+    (re.compile(r'^r(_|$)'), "R"),
+    (re.compile(r'^l(_|$)'), "L"),
+    (re.compile(r'^(d(_|$)|diode)'), "D"),
+    (re.compile(r'^q(_|$)|(?<![a-z])(npn|pnp|nmos|pmos|n?jfet|pjfet|mosfet|bjt)(?![a-z])'), "Q"),
+)
+_NOT_A_DESIGNATOR_SYMBOL = re.compile(r'varistor|thermistor|ntc|ptc|fuse|ldr')
+# Varistor words and part-number families: EPCOS S14K/B722, Panasonic ERZ-V/ERZE and ZNR,
+# TVR, Littelfuse V..LA, Bourns CG0603MLC, and the nDnnnK disc code (07D471K, 7D471K).
+_VARISTOR_WORD = re.compile(r'varistor|voltage.dependent|(?<![a-z])(mov|vdr|tmov|znr)(?![a-z])'
+                            r'|(?<![a-z0-9])(\d{1,2}d\d{3}k|s\d{2}k\d{2,3}|b722\d|erz-?[ve]\d|tvr\d'
+                            r'|v\d{2,4}la\d|cg\d{4}mlc)')
+_SPICE_SOURCE_SYMBOL = re.compile(r'^[vi](dc|ac|sin|pulse|pwl|am|exp|sffm|trnoise|trrandom|source)(?![a-z])')
+_LOGIC_IC_VALUE = re.compile(r'^(sn|mc|cd|hef|hc|hd|m)?(74|40|45)[a-z]{0,3}\d{2,}(?!\s*m?a\b)')
+
+
+def _symbol_name(lib_low: str) -> tuple[str, str]:
+    """(library nickname, symbol name); a KiCad 5 rescue copy (CP-Device, C-RESCUE-<project>)
+    loses its suffix."""
+    nick, _, sym = lib_low.rpartition(":")
+    if sym.endswith("-rescue"):
+        # rescued twice: <name>-<library>-<project>-rescue (more rounds only lengthen the tail)
+        sym = sym.split("-", 1)[0]
+    elif "-rescue-" in sym:
+        sym = sym.split("-rescue-", 1)[0]
+    elif "-" in sym and (sym.endswith("-device") or nick.endswith(("-rescue", "_rescue"))):
+        sym = sym.rsplit("-", 1)[0]
+    return nick, sym
+
+
+def _rescue_library(lib_low: str) -> str:
+    """The library a KiCad 5 rescue copy came from (``proj-rescue:TPS560430-Regulator_Switching``
+    came from Regulator_Switching), else the empty string."""
+    nick, _, sym = lib_low.rpartition(":")
+    if nick.endswith(("-rescue", "_rescue")) and "-" in sym:
+        return sym.rsplit("-", 1)[1]
+    return ""
+
+
+# A trimmer or potentiometer named by its footprint library or description (Bourns 3296W on
+# Potentiometer_THT, "Through Hole Trimmer Pot").
+_POT_DESCRIPTION = re.compile(r"trimmer|trim\s*pot|trimpot|potentiometer|(?<![a-z])poti?(?![a-z])")
+
+
+def _pot_evidence(lib_low: str, fp_low: str, desc_low: str) -> bool:
+    """A trimmable resistor or potentiometer: a trim symbol (Device:R_Trim), a Potentiometer_*
+    footprint library, or a description that says trimmer or potentiometer. A trimmer capacitor
+    or trimmable inductor symbol (C_Trim, L_Trim) is not one."""
+    if _symbol_designator(lib_low) in ("C", "L"):
+        return False
+    return ("trim" in _symbol_name(lib_low)[1] or fp_low.startswith("potentiometer")
+            or bool(_POT_DESCRIPTION.search(desc_low)))
+
+
+# An Espressif module or chip named in a value or symbol (ESP32-WROOM-32, WROOM32, ESP-12E,
+# ESP32-C6); a development board (ESP32-DEVKIT-V1, ESP32_Thing) is not one.
+_ESPRESSIF_MODULE = re.compile(r"wroom|wrover|(?<![a-z])esp-?(01|07|12)(?!\d)|esp32-[chs]\d(?!\d)")
+# A development board built around a module or chip keeps its own type, whatever module it names.
+_DEV_BOARD = re.compile(r"dev[-_ ]?kit|dev_on_headers|nodemcu|d1[-_ ]?mini|xiao|lolin|ttgo|m5stack|m5stamp"
+                        r"|feather|breakout|(?<![a-z])(thing|cam)(?![a-z])")
+
+_REGULATOR_WORD = re.compile(r"(?<![a-z])(ldo|regulator)(?![a-z])")
+# A diode or transistor that serves a regulator ("Zener voltage regulator", "regulator pass transistor")
+_DIODE_OR_TRANSISTOR_WORD = re.compile(r"(?<![a-z])(zener|diode|tvs|transistor|mosfet)(?![a-z])")
+
+
+def _regulator_library_or_part(val_low: str, lib_low: str, fp_low: str) -> bool:
+    """A regulator library or footprint, or a common regulator part number in the value."""
+    return ("regulator" in lib_low or "regulator" in fp_low
+            or any(x in val_low for x in ("ams1117", "lm78", "lm317", "ld1117", "lm1117", "ap1117")))
+
+
+def _names_regulator(value: str, lib_id: str, val_low: str, lib_low: str, fp_low: str,
+                     desc_low: str) -> bool:
+    """A voltage regulator: a regulator library, footprint or description, or a part number the
+    regulator tables know (an LM78xx / NCP1117 order code, a Vref table part, an R-78 module).
+    A diode, transistor, varistor or SPICE source keeps its own type whatever its description says."""
+    if _regulator_library_or_part(val_low, lib_low, fp_low):
+        return True
+    sym = _symbol_name(lib_low)[1]
+    if (_symbol_designator(lib_low) in ("D", "Q") or _SPICE_SOURCE_SYMBOL.match(sym)
+            or _VARISTOR_WORD.search(" ".join((lib_low, val_low, fp_low, desc_low)))
+            or _DIODE_OR_TRANSISTOR_WORD.search(desc_low + " " + sym)):
+        return False
+    if ("vreg" in fp_low or _REGULATOR_WORD.search(desc_low)
+            or _REGULATOR_WORD.search(val_low + " " + sym)):
+        return True
+    return bool(regulator_vref_key(value, lib_id) or fixed_vout_is_table_code(value, lib_id)
+                or is_r78_module(value, lib_id) or match_known_switching(value, lib_id))
+
+
+# An inductance written in the value: 22uH, 10 µH, or a bare 22u / 2u2 / 1m5.
+_INDUCTANCE_VALUE = re.compile(r"\d\s*[pnuµμm]?h\b|^\d+([.,]\d+)?\s*[nuµμm]$"
+                               r"|^\d+[nuµμm]\d+$")
+# A capacitance with its farad unit: 5pF, 0.1 uF, 100nF.
+_CAPACITANCE_VALUE = re.compile(r"^\d+([.,]\d+)?\s*[pnuµμ]f(?![a-z])")
+
+
+def _symbol_designator(lib_low: str) -> str | None:
+    """The reference letter a symbol's own name stands for: C for Device:C or C_0402, D for a
+    diode or LED_Small, Q for Q_NPN_BEC or BJT_NPN, R and L for the resistor and inductor
+    symbols. None when the name does not say."""
+    nick, sym = _symbol_name(lib_low)
+    if _NOT_A_DESIGNATOR_SYMBOL.search(sym):
+        return None
+    for rx, letter in _SYMBOL_DESIGNATOR:
+        if rx.search(sym):
+            return letter
+    if nick.startswith("diode") or nick == "led":
+        return "D"
+    if nick.startswith("transistor"):
+        return "Q"
+    return None
+
+
+def _v_letter_part(prefix: str, lib_low: str, val_low: str, fp_low: str, desc_low: str,
+                   pins: list | None) -> str | None:
+    """What a part whose type comes from a bare V reference letter is. The letter alone does
+    not make a varistor (KiCad's varistor is RV, its V symbols are sources): a varistor word
+    in the symbol, value, footprint or description does (None keeps varistor). Otherwise a
+    trimmer or potentiometer (a trim symbol, a Potentiometer footprint, a description that
+    says so) is a resistor; a SPICE source is "other"; a symbol that names a letter returns
+    that letter; a logic, protection or other IC library or a 74/40/45-family value is "ic";
+    GOST VD and VT name a diode and a transistor on a part with at most 4 and 6 pins; an
+    ESD/TVS/protection nickname or value left over is "ic". A part nothing names is "other"."""
+    nick, sym = _symbol_name(lib_low)
+    if _VARISTOR_WORD.search(" ".join((lib_low, val_low, fp_low, desc_low))) or sym == "vr":
+        return None
+    if _pot_evidence(lib_low, fp_low, desc_low):
+        return "R"
+    if _SPICE_SOURCE_SYMBOL.match(sym):
+        return "other"
+    letter = _symbol_designator(lib_low)
+    if letter:
+        return letter
+    if (nick in ("74xx", "4xxx", "reference_voltage", "power_protection")
+            or nick.startswith(_IC_LIB_PREFIXES) or _LOGIC_IC_VALUE.match(val_low)):
+        return "ic"
+    if prefix == "VD" and (pins is None or len(pins) <= 4):
+        return "D"
+    if prefix == "VT" and (pins is None or len(pins) <= 6):
+        return "Q"
+    # An ESD / TVS array (USBLC6-2 on a VD reference) is an IC, as on a U reference
+    if any(w in nick or w in val_low for w in ("esd", "tvs", "protection")):
+        return "ic"
+    return "other"
+
+
+_OSCILLATOR_WORDS = re.compile(r"oscillat|\bosc\b|\b[a-z]*xo\b|clock|\bclk|crystal|resonat|mems|timing",
+                               re.IGNORECASE)
+
+
+def names_other_part(description: str) -> bool:
+    """A description that says what the part is without an oscillator, clock or crystal word."""
+    text = (description or "").strip()
+    return bool(text) and not _OSCILLATOR_WORDS.search(text)
+
+
+def in_stock_oscillator_library(lib_id: str) -> bool:
+    """The part is in KiCad's own Oscillator library, whatever its description says."""
+    return (lib_id or "").split(":", 1)[0] == "Oscillator"
 
 
 def classify_component(ref: str, lib_id: str, value: str, is_power: bool = False,
@@ -164,6 +364,12 @@ def classify_component(ref: str, lib_id: str, value: str, is_power: bool = False
             return _override
         if "circuitbreaker" in lib_low or "circuit_breaker" in lib_low:
             return "switch"
+        # A capacitor symbol outranks a resistor, thermistor or diode prefix (RS.C3 or CR1 on
+        # Device:C). A bare R keeps its letter: EMC passes a footprint library here, and an
+        # R part on a capacitor footprint is a resistor.
+        if (prefix != "R" and result in ("resistor", "resistor_network", "thermistor", "diode")
+                and _symbol_designator(lib_low) == "C"):
+            return "capacitor"
         # Crystal/oscillator override: Q-prefix crystals (Q for quartz),
         # CR-prefix oscillators, or any prefix where lib_id clearly says crystal/oscillator
         if result not in ("crystal", "oscillator"):
@@ -171,10 +377,15 @@ def classify_component(ref: str, lib_id: str, value: str, is_power: bool = False
             has_osc = "oscillator" in lib_low
             if has_xtal:
                 return "crystal"
-            if has_osc:
+            # an oscillator word in a resistor, capacitor or connector's library is the sheet or
+            # block it sits in (Altium "Local Oscillator_2_RES_0"), not the part; so is one in a
+            # library named after an oscillator sheet when the part's description names something
+            # else (a sensor, a flip-flop). KiCad's own Oscillator library is always oscillators.
+            if (has_osc and result not in ("resistor", "capacitor", "connector")
+                    and (in_stock_oscillator_library(lib_id) or not names_other_part(description))):
                 return "oscillator"
         # Description-based oscillator detection for custom lib symbols
-        if result not in ("crystal", "oscillator"):
+        if result not in ("crystal", "oscillator", "resistor", "capacitor", "connector"):
             _desc_low = description.lower() if description else ""
             if any(x in _desc_low for x in ("oscillator", "clock oscillator",
                                               "mems oscillator", "tcxo", "vcxo", "ocxo")):
@@ -194,16 +405,25 @@ def classify_component(ref: str, lib_id: str, value: str, is_power: bool = False
                         if pins is None or _has_clock_pin or len(pins) <= 4:
                             return "oscillator"
         if result == "varistor":
+            _desc_low = (description or "").lower()
             if ("r_pot" in lib_low or "pot" in lib_low or "potentiometer" in lib_low
-                    or "potentiometer" in val_low):
+                    or "potentiometer" in val_low
+                    or (not _VARISTOR_WORD.search(" ".join((lib_low, val_low, fp_low, _desc_low)))
+                        and _pot_evidence(lib_low, fp_low, _desc_low))):
                 return "resistor"
             not_varistor = _v_prefix_jumper_or_connector(val_low, lib_low, fp_low)
             if not_varistor:
                 return not_varistor
-            if ("regulator" in lib_low or "regulator" in fp_low
-                    or any(x in val_low for x in ("ams1117", "lm78", "lm317",
-                                                   "ld1117", "lm1117", "ap1117"))):
+            if _names_regulator(value, lib_id, val_low, lib_low, fp_low, _desc_low):
                 return "ic"
+            if prefix == "V":
+                part = _v_letter_part(prefix, lib_low, val_low, fp_low,
+                                      (description or "").lower(), pins)
+                if part in type_map:
+                    return classify_component(part + "1", lib_id, value, False, footprint,
+                                              in_bom, description, pins)
+                if part:
+                    return part
         if result == "transformer":
             # Common-mode chokes — classify as inductor, not transformer
             if any(x in val_low for x in ("cmc", "common mode", "common_mode",
@@ -234,10 +454,16 @@ def classify_component(ref: str, lib_id: str, value: str, is_power: bool = False
                                                "sk9822", "ws2811", "neopixel")):
             return "led"
         if result == "inductor":
-            if any(x in lib_low or x in val_low for x in ("ferrite", "bead")):
+            # A ferrite-core inductor symbol (Device:L_Ferrite, L_Core_Ferrite) with an
+            # inductance in its value is an inductor; a bead word, or a ferrite symbol whose
+            # value states no inductance (600R, BLM18), is a bead.
+            if ("bead" in lib_low or "bead" in val_low or "ferrite" in val_low
+                    or ("ferrite" in lib_low and not _INDUCTANCE_VALUE.search(val_low.strip()))):
                 return "ferrite_bead"
-            # Ferrite bead impedance notation (600R/200mA, 120R@100MHz)
-            if re.search(r'\d+[Rr]\s*[/@]\s*\d', value):
+            # Ferrite bead impedance notation (600R/200mA, 120R@100MHz, 330 OHM@100MHZ)
+            # A value that states an inductance is an inductor, whatever DCR or rating follows.
+            if (re.search(r'\d\s*(r|\u03c9|ohms?)\s*[/@]\s*\d', val_low)
+                    and not re.search(r'\d\s*[pnu\u00b5\u03bcm]?h\b', val_low)):
                 return "ferrite_bead"
         # MX/Cherry/Kailh keyboard switches (K prefix maps to relay)
         if result == "relay":
@@ -250,7 +476,7 @@ def classify_component(ref: str, lib_id: str, value: str, is_power: bool = False
         # an IC, not a fuse — PP-001 must not bridge it.
         if result == "fuse":
             if (lib_low.startswith(("74xx", "4xxx", "logic", "amplifier", "interface"))
-                    or re.match(r'^(sn|mc|cd|hef|hc|hd|m)?(74|40|45)[a-z]{0,3}\d{2,}(?!\s*m?a\b)', val_low)):
+                    or _LOGIC_IC_VALUE.match(val_low)):
                 return "ic"
         return result
 
@@ -348,6 +574,15 @@ def classify_component(ref: str, lib_id: str, value: str, is_power: bool = False
                    "HDMI", "EXT", "GPIO", "CAN", "SWD", "JTAG",
                    "ANT", "RJ", "SUPPLY"):
         return "connector"
+    # A Regulator_Switching symbol is a regulator, whatever its library name contains; a KiCad 5
+    # rescue copy names its library after the symbol (TPS560430-Regulator_Switching)
+    if lib_prefix.startswith("regulator_") or _rescue_library(lib_lower).startswith("regulator_"):
+        return "ic"
+    # An Espressif module (M401 valued WROOM32) on a reference no type is mapped to
+    if prefix[:1] not in type_map:
+        _named = val_lower + " " + _symbol_name(lib_lower)[1]
+        if _ESPRESSIF_MODULE.search(_named) and not _DEV_BOARD.search(_named + " " + (footprint or "").lower()):
+            return "ic"
     # Catch MX/Cherry/Kailh keyboard switches before relay detection
     if "switch" in lib_lower or "button" in lib_lower:
         return "switch"
@@ -363,13 +598,7 @@ def classify_component(ref: str, lib_id: str, value: str, is_power: bool = False
     if "led" in lib_lower and "diode" in lib_lower:
         return "led"
     # IC detection from KiCad stdlib library prefixes (Analog_ADC, MCU_*, Regulator_*, etc.)
-    _ic_lib_prefixes = ("analog_", "audio", "battery_management",
-                        "comparator", "converter_",
-                        "driver_", "display_", "fpga_", "interface_",
-                        "logic_", "mcu_", "memory_", "motor_",
-                        "multiplexer", "power_management", "power_supervisor",
-                        "regulator_", "sensor_", "timer", "rf_")
-    if any(lib_prefix.startswith(p) for p in _ic_lib_prefixes):
+    if lib_prefix.startswith(_IC_LIB_PREFIXES):
         return "ic"
     if "transistor" in lib_lower or "mosfet" in lib_lower:
         return "transistor"
@@ -395,12 +624,17 @@ def classify_component(ref: str, lib_id: str, value: str, is_power: bool = False
         result = type_map.get(prefix[0])
         if result:
             fp_lower = footprint.lower() if footprint else ""
-            # A stock Device R/C/L symbol outranks an R or L first letter (RF-C10 on
-            # Device:C is a capacitor). A C first letter stays: C-prefixed parts on a
-            # resistor symbol carry capacitor values.
-            device_passive = _DEVICE_PASSIVE_SYMBOL.match(lib_lower)
-            if device_passive and result in ("resistor", "inductor"):
-                return {"c": "capacitor", "r": "resistor", "l": "inductor"}[device_passive.group(1)[0]]
+            # The symbol's own name outranks the first letter (RF-C10 on Device:C is a
+            # capacitor, LD4 on Device:LED an LED, PD1 on R_Small a resistor). A C first
+            # letter stays: C-prefixed parts on a resistor symbol carry capacitor values.
+            # A V first letter is left to the varistor checks below.
+            letter = _symbol_designator(lib_lower)
+            if letter and result not in ("capacitor", "varistor"):
+                return classify_component(letter + "1", lib_id, value, False, footprint,
+                                          in_bom, description, pins)
+            # A value with a farad unit outranks an R first letter (RF-C10 valued 5pF)
+            if not letter and result == "resistor" and _CAPACITANCE_VALUE.match(val_lower.strip()):
+                return "capacitor"
             if result == "transformer":
                 if "tvs" in lib_lower or "tvs" in val_lower:
                     return "diode"
@@ -420,7 +654,7 @@ def classify_component(ref: str, lib_id: str, value: str, is_power: bool = False
                 # An F-prefixed logic/analog IC (74LS32 as F1, seen in the
                 # corpus) is an IC, not a fuse — PP-001 must not bridge it.
                 if (lib_lower.startswith(("74xx", "4xxx", "logic", "amplifier", "interface"))
-                        or re.match(r'^(sn|mc|cd|hef|hc|hd|m)?(74|40|45)[a-z]{0,3}\d{2,}(?!\s*m?a\b)', val_lower)):
+                        or _LOGIC_IC_VALUE.match(val_lower)):
                     return "ic"
             if result == "capacitor":
                 if "shield" in lib_lower or "clip" in lib_lower:
@@ -434,10 +668,19 @@ def classify_component(ref: str, lib_id: str, value: str, is_power: bool = False
                 not_varistor = _v_prefix_jumper_or_connector(val_lower, lib_lower, fp_lower)
                 if not_varistor:
                     return not_varistor
-                if ("regulator" in lib_lower or "regulator" in fp_lower
-                        or any(x in val_lower for x in ("ams1117", "lm78", "lm317",
-                                                         "ld1117", "lm1117", "ap1117"))):
+                # GOST VD and VT name a diode and a transistor (_v_letter_part): only a regulator
+                # library, footprint or part number outranks the letter, not a description
+                if (_regulator_library_or_part(val_lower, lib_lower, fp_lower) if prefix in ("VD", "VT")
+                        else _names_regulator(value, lib_id, val_lower, lib_lower, fp_lower,
+                                              (description or "").lower())):
                     return "ic"
+                part = _v_letter_part(prefix, lib_lower, val_lower, fp_lower,
+                                      (description or "").lower(), pins)
+                if part in type_map:
+                    return classify_component(part + "1", lib_id, value, False, footprint,
+                                              in_bom, description, pins)
+                if part:
+                    return part
             if result == "ic":
                 if "bjt" in lib_lower or "transistor" in lib_lower:
                     return "transistor"
@@ -446,6 +689,11 @@ def classify_component(ref: str, lib_id: str, value: str, is_power: bool = False
             return result
 
     return "other"
+
+
+# Words naming an IC's own function ahead of a "protection" it mentions.
+_OWN_FUNCTION_WORDS = ("transceiver", "rs-485", "rs485", "rs-422", "translator", "mux",
+                       "isolator", "regulator", "ldo", "buck", "boost", "load switch")
 
 
 def classify_ic_function(lib_id: str, value: str, description: str = "") -> str:
@@ -507,7 +755,9 @@ def classify_ic_function(lib_id: str, value: str, description: str = "") -> str:
     # Clock / oscillator / PLL
     if any(k in combined for k in ("clock", "pll", "si5351", "cdce", "lmk0",
                                     "ics5", "clock_generator", "clock_buffer",
-                                    "timer_", "si544", "ds1085")):
+                                    "timer_", "si544", "ds1085",
+                                    # Skyworks Si53320-28 data sheet Rev 1.2 p.1: fanout clock buffers
+                                    "si533")):
         return "clock"
 
     # Sensor
@@ -518,10 +768,13 @@ def classify_ic_function(lib_id: str, value: str, description: str = "") -> str:
                                     "ina3", "max31", "thermocouple", "rtd")):
         return "sensor"
 
-    # Protection (ESD, TVS array, overvoltage, overcurrent)
+    # Protection (ESD, TVS array, overvoltage, overcurrent). A bare "protection" does not
+    # count when the text names the part's own function: transceivers, translators, muxes,
+    # load switches, isolators and regulators mention their own ESD or overcurrent protection.
     if any(k in combined for k in ("esd_protection", "tvs_array", "usblc",
                                     "tpd4e", "prtr5v", "sp0505", "pesd",
-                                    "ip4220", "sn65220", "protection")):
+                                    "ip4220", "sn65220", "power_protection:")) or (
+            "protection" in combined and not any(k in combined for k in _OWN_FUNCTION_WORDS)):
         return "protection"
 
     # Communication (after MCU to avoid false positives on MCU descriptions)
@@ -540,7 +793,10 @@ def classify_ic_function(lib_id: str, value: str, description: str = "") -> str:
                                     "power_supervisor", "supervisor", "voltage_reference",
                                     "ams1117", "lm317", "tps5", "tps6", "tps7",
                                     "mp1584", "mp2359", "lt308", "ltc36",
-                                    "mcp1640", "mcp1603")):
+                                    "mcp1640", "mcp1603",
+                                    # NanJing Top Power TP4056 data sheet REV_2.4 p.1: 1A
+                                    # standalone linear Li-ion battery charger
+                                    "tp4056")):
         return "power_management"
 
     # Interface (level shifters, buffers, muxes, I/O expanders)
@@ -548,7 +804,10 @@ def classify_ic_function(lib_id: str, value: str, description: str = "") -> str:
                                     "multiplexer", "demux", "io_expander",
                                     "logic_level", "74hc", "74lvc", "74ahc",
                                     "txb0", "txs0", "pca953", "pca955",
-                                    "mcp23", "pcf857", "tca6")):
+                                    "mcp23", "pcf857", "tca6",
+                                    # onsemi FSUSB42/D Rev 3 p.1: two-port USB 2.0 switch;
+                                    # ADI ADuM4160 data sheet Rev E p.1: USB digital isolator
+                                    "fsusb", "adum")):
         return "interface"
 
     return "other_ic"
@@ -556,8 +815,10 @@ def classify_ic_function(lib_id: str, value: str, description: str = "") -> str:
 
 def _row_layout(text: str) -> str | None:
     """'single' or 'dual' when the text names a pin-row layout. Single is tested first:
-    the dual pattern also matches Conn_01xNN."""
+    the dual pattern also matches Conn_01xNN. An N x 1 count (CONN_3x1, JUMP_2x1,
+    Conn_02x01) is one row of N pins."""
     if re.search(r'(?:conn_01x\d+|conn_1x\d+|_1x\d+|\d+x1_)', text) or \
+       re.search(r'[a-z_]\d+x0?1(?=$|[_-])', text) or \
        re.search(r'pin_header.*1x\d+|pin_socket.*1x\d+', text):
         return "single"
     if re.search(r'(?:conn_\d+x\d+|_2x\d+|\d+x2_)', text) or \
@@ -566,7 +827,21 @@ def _row_layout(text: str) -> str | None:
     return None
 
 
-def classify_connector(lib_id: str, value: str, pin_count: int = 0) -> tuple[bool, str]:
+# A pad or body size in a footprint name (PAD_SMD_1x2.65, Keystone_1x12mm,
+# 1_7X1_7X1_0MM) and a coin-cell count (Keystone_1060_1x2032) are not row counts.
+_FOOTPRINT_SIZE = re.compile(r'\d+_\d+x\d+_\d+x\d+_\d+'
+                             r'|\d+x\d+(?:\.\d+|mm)|\d+x\d{4,}')
+
+
+def _footprint_row_layout(footprint: str) -> str | None:
+    """'single' or 'dual' from the row count in the footprint's own name (PinHeader_2x05,
+    JST_PH_B4B-PH-K_1x04); the library nickname is left out."""
+    name = _FOOTPRINT_SIZE.sub(" ", footprint.rsplit(":", 1)[-1].lower())
+    return _row_layout(name)
+
+
+def classify_connector(lib_id: str, value: str, pin_count: int = 0,
+                       footprint: str = "") -> tuple[bool, str]:
     """Classify a connector's external status and layout type.
 
     Returns (is_external, layout) where:
@@ -589,8 +864,12 @@ def classify_connector(lib_id: str, value: str, pin_count: int = 0) -> tuple[boo
                                       "pluggable_terminal", "terminal_block")):
         layout = "screw_terminal"
     else:
-        # The symbol name outranks the value (a Conn_02x02 symbol valued Conn_01x02_Pin is dual).
-        layout = _row_layout(lib_id.lower()) or _row_layout(value.lower()) or "other"
+        # The symbol name outranks the value (a Conn_02x02 symbol valued Conn_01x02_Pin is dual);
+        # the library nickname names the library, not the part. When the symbol name gives
+        # no layout the footprint's row count does, ahead of the value.
+        symbol_name = lib_id.rsplit(":", 1)[-1]
+        layout = (_row_layout(symbol_name.lower()) or _footprint_row_layout(footprint)
+                  or _row_layout(value.lower()) or "other")
 
     # External classification
     # Explicitly external connectors

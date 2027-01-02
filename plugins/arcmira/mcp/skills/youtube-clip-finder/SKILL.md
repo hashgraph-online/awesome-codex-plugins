@@ -56,8 +56,7 @@ const assumed = Boolean(r?.suggested), why = r?.suggested?.evidence ?? null;
 const PHRASE = "Anthropic IPO";   // the distinctive words of the moment
 const RIGHTS = "You need the rights to download, cut or reuse this video. Arcmira finds the moment and gives you the link and the seconds. It grants no rights to the video.";
 const hits = await arcmira.search({ query: PHRASE, speakerIds: [id], limit: 5 });
-const clips = [];
-for (const c of hits.chunks.slice(0, 2)) {
+const clips = await Promise.all(hits.chunks.slice(0, 2).map(async c => {
   const clip = { episode: c.video_title, show: c.channel_name, date: c.published_at, video_id: c.video_id, passage_url: c.watch_url };
   try {
     const t = await arcmira.transcript(c.video_id, { start: Math.max(0, c.start_seconds - 10), end: c.start_seconds + 50 });
@@ -74,8 +73,8 @@ for (const c of hits.chunks.slice(0, 2)) {
   clip.youtube_url = `https://www.youtube.com/watch?v=${c.video_id}&t=${clip.start}`;
   clip.embed = `https://www.youtube.com/embed/${c.video_id}?start=${clip.start}&end=${clip.end}`;
   clip.download = { say_first: RIGHTS, command: `yt-dlp --download-sections "*${clip.start}-${clip.end}" --force-keyframes-at-cuts -o "clip.%(ext)s" "https://www.youtube.com/watch?v=${c.video_id}"` };
-  clips.push(clip);
-}
+  return clip;
+}));
 return { speaker: { id, name: e?.name ?? null, assumed, why }, as_of: hits.as_of, ...(clips.length ? { clips } : { none: hits.note ?? null }) };
 ```
 
@@ -91,7 +90,7 @@ return { speaker: { id, name: e?.name ?? null, assumed, why }, as_of: hits.as_of
 
 - Caption timing can drift by a second or two, and the player seeks to the nearest keyframe, so a clip can start a moment early. Tell the user to check the cut on the first play.
 - The embed `end` counts from the start of the video, not from `start`.
-- A caption read uses 4 credits per started 15 minutes of its window. Keep the window short.
+- A YouTube captions read (`quality: "youtube"`) uses 5 credits per started 5 minutes (60 credits/hour) of its window. Keep the window short.
 - Some videos have no caption track yet (`transcript_unavailable`, `transcript_fetching`): the program marks the clip `approximate`, from the passage start plus 60 seconds. Say so, and say the words come from the search passage.
 - `passage_url` opens the passage on arcmira.com and can start before the moment; label it as the passage, not the cut.
 - A chunk found with `speakerIds` can include other people's lines. Lines start with "Name: " when the speaker is known.
