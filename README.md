@@ -718,6 +718,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [job-agent](https://github.com/kevin-2023-code/job-agent) - Job-search skills with the TrueInterview MCP: score postings, tailor résumés, fill application forms up to Submit, track applications and prep for interviews.
 - [JOps for Jenkins](https://github.com/PerrinYong/jops-for-jenkins/tree/codex-plugin) - Delegate Jenkins CI/CD setup, pipeline builds, failure diagnosis, and delivery verification in plain task requests via a bundled Skill and zero-dependency Go CLI with minimal steps and tokens.
 - [Kachilu Browser](https://github.com/kachilu-inc/kachilu-browser) - Anti-bot-aware browser automation for AI agents with MCP tools, CAPTCHA-aware workflows, and WSL2 Windows browser support.
+- [Kavel Prompt Workbench](https://github.com/CodeByJJ/kavel-prompt-workbench) - Compile video storyboards, validate frame budgets, and build MCP requests with a skill and command-line tool.
 - [KiCad Happy](https://github.com/aklofas/kicad-happy) - KiCad EDA skills for schematic analysis, PCB layout review, component sourcing, BOM management, and manufacturing preparation.
 - [Kin](https://github.com/kinlab-ai/kin-plugin) - Connects Codex to your accounts through Kin's hosted MCP server, even two of one service such as a work and a personal GitHub, each with its own rule per action: Allow, Ask me or Block.
 - [Kreuzberg](https://github.com/kreuzberg-dev/plugins) - Local document extraction for 91+ formats with skills for CLI usage, OCR, table extraction, output formats, and a local MCP server.
