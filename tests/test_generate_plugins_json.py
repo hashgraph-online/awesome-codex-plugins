@@ -280,6 +280,32 @@ class GeneratedBundleCleanupTests(unittest.TestCase):
                       for p in output.rglob("*") if p.is_file()}
             self.assertEqual(actual, files)
 
+    def test_codex_watch_preserves_implicit_hooks_in_its_own_bundle(self):
+        manifest = {"name": "la-watch", "interface": {"displayName": "Codex Watch"}, "version": "0.1.0", "skills": "./skills/"}
+        command = 'python3 -I "${PLUGIN_ROOT}/skills/watch/scripts/watch.py" hook'
+        hooks = json.dumps({"hooks": {"UserPromptSubmit": [{"hooks": [{"type": "command", "command": command}]}]}}).encode()
+        plugin = {"owner": "pallgeuer", "repo": "la-dev-codex-plugins", "name": "Codex Watch", "_mirror_subpath": "true"}
+        buffer = io.BytesIO()
+        with MODULE.zipfile.ZipFile(buffer, "w") as archive:
+            root = "archive/plugins/la-watch/"
+            archive.writestr(root + ".codex-plugin/plugin.json", json.dumps(manifest))
+            archive.writestr(root + "skills/watch/SKILL.md", "# Watch")
+            archive.writestr(root + "skills/watch/scripts/watch.py", "# packaged helper")
+            archive.writestr(root + "hooks/hooks.json", hooks)
+            archive.writestr(root + "hooks/unused.txt", "not a runtime dependency")
+            archive.writestr("archive/hooks/hooks.json", "unrelated repository hooks")
+            archive.writestr("archive/plugins/toolkit/.codex-plugin/plugin.json", '{"name":"toolkit","version":"0.5.1"}')
+
+        with tempfile.TemporaryDirectory() as scratch, MODULE.zipfile.ZipFile(buffer) as archive, patch.object(
+            MODULE, "PLUGINS_ROOT", Path(scratch)
+        ):
+            _, _, subpath = MODULE.mirror_plugin_bundle(plugin, archive=archive)
+            self.assertEqual(subpath, "plugins/la-watch")
+            output = Path(scratch) / plugin["owner"] / plugin["repo"] / subpath
+            self.assertEqual((output / "hooks/hooks.json").read_bytes(), hooks)
+            self.assertTrue((output / "skills/watch/scripts/watch.py").is_file())
+            self.assertFalse((output / "hooks/unused.txt").exists())
+
     def test_deja_hook_mirror_keeps_executable_wrapper_and_dark_logo(self):
         manifest = {
             "name": "deja-vu", "version": "1.0.0",
