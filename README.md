@@ -194,6 +194,7 @@ Third-party plugins built by the community. [PRs welcome](#contributing)!
 - [Agent Roundtable](https://github.com/amirrezaardebili/agent-roundtable) - Multidisciplinary decision reviews with 198 role profiles, 18 skills, bounded participation, local visual reports and optional multi-model API panels.
 - [Agent Session Lineage](https://github.com/TardisBooo/agent-session-lineage) - View indexed Codex and Claude Code sessions and recorded handoff links on Windows using a local Möbius vault.
 - [Agent Skills](https://github.com/khasky/agent-skills) - 50 Agent Skills for code review, read-only security and performance audits, test writing, debugging and git history work, each ending with the check that proves its claim.
+- [Agent Undelete](https://github.com/whotakeaurumk/agent-undelete) - Recover deleted files from local Codex and Claude Code session logs into a new folder, with each file marked complete, outdated or partial.
 - [Agent Workflow System](https://github.com/1139030773-cmd/agent-workflow-system) - 一套中文AI工作流系统：7个协作技能 + 行为规范宪法 + 会话恢复机制，模糊目标→可执行任务，全生命周期引导。Codex & Claude Code 双平台，新手友好。
 - [AgentAvow Trust](https://github.com/AgentAvow/agentavow-codex-plugin) - Checks your MCP servers at session start and stops a `codex mcp add` or package install that reads Do not connect, with the reason, a signed trust score and an adoption score.
 - [AgentGraph](https://github.com/makerY666/AgentGraph) - Flag repository activity newer than the last task update and trace blocked deliverables to their dependencies in a local Codex panel.
