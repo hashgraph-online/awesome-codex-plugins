@@ -1023,6 +1023,7 @@ The score is best used as a quick trust signal and triage summary (not the only 
 
 ## Guides & Articles
 
+- [ChatGPT Plus, Pro & Codex Limits Guide](https://github.com/TankCJZ/chatgpt-plus-pro-codex-guide/blob/main/docs/codex-limits.md) - Practical guide comparing Codex CLI & Cloud limits across ChatGPT Plus and Pro (5x/20x/50x) plans, phone verification, and quota-saving workflows.
 - [Codex Plugins, Visually Explained](https://adithyan.io/blog/codex-plugins-visual-explainer) - Visual walkthrough by @adithyan.
 - [Codex Plugins: Slack, Figma, Google Drive](https://arstechnica.com/ai/2026/03/openai-brings-plugins-to-codex-closing-some-of-the-gap-with-claude-code/) - Ars Technica feature deep dive.
 - [Codex v0.117.0 Plugin Walkthrough](https://reddit.com/r/codex/) - Reddit explainer.
