@@ -100,6 +100,8 @@ def chord_quote(cid, tin, tout, raw, slip):
                    "to": name(st["swapInfo"].get("outputMint"))} for st in q["routePlan"]],
         "router": ROUTER,
     }
+    if q.get("valueUnknown"):
+        s["valueUnknown"] = q["valueUnknown"]
     if q.get("preliminary"):
         s["preliminary"] = True
     return {"kind": "chord", "quote": q}, s
@@ -122,6 +124,8 @@ def meta_quote(cid, tin, tout, raw, slip, wallet):
         "route": (m.get("route") or {}).get("venues"),
         "router": (m.get("tx") or {}).get("to") or (m.get("approval") or {}).get("spender"),
     }
+    if m.get("valueUnknown"):
+        s["valueUnknown"] = m["valueUnknown"]
     if m.get("simulation") is not None:
         s["simulation"] = m["simulation"]
     if m.get("warnings"):
@@ -161,6 +165,9 @@ def warnings_for(s, tin, tout, chain_name):
             w.append(f"{label} is {v}%: recommend a smaller amount.")
         elif v is not None and v >= 2:
             w.append(f"{label} is {v}%: say it plainly in the summary.")
+    if s.get("valueUnknown"):
+        w.append("Chord found no way to sell the bought token back: say so before anything else." if s["valueUnknown"] == "no_way_back"
+                 else "Chord cannot say what this trade loses: one of the tokens has no price. Say so in the summary.")
     if s.get("preliminary"):
         w.append("Preliminary (fast) quote: quote again before building.")
     try:

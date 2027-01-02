@@ -5,16 +5,15 @@ The model installs. The helper only captures a write surface, diffs it, and rest
 ## CLI
 
 ```text
-provision.sh --project DIR baseline --surface PATH [PATH ...]
-provision.sh --project DIR baseline --surface PATH [--surface PATH ...]
-provision.sh --project DIR diff
-provision.sh --project DIR rollback
-provision.sh --project DIR recover
+ns provision --project DIR baseline --surface PATH [PATH ...]
+ns provision --project DIR baseline --surface PATH [--surface PATH ...]
+ns provision --project DIR diff
+ns provision --project DIR rollback
+ns provision --project DIR recover
 ```
 
 One `--surface` may list several paths, and the flag may be repeated instead; both name the same
-surface. Windows: `ns provision` with the same verbs, taking
-`-Surface PATH[,PATH...]`.
+surface, on every host.
 
 Exit: `0` ok · `1` usage or a runtime failure · `2` refused (symlink/reparse escape or locked
 path) · `3` a restore that could not be proven.

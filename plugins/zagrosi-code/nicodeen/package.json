@@ -1,0 +1,59 @@
+{
+  "name": "nicodeen",
+  "version": "0.9.13",
+  "description": "Habit-forming project decomposition, planning and test-first implementation.",
+  "author": {
+    "name": "Zagrosi",
+    "url": "https://github.com/zagrosi-code"
+  },
+  "homepage": "https://github.com/zagrosi-code/nicodeen",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zagrosi-code/nicodeen.git"
+  },
+  "bugs": {
+    "url": "https://github.com/zagrosi-code/nicodeen/issues"
+  },
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "codex",
+    "gemini-cli",
+    "grok-build",
+    "opencode",
+    "copilot-cli",
+    "mistral-vibe",
+    "qwen-code",
+    "kimi-code",
+    "antigravity",
+    "planning",
+    "tdd",
+    "implementation",
+    "refactoring",
+    "cleanup",
+    "code-review",
+    "spec-driven-development",
+    "skills"
+  ],
+  "files": [
+    ".agents/",
+    ".claude-plugin/",
+    ".codex-plugin/",
+    "agents/",
+    "assets/",
+    "docs/",
+    "examples/",
+    "scripts/",
+    "skills/",
+    "tests/",
+    "NOTICE.md",
+    "pyproject.toml",
+    "tools/sync_release.py",
+    "tools/update_runtime_manifest.py",
+    "!docs/development/",
+    "!examples/evals/coding/",
+    "!examples/evals/session-break-protocol.md",
+    "!**/__pycache__/",
+    "!*/**/.*"
+  ]
+}

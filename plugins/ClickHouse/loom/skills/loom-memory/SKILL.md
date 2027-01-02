@@ -1,8 +1,8 @@
 ---
 name: loom-memory
 description: >
-  Loom memory, not code. Use before you write to Loom, when the user states,
-  decides or corrects a fact, when a task ends, and to review or hold Loom memories.
+  Loom memory, not code. Use before you write to Loom or explain a decision, when a
+  fact is stated, decided or corrected, at task end, to review or hold memories.
 ---
 
 # loom-memory — write facts a future session can trust
@@ -16,8 +16,8 @@ Not this skill: a code question is `loom-code`; "is this already reported?",
 a duplicate or a bisect check is a direct `loom_search` call with nothing
 to read first; a Loom defect is `improve-loom-for-my-repo`.
 
-Ops are named by their dotted name (`memory.set` is the tool
-`loom_memory_set`); an op your tool list does not show runs through
+Ops are named by their dotted name (`decision.record` is the tool
+`loom_decision_record`); an op your tool list does not show runs through
 `loom_op {op, arguments}`.
 
 ## Durable or scratchpad?
@@ -25,6 +25,7 @@ Ops are named by their dotted name (`memory.set` is the tool
 | It is… | Write with | Not with |
 |---|---|---|
 | A choice between options (we picked X over Y because Z) | `decision.record` | `memory.set` |
+| A standing need, a claim to test, what was tried and its result | `requirement.record`, `hypothesis.record`, `experiment.record` | `memory.set` |
 | A fact still true next week (a constraint, owner, schedule, preference) | `memory.set`, one fact per call | working memory |
 | Your plan, open assumptions, a checklist for THIS task | `working_memory.set` — loaded by `context.pack`, never ranked or embedded | `memory.set` |
 | A transcript, email or thread the user pastes and says to remember | `memory.set_from_messages` — Loom extracts short-keyed facts | one giant `memory.set` |
@@ -55,6 +56,23 @@ start names it, else `primary_namespace` on its `code.repos` entry); if that
 write is refused for your role (`AUTH_INSUFFICIENT`), record it again without
 `namespace`, in this session's. Name `run_id` only when the session start gives
 you one.
+
+## Development knowledge
+
+- A requirement carries its reasons; a hypothesis, what would show it wrong; an
+  experiment, its result and `tests`, one `{key, outcome}` per hypothesis it
+  tested (`supports`, `refutes`, `inconclusive`).
+- An approach the team chose is a decision; an untried option stays in its
+  `alternatives`.
+- When the team stops pursuing something that may still be right, set it aside
+  instead of deleting it: `memory.set_aside` with a `reason` (`priority`,
+  `constraint`, `scope`, `premise`, `other`) and a `note`, for `premise` the key
+  of the row that changed. Refuted is only for evidence against a hypothesis.
+- Asked why something holds, and before you change a decision, read
+  `memory.chain` on its key with `direction: "both"`: tell the user what rests on
+  it and the evidence, and change it only on their answer. Never give a
+  suggestion (`suggested`) as a reason; name one only as unaccepted.
+- Fields and labels: "Development knowledge" in `reference.md`.
 
 ## Shape
 
@@ -107,7 +125,7 @@ you one.
 - A rule the user states for everyone about a file: "Team file rules" in
   `reference.md`.
 - Before you report done: one pass over what should outlive the session.
-- Memories waiting for review (capture review): "Review" in reference.md.
+- Memories and suggestions waiting for review: "Review" in reference.md.
 
 Shape rules, receipts, a recorded choice, the end-of-task review and the
 verification gate: `reference.md` beside this file.

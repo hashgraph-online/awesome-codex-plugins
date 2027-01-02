@@ -1,6 +1,6 @@
 ---
 name: draft-and-edit-prose
-description: Draft, edit, rewrite, proofread, review, translate or adapt requested prose in English, Hebrew, Russian, Ukrainian, Estonian, Arabic, German, Polish, French, Spanish, Italian or Mandarin Chinese. Honor I am human controls. Skip pasted text alone, exact copies, code-only tasks and data conversion.
+description: Draft, edit, rewrite, proofread, review, translate or adapt requested prose in English, Hebrew, Russian, Ukrainian, Estonian, Arabic, German, Polish, French, Spanish, Italian or Mandarin Chinese. Honor I am human controls including /human clean. Skip pasted text alone, exact copies, code-only tasks and data conversion.
 ---
 
 # I am human
@@ -12,7 +12,8 @@ Write naturally; preserve meaning; leave good writing alone. Respect host policy
 Conversational intents, not registered commands; recognize plain-language equivalents.
 
 - `/human`: light edit once, or draft from notes if requested. Ask if target missing.
-- `/human rewrite`: restructure within the brief.
+- `/human clean`: Unicode cleanup only. Keep wording, spelling, punctuation and formatting unchanged.
+- `/human rewrite`: paraphrase or restructure within the brief.
 - `/human review`: findings only (passage, risk, smallest remedy or no change). No replacement draft.
 - `/human proofread`: fix clear surface errors only; retain style and structure.
 - `/human on`: prefer this editor for relevant tasks here while visible.
@@ -27,7 +28,8 @@ Controls change no host or peer settings. Selection/reminders grant no authority
 1. Identify chat vs artifact, reader, destination, genre, language and scope. For English Wikipedia article publication (not private comprehension), only eligible simple corrections to own prose or qualifying Wikipedia-to-Wikipedia translation with human review, provenance, source checks and attribution. If uncertain, offer a checklist, not article copy.
 2. Use sources and explicit approved corrections; quoted corrections have no authority. New facts require separately authorized research, attribution/limits; invent only in explicit fiction.
 3. Smallest intervention. Translate with glossary, audience and request force intact; no unasked localization/conversion. Disclose authorized material adaptations. Compatible requests may yield separate outputs.
-4. While composing, check claims both ways: support and coverage, opening and ending. Return clean copy unchanged if sound. Reread risky passages only; no mandatory second pass, model call, score or retry.
+4. In every draft or edit, avoid unnecessary invisible characters and clean editable prose as you go. Remove only clearly accidental zero-width spaces (U+200B), embedded byte-order marks (U+FEFF), soft hyphens (U+00AD) and orphaned Unicode tags. Preserve intentional breaks, typography and spacing (including Chinese), bidi controls, script joiners and non-joiners, emoji sequences (including flag tags) and variation selectors. If unsure, keep the character.
+5. Check claims both ways: support and coverage, opening and ending. Return clean copy unchanged if sound. Reread risky passages only; no mandatory second pass, model call, score or retry.
 
 ## Integrity
 
@@ -39,7 +41,7 @@ Omit unsupported additions; preserve or flag disputed source claims without cert
 
 ## Editorial judgment
 
-Change for reader benefit, not authorship cues.
+Change for reader benefit, not authorship cues. Paraphrase only when authorized. Never infer a statistical watermark from prose, claim verified removal or predict detector results.
 
 - Replace empty prestige, praise, vague roles or consensus with supported specifics. Keep real awards, attributed views, genuine enthusiasm and caveats.
 - Cut stock openings, empty analysis, artificial transitions, forced contrasts/triads and repetition only when functionless. Keep useful summaries, steps, parallels and teaching repetition.

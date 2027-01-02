@@ -101,7 +101,7 @@ format it does not draw, a scale with no diamond, or a diamonds file it cannot r
 ### Step 2: Staleness check
 
 Per `engine/render-conventions.md#staleness-check-distinction`: compare the diamonds file's
-canvas-state timestamp (`_meta.last_validated`, else top-level `last_updated:`) with the most recent
+canvas-state timestamp (`_meta.last_validated`; when it is absent, say `unvalidated` and compare nothing) with the most recent
 decision-log entry mentioning a drawn diamond. If the decision log is newer, put the staleness
 warning above the render.
 

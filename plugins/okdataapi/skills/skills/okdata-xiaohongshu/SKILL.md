@@ -96,16 +96,21 @@ Not connected yet? Follow https://okdata.online/agents.md.
 
 ## Task skills that run here
 
-- `okdata-comments`: What are people praising and complaining about under this post?
-- `okdata-competitors`: What did competitors post lately, and which post took off?
-- `okdata-mentions`: What are people saying about this brand or keyword on each platform?
-- `okdata-trends`: What is trending right now?
+- `okdata-comment-analysis`: What are people praising and complaining about under this post?
+- `okdata-competitor-monitoring`: What did competitors post lately, and which post took off?
+- `okdata-brand-mentions`: What are people saying about this brand or keyword on each platform?
+- `okdata-trending-topics`: What is trending right now?
 - `okdata-account-audit`: How is this account doing?
-- `okdata-viral`: Why did this post take off?
-- `okdata-creators`: Which accounts should we work with in this category?
-- `okdata-transcripts`: What does this video say?
-- `okdata-products`: What sells, and what do buyers say about it?
+- `okdata-viral-post-breakdown`: Why did this post take off?
+- `okdata-influencer-search`: Which accounts should we work with in this category?
+- `okdata-video-transcripts`: What does this video say?
+- `okdata-product-research`: What sells, and what do buyers say about it?
+- `okdata-viral-topic-finder`: What is taking off on Douyin and Xiaohongshu right now, even for small accounts?
+- `okdata-comments-export`: Can I have every comment under this post in a spreadsheet?
+- `okdata-account-videos-to-text`: What does this account say across its videos?
+- `okdata-creator-report`: Is this creator worth sponsoring, and at what price?
+- `okdata-keyword-heat-compare`: Which of these keywords is hotter, and is it rising or falling?
 
 Every Xiaohongshu (RedNote) endpoint with its full contract: https://okdata.online/apis/xiaohongshu/?src=skill-okdata-xiaohongshu
 
-Generated from okdata catalog 9e1b277a4a819228, price book 20a821bb92d49e54.
+Generated from okdata catalog fdcca9fa405aa33c, price book 5197ac121284f070.

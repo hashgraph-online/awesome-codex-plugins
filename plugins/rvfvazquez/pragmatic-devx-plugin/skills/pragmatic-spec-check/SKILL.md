@@ -29,7 +29,9 @@ After identifying the spec in Step 1a, check its `Status` field:
 - If the spec has open `[TODO: ...]` items → note their count upfront. Dimension 3 will evaluate them explicitly.
 - If the spec has `Mode: Light` (written by the `pragmatic-spec-build` Light Path) → it has sections 1, 2, 3 and 7 only. Check section 7 and the Build Log as for any spec. Its section 3 Scope Boundary states what the change leaves untouched: report any code that changes a public interface, data schema, integration or dependency it lists as unchanged as an `unrequested` finding under Dimension 2, with the Recommended Action `[pragmatic-spec-create]`.
 
-**STOP if the spec is in Draft status and the user has not explicitly confirmed they want to proceed anyway.**
+- If `Status: Delivered` → search `docs/specs/` for specs whose `- **Changes**:` line names this spec, and follow their own change specs transitively (`../pragmatic-spec-create/references/delivered-specs.md`, Reading rule), so that "most recent" is the end of the chain. If there are any, assert: "This spec is **Delivered**, a historical record of a past change, and it has been changed since by: <list each change spec with its Status>. Divergence from this spec is expected where they changed it. Check the most recent change spec instead, or confirm that you want this spec checked as it stands." If there are none, check it normally. Either way, a Recommended Action on a `Delivered` spec is never `[pragmatic-spec-update]`, because a delivered spec is not edited. Use `[pragmatic-spec-create]` (a change spec with `- **Changes**: <slug>`) for a decision, or `[code]` for an implementation fix.
+
+**STOP if the spec is in Draft status and the user has not explicitly confirmed they want to proceed anyway.** **STOP if the spec is Delivered with change specs and the user has not chosen which to check.** Do not produce a report before that answer.
 
 ---
 

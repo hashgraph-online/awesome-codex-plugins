@@ -144,6 +144,10 @@ Kuudo provides Amazon MCP connections for the major surfaces these skills work a
 
 In the Claude Desktop app or claude.ai, add each hosted MCP as a custom connector under **Customize > Connectors**. Follow the [MCP configuration guide](docs/mcp-configuration.md) for other clients. Each skill describes its requirements; several also support reports or manual inputs, so you can start with data you already have.
 
+## Loading skills by MCP provider
+
+MCP servers can sync this repository once and filter [`catalog/skills.json`](catalog/skills.json) by each skill's `providers` array. Use `ads` for Amazon Ads and `sp` for Selling Partner. Shared skills list both. Serve only the paths in each selected skill's `files` array. See the [catalog v2 migration and loader example](catalog/README.md#migrating-from-v1-to-v2).
+
 ## Skill quality
 
 - **Certified** skills have been reviewed and certified by KuudoAI, pass repository validation, and include cases checking when they should and should not activate.

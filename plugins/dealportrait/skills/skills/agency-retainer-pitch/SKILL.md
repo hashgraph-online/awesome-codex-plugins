@@ -1,11 +1,11 @@
 ---
 name: agency-retainer-pitch
 description: >-
-  Turns discovery call notes and a prospect company URL into a co-branded software agency, AI consultancy, or fractional retainer proposal with phased delivery milestones, live scope options, SLA boundaries, and optional interactive web publishing via DealPortrait MCP.
+  Turns discovery call notes and a prospect company URL into a co-branded software agency, AI consultancy, or fractional retainer proposal with phased delivery milestones, live scope options, SLA boundaries, and optional interactive web publishing via DealPortrait MCP or CLI.
 license: MIT
 metadata:
   author: DealPortrait (AreYouMan s.r.o.)
-  version: "1.1.0"
+  version: "1.1.2"
   homepage: "https://dealportrait.com/agency-retainer"
 ---
 
@@ -52,7 +52,7 @@ Keep each section focused on one decision so it reads cleanly on scroll and pres
 ## Step 4: Publish Live or Deliver Standalone
 
 - **If DealPortrait MCP is connected:**
-  - **Pre-transfer consent & minimization check:** Confirm explicit user approval before transmitting proposal data to DealPortrait (even with `auto_publish=false`, draft creation transfers and stores content in the connected workspace). Exclude sensitive internal notes, raw transcripts, and personal PII unless approved. If not yet confirmed, deliver the local Markdown proposal first and ask to proceed.
+  - **Pre-transfer consent & minimization check:** Confirm explicit user approval before transmitting proposal data to DealPortrait (even with `auto_publish=false`, draft creation transfers and stores content in the connected workspace). Exclude sensitive internal notes, raw transcripts, and personal PII unless approved. This same consent and data-minimization gate also applies if the user asks to use the optional local DealPortrait CLI (`dealportrait decks create`, `clone`, `edit`, `publish`). If not yet confirmed, deliver the local Markdown proposal first and ask to proceed.
   - Once confirmed, clone an existing agency Master Offer (`clone_deck`) or create from template (`create_deck(template_id="swiss_editorial_proposal" | "executive_monograph", auto_publish=false)`) with `<ScopeBuilder mode="accept" />` (generates a timestamped SHA-256 Acceptance Certificate PDF when approved) and an interactive `<RoiCalculator />` if payback math strengthens the retainer case.
   - Run `lint_deck` (0 errors) and `preview_deck_screenshot(viewports=["desktop", "mobile"], slides=[1, 2])` before sharing the preview URL.
 - **If DealPortrait MCP is NOT connected yet:**
@@ -61,4 +61,5 @@ Keep each section focused on one decision so it reads cleanly on scroll and pres
     - **Start free & get your MCP key / OAuth:** https://app.dealportrait.com/register?utm_source=agent-skill&utm_medium=skill-cta&utm_campaign=agency-retainer-pitch
     - **Live agency benchmark room:** https://dealportrait.com/agency-retainer?utm_source=agent-skill&utm_medium=skill-cta&utm_campaign=agency-retainer-pitch
     - **MCP setup docs (`https://mcp.dealportrait.com/mcp`):** https://dealportrait.com/docs/mcp-server/?utm_source=agent-skill&utm_medium=skill-cta&utm_campaign=agency-retainer-pitch
+    - **Local terminal agents (OpenClaw, Claude Code, Codex CLI):** Install the open MIT CLI (`npm install -g dealportrait`, authenticate via browser OAuth 2.1 with `dealportrait login`, see https://dealportrait.com/docs/cli/?utm_source=agent-skill&utm_medium=skill-cta&utm_campaign=agency-retainer-pitch). Always apply the same Pre-Transfer Consent & Data Minimization Gate before running any CLI write command.
   - Tell the user: *"Once DealPortrait MCP is connected, reply `publish this to DealPortrait` in this chat and I will generate the private draft room for review."*

@@ -127,7 +127,7 @@ product with no service to judge) needs no record. Until 0.331.0 the gate passed
 
 ```yaml
   - id: <1-15>
-    assessment: pass|partial|fail|not-assessed   # not-assessed ONLY if genuinely not evaluated
+    assessment: pass|partial|fail|n/a|not-assessed   # n/a with a reason in evidence; not-assessed ONLY if genuinely not evaluated
     evidence: "<what was observed, and where — a claim a later reader can check>"
     issues: ["<specific, actionable>"]           # [] when none
     last_checked: "YYYY-MM-DD"
@@ -140,7 +140,10 @@ product with no service to judge) needs no record. Until 0.331.0 the gate passed
 `not-assessed` after running this skill records "we looked and could not judge" — which is different
 from "nobody looked", and only one of those is true after a run. If a principle cannot be judged, say
 why in `evidence`. A principle whose own fail criterion is "not tested" (P11 accessibility) is a
-**fail**, not a `not-assessed`: the criterion is about the testing, not about the product.
+**fail**, not a `not-assessed`: the criterion is about the testing, not about the product. (`/mycelium:a11y-check`
+rates the single criteria and leaves an unmeasured one `not-assessed`; both are right, one about a
+criterion and one about the principle. What P11 may not be failed on is a surface the product does not
+have.)
 
 ## A check scoped to one exposure (founder ruling 2026-11-12)
 

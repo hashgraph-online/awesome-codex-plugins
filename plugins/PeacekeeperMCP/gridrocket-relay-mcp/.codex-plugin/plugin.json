@@ -1,0 +1,44 @@
+{
+  "name": "gridrocket-relay",
+  "version": "1.0.1",
+  "description": "Official remote MCP server for GridRocket Relay. Connect AI coding assistants to paired local Windows Delphi or Free Pascal compilers over a remote relay. List paired relays, inspect compiler versions, upload project source archives, trigger builds, inspect diagnostics, and retrieve build artifacts.",
+  "author": {
+    "name": "Peacekeeper Enterprises, LLC",
+    "email": "mcp@peacekeeper.com",
+    "url": "https://www.peacekeeper.com/"
+  },
+  "homepage": "https://gridrocket.dev/relay",
+  "repository": "https://github.com/PeacekeeperMCP/gridrocket-relay-mcp",
+  "license": "MIT",
+  "keywords": [
+    "gridrocket-relay",
+    "delphi",
+    "free-pascal",
+    "remote-compiler"
+  ],
+  "interface": {
+    "displayName": "GridRocket Relay",
+    "shortDescription": "Remote Delphi & Pascal builds",
+    "longDescription": "Official remote MCP server for GridRocket Relay. Connect AI coding assistants to paired local Windows Delphi or Free Pascal compilers over a remote relay. List paired relays, inspect compiler versions, upload project source archives, trigger builds, inspect diagnostics, and retrieve build artifacts.",
+    "developerName": "Peacekeeper Enterprises, LLC",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://gridrocket.dev/relay",
+    "supportURL": "https://gridrocket.dev/relay",
+    "privacyPolicyURL": "https://gridrocket.dev/privacy",
+    "termsOfServiceURL": "https://gridrocket.dev/terms",
+    "defaultPrompt": [
+      "List paired GridRocket Relay hosts and compiler info.",
+      "Check status of my recent remote compiler build job."
+    ],
+    "brandColor": "#00F4B3",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg"
+  },
+  "skills": "./skills/",
+  "mcpServers": "./mcp.json"
+}

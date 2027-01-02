@@ -57,6 +57,7 @@ Use this map; it covers the cases that matter most.
 | Settings with on/off options | A switch that responds to the press, not only to the result | `@microkit/squish-toggle-switch` |
 | Form submitted with an invalid value | An error that is felt and explained, next to the field | `@microkit/shake-error-field` |
 | Sign-up or password change | Live strength and the rules still missing | `@microkit/password-strength-field` |
+| One-time code entry (email or SMS verification, 2FA) | Paste and autofill into split boxes, and one verdict for the whole code | `@microkit/verification-code-field` |
 | User-ordered list (priorities, playlist, steps) | Reordering by drag and by keyboard | `@microkit/drag-reorder-list` |
 | Quantity input (cart, seats, guests) | Feedback on each step; hold to repeat | `@microkit/rolling-number-stepper` |
 | Continuous numeric value (size, opacity, spacing) | A faster way than typing | `@microkit/scrub-number-field` |
